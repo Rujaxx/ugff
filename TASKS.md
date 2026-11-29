@@ -59,6 +59,7 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 - [ ] Integration tests can reset the database between files.
 **Verify:** the three commands pass locally.
 **Depends:** T1.3 · **Files:** `vitest.config.ts`, `playwright.config.ts`, `tests/helpers/db.ts`, `tests/*/smoke.*`.
+**Done notes:** Playwright runs against a production build on port 3200 (so it never clashes with a developer's `next dev` on 3000); integration test files run one at a time (`fileParallelism: false`) because they share one database; `resetDatabase()` is in `tests/helpers/db.ts`. Next.js Cache Components was turned off (see SPEC).
 
 ### T1.5 CI pipeline (S)
 **Description:** GitHub Actions running typecheck, lint, format check, unit and integration tests (Postgres service container), i18n parity (placeholder until T3.6) and build on every PR.

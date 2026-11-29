@@ -17,8 +17,8 @@
     "test:unit": "vitest run tests/unit",
     "test:int": "vitest run tests/integration --passWithNoTests",
     "test:i18n": "node scripts/todo.mjs test:i18n T3.6",
-    "test:e2e": "node scripts/todo.mjs test:e2e T1.4",
-    "test:e2e:all": "node scripts/todo.mjs test:e2e:all T1.4",
+    "test:e2e": "playwright test --project=phone",
+    "test:e2e:all": "playwright test",
     "db:dev": "tsx scripts/dev-db.ts",
     "db:generate": "node scripts/todo.mjs db:generate T2.1",
     "db:migrate": "node scripts/todo.mjs db:migrate T2.1",
@@ -38,6 +38,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.7",
     "@types/pg": "^8.23.1",

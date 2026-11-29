@@ -23,7 +23,13 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["lib/config.ts", "next.config.ts", "vitest.config.mts", "drizzle.config.ts"],
+    files: [
+      "lib/config.ts",
+      "next.config.ts",
+      "vitest.config.mts",
+      "playwright.config.ts",
+      "drizzle.config.ts",
+    ],
     rules: { "no-restricted-syntax": "off" },
   },
   {

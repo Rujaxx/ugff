@@ -52,3 +52,5 @@ next-env.d.ts
 /.playwright-cli/
 /.dev-db/
 /.dev-db.log
+/test-results/
+/playwright-report/

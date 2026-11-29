@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: "node",
+      // Integration tests share one database, so test files run one at a time.
+      fileParallelism: false,
       include: ["tests/**/*.test.ts"],
       // Tests never touch the development or production database: the app's DATABASE_URL
       // is pointed at the test database (or left empty so DB tests skip).

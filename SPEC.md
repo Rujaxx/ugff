@@ -7,7 +7,7 @@ Detail lives in `UGFF - Functional Requirements Document (FRD) for MVP.md` (beha
 ## Assumptions I'm making (correct me now)
 
 1. Package manager is **npm** and Node is **22 LTS**; Windows dev machine, so scripts must work in PowerShell and Git Bash (no bash-only scripts in `package.json`).
-2. Next.js **15+ App Router**, React 19, TypeScript `strict`, Tailwind CSS 4 for styling.
+2. Next.js **16 App Router** (installed 16.4), React 19, TypeScript `strict`, Tailwind CSS 4 for styling. **Cache Components is turned off** (`cacheComponents: false`): all screens are per-user and dynamic, and the mode keeps hidden routes mounted and forces Suspense around every session read; revisit when Next makes it the default.
 3. **argon2id** for passwords if it builds on Vercel; otherwise `bcryptjs` (cost 12).
 4. DB driver is **node-postgres (`pg`) with Drizzle** over Neon's pooled connection string, the same driver locally, in tests and in production, because the MVP needs real interactive transactions. (Decided in T1.3; replaces the earlier Neon WebSocket-driver assumption.) Local development uses an embedded Postgres 17 on port 54329 (`npm run db:dev`); CI uses a Postgres service container.
 5. Tests use a **real Postgres** (a separate Neon branch for CI, a local Docker/Postgres for dev), never mocks of the DB.
