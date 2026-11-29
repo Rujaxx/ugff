@@ -50,6 +50,7 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 - [ ] `GET /api/health` returns `{ data: { ok: true } }` after `SELECT 1` inside a transaction; no secrets in the response or logs.
 **Verify:** integration test (needs `TEST_DATABASE_URL`) for commit and rollback; `curl` on the dev server.
 **Depends:** T1.1 · **Files:** `lib/db/client.ts`, `drizzle.config.ts`, `app/api/health/route.ts`, `tests/integration/db.test.ts`.
+**Done notes:** driver is `pg` + Drizzle (not Neon's WebSocket driver); local database is an embedded Postgres 17 started with `npm run db:dev` (port 54329, never the other Postgres service on 5432); `drizzle.config.ts` moves to T2.1 when there is a schema to generate. Integration tests skip when `TEST_DATABASE_URL` is unset (CI must set it).
 
 ### T1.4 Test harness (S)
 **Description:** Vitest (unit and integration projects), Playwright with projects `phone` (360×740), `small-phone` (375×667), `tablet`, `desktop`; test DB helper that creates a clean schema per run.

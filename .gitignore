@@ -50,3 +50,5 @@ next-env.d.ts
 # local test artefacts
 /shots/
 /.playwright-cli/
+/.dev-db/
+/.dev-db.log

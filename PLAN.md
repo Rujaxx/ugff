@@ -36,7 +36,7 @@ Source of truth: `UGFF - Functional Requirements Document (FRD) for MVP.md`, ame
 
 ## 3. Risks and gaps to settle before/while building
 
-1. **Neon + transactions.** FRD requires every money write plus its audit row in one transaction. The `neon-http` Drizzle driver does **not** support interactive transactions. Use `drizzle-orm/neon-serverless` (Pool over WebSocket) or `node-postgres` with the pooled connection string. Decide in step 1 and prove it in the `/api/health` check by running a tx.
+1. **Neon + transactions.** FRD requires every money write plus its audit row in one transaction. The `neon-http` Drizzle driver does **not** support interactive transactions. **Decided in T1.3: `node-postgres` (`pg`) with the pooled connection string**, one driver for local, test and production; proven by integration tests (commit, rollback, failure) and by `/api/health` running a transaction.
 2. **Triggers vs allowed updates.** `payments` and `loan_repayments` must reject UPDATE/DELETE *except* status, verified_by, member_response, dispute_note. Implement as a `BEFORE UPDATE` trigger that raises if any other column changed (compare `OLD`/`NEW` per column), not column-level GRANTs. `cash_entries`, `audit_log`: `BEFORE UPDATE OR DELETE` raise unconditionally; also `BEFORE TRUNCATE` statement trigger.
 3. **Single owner invariant.** Partial unique index `ON members (role) WHERE role = 'owner' AND status = 'active'`.
 4. **Allocation invariants** (sum = payment amount; due not over-allocated): deferred constraint trigger on `payment_allocations`, checked at commit; service also checks, DB is the backstop.

@@ -9,7 +9,7 @@ Detail lives in `UGFF - Functional Requirements Document (FRD) for MVP.md` (beha
 1. Package manager is **npm** and Node is **22 LTS**; Windows dev machine, so scripts must work in PowerShell and Git Bash (no bash-only scripts in `package.json`).
 2. Next.js **15+ App Router**, React 19, TypeScript `strict`, Tailwind CSS 4 for styling.
 3. **argon2id** for passwords if it builds on Vercel; otherwise `bcryptjs` (cost 12).
-4. DB driver is **`@neondatabase/serverless` Pool (WebSocket)** with Drizzle, because the MVP needs real transactions.
+4. DB driver is **node-postgres (`pg`) with Drizzle** over Neon's pooled connection string, the same driver locally, in tests and in production, because the MVP needs real interactive transactions. (Decided in T1.3; replaces the earlier Neon WebSocket-driver assumption.) Local development uses an embedded Postgres 17 on port 54329 (`npm run db:dev`); CI uses a Postgres service container.
 5. Tests use a **real Postgres** (a separate Neon branch for CI, a local Docker/Postgres for dev), never mocks of the DB.
 6. The group is ~11 people, one deployment, one group; no multi-tenancy.
 7. Deviations from the FRD are limited to: (a) technical: services called directly from Server Components, TEXT+CHECK statuses, notifications store `type + params`, `next-intl` module-wise messages, keyset pagination, optional `Idempotency-Key`, a `batch_id` column for bulk actions; (b) group decisions in section 9 (due date, loans, phone/email, brand); (c) product principles in section 1A (record book, transparency, bulk actions).
@@ -71,6 +71,7 @@ E2E (all):      npm run test:e2e:all        # phone, small-phone, tablet, deskto
 i18n parity:    npm run test:i18n           # vitest run tests/unit/i18n
 DB generate:    npm run db:generate         # drizzle-kit generate
 DB migrate:     npm run db:migrate          # drizzle-kit migrate (uses DATABASE_URL)
+Local DB:       npm run db:dev              # embedded Postgres 17 on :54329 (ugff_dev, ugff_test); keep running
 Setup owner:    npm run setup:owner         # tsx scripts/setup-owner.ts (OWNER_PHONE, OWNER_PASSWORD)
 VAPID keys:     npm run vapid:generate      # tsx scripts/vapid.ts (prints public/private key once)
 Export backup:  npm run export              # tsx scripts/export.ts

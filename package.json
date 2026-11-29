@@ -19,6 +19,7 @@
     "test:i18n": "node scripts/todo.mjs test:i18n T3.6",
     "test:e2e": "node scripts/todo.mjs test:e2e T1.4",
     "test:e2e:all": "node scripts/todo.mjs test:e2e:all T1.4",
+    "db:dev": "tsx scripts/dev-db.ts",
     "db:generate": "node scripts/todo.mjs db:generate T2.1",
     "db:migrate": "node scripts/todo.mjs db:migrate T2.1",
     "setup:owner": "node scripts/todo.mjs setup:owner T3.3",
@@ -28,8 +29,10 @@
     "vapid:generate": "node scripts/todo.mjs vapid:generate (push step)"
   },
   "dependencies": {
+    "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.84.0",
     "next": "16.4.6",
+    "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "zod": "^4.6.7"
@@ -37,8 +40,11 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.11",
+    "embedded-postgres": "^17.12.0-beta.19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "prettier": "^3.10.1",
