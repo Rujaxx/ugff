@@ -1,0 +1,48 @@
+{
+  "name": "ugff-management-system",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run test:unit && npm run test:int",
+    "test:unit": "vitest run tests/unit",
+    "test:int": "vitest run tests/integration --passWithNoTests",
+    "test:i18n": "node scripts/todo.mjs test:i18n T3.6",
+    "test:e2e": "node scripts/todo.mjs test:e2e T1.4",
+    "test:e2e:all": "node scripts/todo.mjs test:e2e:all T1.4",
+    "db:generate": "node scripts/todo.mjs db:generate T2.1",
+    "db:migrate": "node scripts/todo.mjs db:migrate T2.1",
+    "setup:owner": "node scripts/todo.mjs setup:owner T3.3",
+    "export": "node scripts/todo.mjs export T2.6",
+    "check:fund": "node scripts/todo.mjs check:fund T2.6",
+    "vapid:generate": "node scripts/todo.mjs vapid:generate (push step)"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "prettier": "^3.10.1",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}
