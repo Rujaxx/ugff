@@ -61,7 +61,7 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 **Depends:** T1.3 · **Files:** `vitest.config.ts`, `playwright.config.ts`, `tests/helpers/db.ts`, `tests/*/smoke.*`.
 **Done notes:** Playwright runs against a production build on port 3200 (so it never clashes with a developer's `next dev` on 3000); integration test files run one at a time (`fileParallelism: false`) because they share one database; `resetDatabase()` is in `tests/helpers/db.ts`. Next.js Cache Components was turned off (see SPEC).
 
-### T1.5 CI pipeline (S)
+### T1.5 CI pipeline (S) — **Deferred to the end of the project** (hobby project, decided by the user)
 **Description:** GitHub Actions running typecheck, lint, format check, unit and integration tests (Postgres service container), i18n parity (placeholder until T3.6) and build on every PR.
 **Acceptance:** [ ] workflow runs green on a PR; fails when a test fails.
 **Verify:** open a throw-away PR with a failing test and see it block.
@@ -88,6 +88,7 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 - [ ] 5th of month IST is on time, 6th is overdue; UTC midnight edges and month rollover correct; 3-month advance limit helper.
 **Verify:** `npm run test:unit -- money dates` (**TF**: tests written first).
 **Depends:** T1.4 · **Files:** `lib/money.ts`, `lib/dates.ts`, `tests/unit/money.test.ts`, `tests/unit/dates.test.ts`.
+**Done notes:** a period is `{ year, month }`; `dueStatus(period, now, dueDay = 5)` returns `not_due | on_time | overdue`; `parseRupees` returns `null` on bad input; `formatRupees` drops `.00`.
 
 ### T2.1 Schema A: members, invites, sessions, settings, contribution rules (M)
 **Description:** Tables with checks and indexes. Phone mandatory and unique (E.164), email optional with a partial unique index on `LOWER(email)`, one active Owner partial unique index, `ON DELETE RESTRICT`, FK indexes.
