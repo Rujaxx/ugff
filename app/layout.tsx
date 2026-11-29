@@ -1,26 +1,63 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import {
+  Noto_Sans,
+  Noto_Sans_Devanagari,
+  Noto_Serif,
+  Noto_Serif_Devanagari,
+} from "next/font/google";
+import { brand, cssVariables } from "@/lib/brand";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const notoSans = Noto_Sans({
   subsets: ["latin"],
+  variable: "--font-noto-sans",
+  display: "swap",
 });
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+// Devanagari faces load only when a page actually shows Hindi text.
+const notoSansDeva = Noto_Sans_Devanagari({
+  subsets: ["devanagari"],
+  variable: "--font-noto-sans-deva",
+  display: "swap",
+  preload: false,
+});
+const notoSerif = Noto_Serif({
   subsets: ["latin"],
+  variable: "--font-noto-serif",
+  display: "swap",
+});
+const notoSerifDeva = Noto_Serif_Devanagari({
+  subsets: ["devanagari"],
+  variable: "--font-noto-serif-deva",
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
-  title: "UGFF",
-  description: "Unity Group for Financial Freedom: a record book for the group's savings fund.",
+  title: brand.shortName,
+  description: `${brand.name}: a record book for the group's savings fund.`,
 };
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: brand.colors.bg,
+};
+
+const fontClasses = [
+  notoSans.variable,
+  notoSansDeva.variable,
+  notoSerif.variable,
+  notoSerifDeva.variable,
+].join(" ");
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="en" className={fontClasses}>
+      <head>
+        {/* Static, generated from lib/brand.ts; contains no user data. */}
+        <style dangerouslySetInnerHTML={{ __html: cssVariables() }} />
+      </head>
+      <body className="flex min-h-dvh flex-col bg-page text-ink antialiased">{children}</body>
     </html>
   );
 }

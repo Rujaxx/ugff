@@ -46,3 +46,7 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# local test artefacts
+/shots/
+/.playwright-cli/

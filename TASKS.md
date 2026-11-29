@@ -41,6 +41,7 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 - [ ] Changing a value in `lib/brand.ts` or the tokens file changes the page; contrast of text tokens checked with a script (≥ 4.5:1 body).
 **Verify:** `npm run build`; Playwright screenshot of `/dev/tokens` at 360 px reviewed by eye; contrast script output saved in the PR.
 **Depends:** T1.1 · **Files:** `lib/brand.ts`, `app/globals.css`, `app/layout.tsx`, `public/brand/*`, `scripts/contrast.ts`.
+**Done notes:** the logo now lives only in `public/brand/` (moved from the repo root); `npm run check:contrast` verifies 18 colour pairs; the temporary page is `app/dev/tokens` and **must be deleted before the first release** (also listed in PLAN section 12). The mark crop is low resolution (cut from a 500 px JPEG); a vector or larger logo file would sharpen the icons later.
 
 ### T1.3 Database client with working transactions (S)
 **Description:** Drizzle on the Neon serverless Pool (WebSocket) so interactive transactions work; a `/api/health` route that runs a real transaction.

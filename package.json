@@ -23,10 +23,12 @@
     "db:migrate": "node scripts/todo.mjs db:migrate T2.1",
     "setup:owner": "node scripts/todo.mjs setup:owner T3.3",
     "export": "node scripts/todo.mjs export T2.6",
+    "check:contrast": "tsx scripts/contrast.ts",
     "check:fund": "node scripts/todo.mjs check:fund T2.6",
     "vapid:generate": "node scripts/todo.mjs vapid:generate (push step)"
   },
   "dependencies": {
+    "lucide-react": "^1.84.0",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",

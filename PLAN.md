@@ -286,6 +286,7 @@ Follow FRD section 7 steps 1–5. Environment variables also include `VAPID_PUBL
 - Trial month completed with test money by at least 3 members and all 4 roles.
 - One export taken and a test restore performed into a scratch Neon branch.
 - Hosting facts in the FRD (Vercel limits, Neon backup window) rechecked on first deploy.
+- The temporary `app/dev/tokens` page is deleted.
 
 ## 13. First actions (next session)
 
