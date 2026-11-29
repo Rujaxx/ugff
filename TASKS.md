@@ -104,6 +104,7 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 **Acceptance:** [ ] `amount_paise > 0`, status/method checks, FK indexes; unique (method, reference) when reference is not null.
 **Verify:** `npm run test:int -- schema-b`.
 **Depends:** T2.1 · **Files:** `lib/db/schema.ts`, `lib/db/migrations/*`, `tests/integration/schema-b.test.ts`.
+**Done notes:** `payments` also has `verified_at`; `verified_via` is `member | staff | auto`. The rule "verified means receipt number and verified_via are set" is left to the service, not a CHECK, so reversal rows stay flexible. `resetDatabase` now also drops Drizzle's `drizzle` schema, otherwise the migration journal survives a reset.
 
 ### T2.3 Schema C: loans, installments, repayments, expenses, corrections (M)
 **Acceptance:**
