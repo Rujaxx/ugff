@@ -97,6 +97,7 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 - [ ] `settings` seeds keys: `due_day`=5, `require_member_confirmation`=true, `members_can_submit_expenses`=false.
 **Verify:** `npm run db:migrate` then `npm run test:int -- schema-a`.
 **Depends:** T1.4 · **Files:** `lib/db/schema.ts` (part), `lib/db/migrations/*`, `tests/integration/schema-a.test.ts`.
+**Done notes:** `npm run db:generate` (drizzle-kit) and `npm run db:migrate` (`scripts/migrate.ts`, `--test` for the test database). The settings seed is appended by hand to `0000_schema_a.sql`. `contribution_rules.member_id` null is the group default, enforced with two partial unique indexes. Members also carry `language`, `joined_on`, lockout fields and `batch_id` for bulk import.
 
 ### T2.2 Schema B: dues, payments, allocations, receipt counter (M)
 **Description:** `dues` (unique member+period), `payments` (batch_id, verified_via, recorded_at, member_response, dispute_note, receipt_no unique, partial unique method+reference), `payment_allocations`, `receipt_counters`.
