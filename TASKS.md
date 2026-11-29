@@ -1,0 +1,302 @@
+# UGFF MVP: Task List, Steps 1–5
+
+Status: **DRAFT, awaiting review** (Phase 3 of the spec-driven workflow). Steps 6–10 are broken down after the checkpoint at the end of step 5, once the first slice has been built and the design re-scored on real screens.
+
+Sources: `SPEC.md` (rules, commands, boundaries), `PLAN.md` (build order, risks), `USER_STORIES.md` (flows and screens S01–S28), the FRD (detail and AT-01…AT-16).
+
+## How to read this
+
+- **Size:** XS 1 file · S 1–2 · M 3–5. Nothing larger; anything that grew was split.
+- **Verify** uses the commands in SPEC section 3. Every task also clears the standing bar: `npm run typecheck`, `npm run lint`, `npm run format:check` and the tests it touches pass; no secrets committed; money only via `money.ts`; every write audited in the same transaction; both languages updated when text is added.
+- **Test-first** is marked **TF** where an invariant must be proven before the code that satisfies it (SPEC section 6).
+- **Human** marks actions only you can do (accounts, secrets).
+- Slices are vertical from step 3 onward: schema → service → API → screen → test.
+
+## Dependency overview
+
+```
+S1 Setup ─► S2 Schema ─► S3 Auth + shell ─► S4 Members/settings ─► S5 Dues + payments
+   │            │              │
+ (T1.6 Human)  (TF triggers)   (shell, tokens, i18n reused by every later screen)
+Parallel-safe after T1.4: T1.2 (brand/tokens) ∥ T1.3 (db client) ∥ T2.0 (money/dates libs).
+Sequential: all migrations (T2.x), then auth, then everything else.
+```
+
+---
+
+## Step 1: Setup
+
+### T1.1 Scaffold the app and tooling (M)
+**Description:** Create the Next.js (App Router, TypeScript strict) project in the repo root with ESLint, Prettier, Tailwind 4 and the npm scripts from SPEC section 3 (scripts that depend on later work may be placeholders that exit 0 with a message).
+**Acceptance:**
+- [ ] `npm run dev` serves a placeholder page; `typecheck`, `lint`, `format:check`, `build` all pass.
+- [ ] `lib/config.ts` parses env with Zod and is the only reader of `process.env`; `.env.example` lists every variable (`DATABASE_URL`, `TEST_DATABASE_URL`, `SESSION_SECRET`, `OWNER_PHONE`, `OWNER_PASSWORD`, `VAPID_*`, `CRON_SECRET`); `.env` is git-ignored.
+**Verify:** `npm run typecheck && npm run lint && npm run build`; a unit test shows config throws on a missing `DATABASE_URL`.
+**Depends:** none · **Files:** `package.json`, `tsconfig.json`, `eslint.config.mjs`, `lib/config.ts`, `.env.example`.
+
+### T1.2 Brand, tokens and fonts (M)
+**Description:** Put the logo and design tokens in one place: `lib/brand.ts`, CSS variables from `USER_STORIES.md` 9.1, Noto Sans/Serif with Devanagari via `next/font`, `public/brand/ugff-logo.jpeg`, the cropped mark and 192/512 px icons, a lint rule forbidding hard-coded hex outside the tokens file.
+**Acceptance:**
+- [ ] A temporary `/dev/tokens` page (removed before release) shows colours, type scale, buttons and a Hindi sample at 360 px with no horizontal scroll.
+- [ ] Changing a value in `lib/brand.ts` or the tokens file changes the page; contrast of text tokens checked with a script (≥ 4.5:1 body).
+**Verify:** `npm run build`; Playwright screenshot of `/dev/tokens` at 360 px reviewed by eye; contrast script output saved in the PR.
+**Depends:** T1.1 · **Files:** `lib/brand.ts`, `app/globals.css`, `app/layout.tsx`, `public/brand/*`, `scripts/contrast.ts`.
+
+### T1.3 Database client with working transactions (S)
+**Description:** Drizzle on the Neon serverless Pool (WebSocket) so interactive transactions work; a `/api/health` route that runs a real transaction.
+**Acceptance:**
+- [ ] `db.transaction(...)` commits and rolls back correctly against Neon and a local Postgres.
+- [ ] `GET /api/health` returns `{ data: { ok: true } }` after `SELECT 1` inside a transaction; no secrets in the response or logs.
+**Verify:** integration test (needs `TEST_DATABASE_URL`) for commit and rollback; `curl` on the dev server.
+**Depends:** T1.1 · **Files:** `lib/db/client.ts`, `drizzle.config.ts`, `app/api/health/route.ts`, `tests/integration/db.test.ts`.
+
+### T1.4 Test harness (S)
+**Description:** Vitest (unit and integration projects), Playwright with projects `phone` (360×740), `small-phone` (375×667), `tablet`, `desktop`; test DB helper that creates a clean schema per run.
+**Acceptance:**
+- [ ] `npm run test:unit`, `test:int`, `test:e2e` each run one trivial passing test.
+- [ ] Integration tests can reset the database between files.
+**Verify:** the three commands pass locally.
+**Depends:** T1.3 · **Files:** `vitest.config.ts`, `playwright.config.ts`, `tests/helpers/db.ts`, `tests/*/smoke.*`.
+
+### T1.5 CI pipeline (S)
+**Description:** GitHub Actions running typecheck, lint, format check, unit and integration tests (Postgres service container), i18n parity (placeholder until T3.6) and build on every PR.
+**Acceptance:** [ ] workflow runs green on a PR; fails when a test fails.
+**Verify:** open a throw-away PR with a failing test and see it block.
+**Depends:** T1.4, T1.6 · **Files:** `.github/workflows/ci.yml`.
+
+### T1.6 Repository, database and first deploy (S) — **Human**
+**Description:** You create the private GitHub repo `ugff-management-system`, a Neon project (nearest region) and a Vercel Hobby project; set `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`, VAPID keys in Vercel. I repoint `origin` and push on your word.
+**Acceptance:** [ ] live `/api/health` returns ok and reads the database; repo is private.
+**Verify:** `curl https://<app>.vercel.app/api/health`.
+**Depends:** T1.3 · **Files:** none (accounts, env vars).
+
+### Checkpoint 1
+- [ ] Build, lint, tests green locally and in CI; live health check reads the DB inside a transaction.
+- [ ] Tokens page looks right at 360 px. Review with you before step 2.
+
+---
+
+## Step 2: Schema
+
+### T2.0 Money and date libraries (S), parallel-safe
+**Description:** `money.ts` (paise ⇄ rupees, Indian grouping) and `dates.ts` (IST helpers, period math, due status: on time through the 5th, overdue from the 6th).
+**Acceptance:**
+- [ ] ₹1,00,000 formatting; no float arithmetic; parsing rejects more than 2 decimals.
+- [ ] 5th of month IST is on time, 6th is overdue; UTC midnight edges and month rollover correct; 3-month advance limit helper.
+**Verify:** `npm run test:unit -- money dates` (**TF**: tests written first).
+**Depends:** T1.4 · **Files:** `lib/money.ts`, `lib/dates.ts`, `tests/unit/money.test.ts`, `tests/unit/dates.test.ts`.
+
+### T2.1 Schema A: members, invites, sessions, settings, contribution rules (M)
+**Description:** Tables with checks and indexes. Phone mandatory and unique (E.164), email optional with a partial unique index on `LOWER(email)`, one active Owner partial unique index, `ON DELETE RESTRICT`, FK indexes.
+**Acceptance:**
+- [ ] Migration applies on an empty database; duplicate phone, duplicate email, second active owner are rejected by the database.
+- [ ] `settings` seeds keys: `due_day`=5, `require_member_confirmation`=true, `members_can_submit_expenses`=false.
+**Verify:** `npm run db:migrate` then `npm run test:int -- schema-a`.
+**Depends:** T1.4 · **Files:** `lib/db/schema.ts` (part), `lib/db/migrations/*`, `tests/integration/schema-a.test.ts`.
+
+### T2.2 Schema B: dues, payments, allocations, receipt counter (M)
+**Description:** `dues` (unique member+period), `payments` (batch_id, verified_via, recorded_at, member_response, dispute_note, receipt_no unique, partial unique method+reference), `payment_allocations`, `receipt_counters`.
+**Acceptance:** [ ] `amount_paise > 0`, status/method checks, FK indexes; unique (method, reference) when reference is not null.
+**Verify:** `npm run test:int -- schema-b`.
+**Depends:** T2.1 · **Files:** `lib/db/schema.ts`, `lib/db/migrations/*`, `tests/integration/schema-b.test.ts`.
+
+### T2.3 Schema C: loans, installments, repayments, expenses, corrections (M)
+**Acceptance:**
+- [ ] Partial unique index allows only one loan per member in `requested/approved/disbursed`.
+- [ ] Repayments mirror payments (batch_id, verified_via, receipt_no); expenses and corrections tables match the FRD.
+**Verify:** `npm run test:int -- schema-c` including a race test for the one-active-loan index.
+**Depends:** T2.2 · **Files:** schema and migration files, `tests/integration/schema-c.test.ts`.
+
+### T2.4 Schema D: cash entries, notifications, audit log, push subscriptions (S)
+**Acceptance:** [ ] `cash_entries` and `audit_log` have the columns from the FRD; `notifications` stores `type` + `params` JSONB and a dedupe key; `push_subscriptions` has `endpoint` unique; 17 tables total.
+**Verify:** `npm run test:int -- schema-d`.
+**Depends:** T2.3 · **Files:** schema and migration files, `tests/integration/schema-d.test.ts`.
+
+### T2.5 Immutability and integrity triggers (M) — **TF**
+**Description:** Write the failing tests first (AT-12), then the SQL: insert-only `cash_entries` and `audit_log` (UPDATE, DELETE, TRUNCATE all raise); `payments` and `loan_repayments` accept updates only to status, verified_by, verified_via, member_response, dispute_note, receipt_no; deferred check that allocations sum to the payment and never over-allocate a due.
+**Acceptance:**
+- [ ] Direct SQL UPDATE/DELETE/TRUNCATE on `cash_entries` and `audit_log` fail.
+- [ ] Changing `amount_paise` on a payment fails; allowed columns succeed; over-allocation fails at commit.
+**Verify:** `npm run test:int -- triggers` (AT-12).
+**Depends:** T2.4 · **Files:** `lib/db/triggers/*.sql`, `tests/integration/triggers.test.ts`.
+
+### T2.6 Seed, export and fund-check scripts (S)
+**Acceptance:** [ ] `seed.ts` inserts the contribution-rule structure only (₹500 until Sep 2024, ₹1,000 from Oct 2024 as rule templates); `export.ts` writes all tables to a dated file that is git-ignored; `check-fund.ts` prints opening + Σin − Σout and exits non-zero on drift.
+**Verify:** run each against a test DB; export file contains all 17 tables.
+**Depends:** T2.4 · **Files:** `scripts/seed.ts`, `scripts/export.ts`, `scripts/check-fund.ts`.
+
+### Checkpoint 2
+- [ ] Empty database migrates; AT-12 passes; one-active-loan and single-owner constraints proven; export works.
+
+---
+
+## Step 3: Auth and app shell (first vertical slice)
+
+### T3.1 Passwords, tokens, phone normalisation (S)
+**Acceptance:** [ ] password hashing (argon2id, or bcryptjs if the build fails on Vercel; decision recorded); 32-byte random tokens stored as SHA-256; constant-time compare; phone normalised to `+91XXXXXXXXXX` and invalid numbers rejected.
+**Verify:** `npm run test:unit -- auth-utils`.
+**Depends:** T1.4 · **Files:** `lib/auth/password.ts`, `lib/auth/tokens.ts`, `lib/validation/phone.ts`, tests.
+
+### T3.2 Request pipeline: sessions, guards, handler wrapper, audit helper (M)
+**Description:** `AppError`, `withHandler` (request id, Origin check for POST/PUT/PATCH/DELETE, error envelope, Zod parsing), session create/read/delete with hashed tokens and cookie flags, `requireSession` / `requireRole` / `requireOwnRecord`, `audit.log(tx, …)`.
+**Acceptance:**
+- [ ] No session → 401; wrong role → 403; foreign Origin → refused; errors use `{ error: { code, message, field?, requestId } }`.
+- [ ] Cookie is httpOnly, Secure, SameSite=Lax, 14-day expiry; audit row written in the caller's transaction.
+**Verify:** `npm run test:int -- pipeline`.
+**Depends:** T2.4, T3.1 · **Files:** `lib/http/handler.ts`, `lib/http/errors.ts`, `lib/auth/session.ts`, `lib/auth/guards.ts`, `lib/services/audit.ts`.
+
+### T3.3 Setup-owner script (S)
+**Acceptance:** [ ] `npm run setup:owner` creates the single Owner from `OWNER_PHONE` and `OWNER_PASSWORD`; running it again refuses (or resets the Owner password with an explicit flag); audited.
+**Verify:** integration test; run against a scratch DB.
+**Depends:** T3.1, T3.2 · **Files:** `scripts/setup-owner.ts`, test.
+
+### T3.4 Login, logout, lockout (M)
+**Acceptance:**
+- [ ] Login by phone + password; same error for unknown phone and wrong password.
+- [ ] 5 wrong passwords lock that phone for 15 minutes (counter and `locked_until` on the member); success resets the counter; logout deletes the session; all audited (AT-15).
+**Verify:** `npm run test:int -- login` (clock-controlled).
+**Depends:** T3.2, T3.3 · **Files:** `lib/services/auth.ts`, `app/api/auth/login/route.ts`, `app/api/auth/logout/route.ts`, `lib/validation/auth.schema.ts`, test.
+
+### T3.5 Invites (M)
+**Acceptance:** [ ] Owner-only create/reissue invite (7 days, one-time, hashed token, older invites cancelled); accept sets the password (≥ 10 chars) and language, marks used, signs in; used/expired tokens fail with a clear error (AT-15).
+**Verify:** `npm run test:int -- invites`.
+**Depends:** T3.4 · **Files:** `lib/services/invites.ts`, `app/api/members/[id]/invite/route.ts`, `app/api/invite/accept/route.ts`, `lib/validation/invite.schema.ts`, test.
+
+### T3.6 i18n foundation and app shell (M)
+**Description:** `next-intl` with module-wise files (`common`, `auth`, `errors` to start), typed `t()`, locale from the member (cookie on the login page); the signed-in shell from USER_STORIES 9.2: top bar, role-based bottom nav, 403/404 pages, session-expiry redirect; parity test.
+**Acceptance:**
+- [ ] English and Hindi switch works; the parity test fails on a missing key or placeholder.
+- [ ] Shell renders correct nav per role at 360 px and becomes a left rail at 768 px; focus ring visible; icon-only controls have accessible names.
+**Verify:** `npm run test:i18n`; Playwright phone project screenshots for each role nav.
+**Depends:** T1.2, T3.2 · **Files:** `lib/i18n/index.ts`, `messages/en|hi/common.json`, `messages/en|hi/auth.json`, `messages/en|hi/errors.json`, `app/(app)/layout.tsx`, `components/ui/*` (nav, top bar), `tests/unit/i18n/parity.test.ts`.
+
+### T3.7 Login and invite screens (S01, S02) (M)
+**Acceptance:** [ ] screens match USER_STORIES S01/S02 (phone field with +91 chip, lockout countdown, error under the field, typed phone kept, no self-service reset text-only); works at 360 px.
+**Verify:** Playwright `phone`: login success, wrong password, lockout after 5, invite once-only.
+**Depends:** T3.4, T3.5, T3.6 · **Files:** `app/(auth)/login/page.tsx`, `app/(auth)/invite/[token]/page.tsx`, `components/ui/phone-field.tsx`, `components/ui/field.tsx`, `tests/e2e/auth.spec.ts`.
+
+### T3.8 Password change, deactivation kills sessions, role guard sweep (S)
+**Acceptance:** [ ] change password ends other sessions; deactivating a member deletes all their sessions at once; every handler so far is covered by a table-driven role matrix test (AT-01 auth part).
+**Verify:** `npm run test:int -- sessions role-matrix`.
+**Depends:** T3.7 · **Files:** `app/api/me/password/route.ts`, `lib/services/members.ts` (deactivate), tests.
+
+### Checkpoint 3
+- [ ] Owner logs in from a 360 px phone browser; invite flow works end to end; lockout works; roles enforced; AT-15 passes. **Review with you:** is the shell and login look right before more screens are built on it?
+
+---
+
+## Step 4: Members and settings
+
+### T4.1 Settings service, API and screen S26 (M)
+**Acceptance:** [ ] Owner-only read/write of due day, default contribution, expense categories, member-expense switch, loan caps, **require member confirmation** (default ON); changes audited with previous value; non-owners get 403.
+**Verify:** `npm run test:int -- settings`; Playwright toggles the confirmation switch.
+**Depends:** T3.8 · **Files:** `lib/services/settings.ts`, `app/api/settings/route.ts`, `app/(app)/settings/page.tsx`, `messages/*/settings.json`, test.
+
+### T4.2 Opening balance (S)
+**Acceptance:** [ ] `PUT /api/settings/opening-balance` writes `opening` cash entries once, only before any other entry; second attempt refused (409); shows in the cash-entries table.
+**Verify:** `npm run test:int -- opening-balance`.
+**Depends:** T4.1 · **Files:** `lib/services/cashbook.ts` (opening), `app/api/settings/opening-balance/route.ts`, test.
+
+### T4.3 Members: list and detail (M)
+**Acceptance:** [ ] `GET /api/members` for O, P, C (members get 403); Cashier sees name, phone and dues only; screens S19 and S20 (read) match the spec.
+**Verify:** role matrix test; Playwright as Owner and Cashier.
+**Depends:** T3.8 · **Files:** `lib/services/members.ts`, `app/api/members/route.ts`, `app/api/members/[id]/route.ts`, `app/(app)/members/page.tsx`, `app/(app)/members/[id]/page.tsx`.
+
+### T4.4 Create and edit members, roles, status (M)
+**Acceptance:**
+- [ ] Owner creates a member (phone required and unique, email optional) with an invite link; duplicate phone/email → 409.
+- [ ] Only the Owner changes role or status; the last active Owner cannot be demoted or deactivated; the group always keeps an Owner, President and Cashier (AT-02); deactivating with open loans or unpaid dues needs `confirm: true`.
+**Verify:** `npm run test:int -- members-admin` (AT-02); Playwright add member → copy link → accept invite.
+**Depends:** T4.3, T3.5 · **Files:** `lib/services/members.ts`, `app/api/members/route.ts` (POST), `app/(app)/members/new/page.tsx`, `messages/*/members.json`, tests.
+
+### T4.5 Contribution rules (S)
+**Acceptance:** [ ] `POST /members/:id/contribution-rules` (first of a month, not in the past; existing dues unchanged); latest rule on or before a period applies; a member with no rule gets a warning flag; seeded structure gives ₹500 for Sep 2024 and ₹1,000 for Oct 2024 (AT-03).
+**Verify:** `npm run test:int -- contribution-rules` (AT-03).
+**Depends:** T4.4 · **Files:** `lib/services/contribution-rules.ts`, route, member-detail sheet, test.
+
+### T4.6 Profile and language (S)
+**Acceptance:** [ ] `GET/PATCH /api/me` (address, emergency contact, optional email, language; never role/status/phone); language saved on the member and applied at once; persists across logout/login (AT-16 part).
+**Verify:** Playwright switches to Hindi, logs out and in.
+**Depends:** T3.6 · **Files:** `app/api/me/route.ts`, `app/(app)/profile/page.tsx`, `messages/*/members.json`, test.
+
+### Checkpoint 4
+- [ ] Owner sets the opening balance, adds members through invites, sets contribution amounts and the confirmation setting from a phone; AT-02, AT-03 pass; role matrix still green.
+
+---
+
+## Step 5: Dues and payments (first full slice)
+
+### T5.1 Dues: ensureDues, status and APIs (M)
+**Acceptance:** [ ] `ensureDues(period)` is idempotent and creates one due per active member (none without a rule); status computed (upcoming, due, partial, paid, overdue from the 6th); `GET /api/dues` and `/dues/summary` respect member-own scope (AT-03, AT-04, AT-14 part).
+**Verify:** `npm run test:int -- dues` including 5th on time / 6th overdue and double-call idempotency.
+**Depends:** T2.0, T4.5 · **Files:** `lib/services/dues.ts`, `app/api/dues/route.ts`, `app/api/dues/summary/route.ts`, test.
+
+### T5.2 Allocation engine (S) — **TF**
+**Acceptance:** [ ] oldest-first by default, explicit allocations honoured; advance only up to 3 months (beyond → 422); over-allocation refused; total of allocations equals the payment.
+**Verify:** `npm run test:unit -- allocation` (written first).
+**Depends:** T2.0 · **Files:** `lib/services/allocation.ts`, `tests/unit/allocation.test.ts`.
+
+### T5.3 Record payment (M)
+**Description:** `POST /api/payments` (Cashier; Owner/President allowed). With **confirmation ON**: creates `pending_verification`, changes nothing else (AT-05). With it **OFF**: inserts as `verified` with `verified_via='auto'` and in the same transaction assigns the receipt number, allocates dues and writes the `in` cash entry. Duplicate (method, reference) → 409; reference required for UPI/bank; date not in the future.
+**Acceptance:** [ ] both modes behave as above; the setting change does not touch existing rows; audit row and in-app notification to the member in the same transaction.
+**Verify:** `npm run test:int -- payments-record` (AT-05, plus OFF-mode test).
+**Depends:** T5.1, T5.2, T2.5, T4.1 · **Files:** `lib/services/payments.ts`, `lib/services/receipts.ts`, `lib/services/notifications.ts`, `app/api/payments/route.ts`, test.
+
+### T5.4 Confirm, dispute, verify, reject (M)
+**Acceptance:**
+- [ ] Member confirms own payment (`verified`, receipt number, dues reduced, one `in` entry); member can dispute pending or verified payments (a verified one stays counted and is flagged); Owner/President verify or reject (reason required); the recorder cannot verify their own entry while confirmation is ON (ROLE-04) (AT-06).
+- [ ] Two parallel verify calls produce exactly one cash entry (AT-07); the loser gets 409.
+**Verify:** `npm run test:int -- payments-flow` (AT-06, AT-07 with `Promise.all`).
+**Depends:** T5.3 · **Files:** `lib/services/payments.ts`, `app/api/payments/[id]/{confirm,dispute,verify,reject}/route.ts`, test.
+
+### T5.5 Notifications: in-app list, bell and screen S24 (M)
+**Acceptance:** [ ] notification rows store type + params and render in the member's language; unread count in the bell; list grouped by day; mark read; the events from T5.3/T5.4 notify the people in `USER_STORIES.md` 6C.
+**Verify:** `npm run test:int -- notifications`; Playwright: recording a payment shows the badge to the member.
+**Depends:** T5.3 · **Files:** `app/api/notifications/route.ts`, `app/(app)/notifications/page.tsx`, `components/ui/bell.tsx`, `messages/*/notifications.json`, test.
+
+### T5.6 Payments screens: dues S08, list S09, detail with receipt JPG S12 (M)
+**Acceptance:** [ ] screens match the spec (month switcher, status chips, ledger rows, pinned actions by viewer and state, neutral badges for normal states); "Download receipt (JPG)" produces a readable image with logo and Hindi text, named `UGFF-YYYY-NNNN.jpg`; loading, empty and error states present.
+**Verify:** Playwright `phone` + `small-phone`: member views detail and downloads the JPG (file exists, non-empty); manual check on a real Android and iPhone later.
+**Depends:** T5.4, T5.5, T3.6 · **Files:** `app/(app)/dues/page.tsx`, `app/(app)/payments/page.tsx`, `app/(app)/payments/[id]/page.tsx`, `components/payments/receipt-slip.tsx`, `lib/receipt-image.ts`.
+
+### T5.7 Record payment screen S10 and shared form parts (M)
+**Acceptance:** [ ] MemberPicker, AmountField and method segmented control work at 360 px; reference shown only for UPI/bank; ConfirmSheet shows amount and member name and says "posted immediately" when confirmation is OFF; server errors appear under the field; typed values survive a failure.
+**Verify:** Playwright: Cashier records a cash payment in both settings modes.
+**Depends:** T5.3, T5.6 · **Files:** `app/(app)/payments/new/page.tsx`, `components/ui/{member-picker,amount-field,confirm-sheet}.tsx`, `messages/*/payments.json`.
+
+### T5.8 Bulk helper and collection sheet S11 (M)
+**Acceptance:** [ ] `POST /api/payments/bulk` (max 50 items, `dryRun`, per-item results, shared `batch_id`, each item audited, a failed row does not stop the others); collection sheet screen with select-all, per-row edit, review, result list and "Fix and retry"; bulk verify and member confirm-all reuse the helper.
+**Verify:** `npm run test:int -- bulk` (one duplicate reference among 11 rows: 10 succeed, 1 reported); Playwright collection flow.
+**Depends:** T5.4, T5.7 · **Files:** `lib/services/bulk.ts`, `app/api/payments/bulk/route.ts`, `app/(app)/payments/collect/page.tsx`, `components/payments/collection-row.tsx`, test.
+
+### T5.9 First-slice end-to-end and design check (S)
+**Acceptance:**
+- [ ] E2E (phone): Cashier records → member confirms → receipt JPG downloads (ON); Cashier records → posts at once (OFF); member disputes a verified payment; Owner sees it flagged.
+- [ ] `/ui-score` run on the real screens; any category under the floor is fixed and re-scored to 80 or more; the results are recorded in `docs/decisions/ui-score-slice1.md`.
+**Verify:** `npm run test:e2e`; screenshots reviewed by you.
+**Depends:** T5.8 · **Files:** `tests/e2e/payments.spec.ts`, `docs/decisions/ui-score-slice1.md`.
+
+### Checkpoint 5 (end of the first slice)
+- [ ] AT-04, AT-05, AT-06, AT-07 pass in CI; payments work in both confirmation modes; bulk collection works; notifications show.
+- [ ] **Review with you:** use it on a phone with test data. Then I break down steps 6–10 using what this slice taught us.
+
+---
+
+## Human actions summary
+1. Create the private repo `ugff-management-system` (T1.6), the Neon project, the Vercel project, and set the environment variables.
+2. Generate VAPID keys when we reach push (later step).
+3. Confirm the default for the "Require member confirmation" setting (planned: ON).
+4. Try the slice on a real Android phone and a real iPhone at Checkpoint 5.
+
+## Risks and mitigations
+| Risk | Impact | Mitigation |
+| --- | --- | --- |
+| argon2 fails to build on Vercel | Med | bcryptjs fallback, decided in T3.1 |
+| Neon driver without transactions | High | WebSocket Pool, proven in T1.3 before anything else |
+| Trigger rules block a legitimate update | High | tests first in T2.5; allowed-column list kept in one place |
+| JPG receipt differs across iOS/Android | Med | client-side render, fonts awaited, real-device check at Checkpoint 5 |
+| Hindi text overflows on small screens | Med | `small-phone` project and Hindi samples from T1.2 on |
+| Scope creep from bulk and push | Med | bulk is T5.8 only; push is not started before step 6 |
+
+## Open questions
+- None blocking. Defaults in force: confirmation setting ON, accent copper, loans pending until the President acts, seed structure only.

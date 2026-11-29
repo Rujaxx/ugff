@@ -1,0 +1,230 @@
+# Spec: UGFF MVP
+
+Status: **DRAFT v2: group decisions and product principles applied (sections 1A and 9); awaiting final approval.** No code until approved.
+Companion files: `PLAN.md` (build order, design), `USER_STORIES.md` (flows per role). If they disagree, this spec wins on rules and the FRD wins on detail it does not override.
+Detail lives in `UGFF - Functional Requirements Document (FRD) for MVP.md` (behaviour, endpoints, data model, AT-01…AT-16). Build sequencing lives in `PLAN.md`. This spec is the gate that fixes scope, commands, style, tests and boundaries; where it is silent, the FRD decides.
+
+## Assumptions I'm making (correct me now)
+
+1. Package manager is **npm** and Node is **22 LTS**; Windows dev machine, so scripts must work in PowerShell and Git Bash (no bash-only scripts in `package.json`).
+2. Next.js **15+ App Router**, React 19, TypeScript `strict`, Tailwind CSS 4 for styling.
+3. **argon2id** for passwords if it builds on Vercel; otherwise `bcryptjs` (cost 12).
+4. DB driver is **`@neondatabase/serverless` Pool (WebSocket)** with Drizzle, because the MVP needs real transactions.
+5. Tests use a **real Postgres** (a separate Neon branch for CI, a local Docker/Postgres for dev), never mocks of the DB.
+6. The group is ~11 people, one deployment, one group; no multi-tenancy.
+7. Deviations from the FRD are limited to: (a) technical: services called directly from Server Components, TEXT+CHECK statuses, notifications store `type + params`, `next-intl` module-wise messages, keyset pagination, optional `Idempotency-Key`, a `batch_id` column for bulk actions; (b) group decisions in section 9 (due date, loans, phone/email, brand); (c) product principles in section 1A (record book, transparency, bulk actions).
+8. Latin digits in both English and Hindi; no locale in URL; no dark mode.
+9. Repository `ugff-management-system` is private on GitHub; CI is GitHub Actions.
+
+## 1. Objective
+
+Give a private group of ~11 friends a trustworthy, mobile-first web app to run its monthly savings fund: dues, contributions (with optional member confirmation or Owner/President verification), interest-free loans, expenses, corrections, a cash book, receipts and an audit trail, in English and Hindi, on free hosting.
+
+**Users:** Owner, President, Cashier, Member (one role each; everyone contributes).
+
+**Success looks like:** the group runs one trial month with test money, every acceptance test AT-01…AT-16 passes, and the fund balance equals opening balance + Σin − Σout at all times.
+
+**Out of scope for MVP:** moving or collecting money of any kind, SMS/email/OTP, file attachments, Excel export, public sign-up, online payment gateways, more than one daily scheduled job, multi-group, dark mode, native mobile apps, SMS or email notifications.
+
+## 1A. Product principles (from the group)
+
+1. **Record book, not a payment platform.** No money moves through the app. Decisions are made in person; members record the outcome afterwards so the group has one auditable history. "Approve", "disburse", "pay" and "verify" mean *record that it happened*. The recorder enters the real date (not in the future); the recording time is stored separately and cannot be edited.
+2. **Transparency with members.** A member sees their own rows plus group totals only (FRD ROLE-05 stands). Every entry shows who recorded it and when, and who verified, decided or confirmed it. Owner and President see the audit log.
+3. **Make the Cashier's job easy: bulk actions.** Collection sheet (record many payments at once), bulk verify/reject, bulk loan repayments, bulk in-app reminders, bulk member import, bulk contribution-rule change. A bulk action creates the same individual rows and audit rows as the single action, tags them with one `batch_id`, shows a review step first, and returns per-item results (failed items listed with a reason; the rest succeed).
+4. **Maker-checker as audit protection.** ROLE-03 stays (nobody approves their own request). ROLE-04 (the Cashier cannot verify their own payment entry; another authorised person, preferably the President, verifies) applies while **member confirmation is ON**; the Owner can turn that setting OFF, in which case a recorded payment posts immediately and the member can still dispute it. Because no money moves, any of Owner, President or Cashier may *record* a disbursement or expense payment, including for the Cashier's own loan or expense; the audit log shows who.
+
+## 2. Tech stack
+
+| Area | Choice |
+| --- | --- |
+| Framework | Next.js (App Router) + TypeScript strict |
+| Styling | Tailwind CSS with CSS-variable tokens |
+| DB | Neon Postgres (Free) + Drizzle ORM + SQL migrations (incl. hand-written trigger SQL) |
+| Validation | Zod (one schema per endpoint, shared with forms) |
+| Auth | Own implementation: hashed server-side sessions, httpOnly cookie |
+| i18n | `next-intl`, files at `messages/<lang>/<module>.json` |
+| Unit/integration | Vitest |
+| E2E | Playwright (`@playwright/test` for the suite, `playwright-cli` for interactive checks) |
+| Hosting/CI | Vercel Hobby, GitHub Actions |
+| Receipt image | `html-to-image` (`toJpeg`) in the browser; no server rendering, no PDF |
+| Notifications | In-app list is the source of truth; optional phone alerts via **Web Push** (`web-push` library, VAPID keys, free, no Firebase). One **daily Vercel cron** (Hobby: once a day, runs any time within the hour, UTC, best effort) for reminders |
+| Brand | White and light grey surfaces, copper accent taken from the logo, logo file `ugff-logo.jpeg`; all in `lib/brand.ts`, CSS variables and `public/brand/` so it is easy to change |
+
+Exact dependency versions are pinned in `package.json` at scaffold time and not changed without asking.
+
+## 3. Commands
+
+These do not exist yet; step 1 creates them. Treat this block as the contract.
+
+```
+Install:        npm ci
+Dev:            npm run dev
+Build:          npm run build
+Typecheck:      npm run typecheck           # tsc --noEmit
+Lint:           npm run lint                # eslint . --max-warnings 0
+Format check:   npm run format:check        # prettier --check .
+Unit tests:     npm run test:unit           # vitest run tests/unit
+Integration:    npm run test:int            # vitest run tests/integration  (needs TEST_DATABASE_URL)
+All tests:      npm test                    # unit + integration
+E2E (phone):    npm run test:e2e            # playwright test --project=phone
+E2E (all):      npm run test:e2e:all        # phone, small-phone, tablet, desktop
+i18n parity:    npm run test:i18n           # vitest run tests/unit/i18n
+DB generate:    npm run db:generate         # drizzle-kit generate
+DB migrate:     npm run db:migrate          # drizzle-kit migrate (uses DATABASE_URL)
+Setup owner:    npm run setup:owner         # tsx scripts/setup-owner.ts (OWNER_PHONE, OWNER_PASSWORD)
+VAPID keys:     npm run vapid:generate      # tsx scripts/vapid.ts (prints public/private key once)
+Export backup:  npm run export              # tsx scripts/export.ts
+Fund check:     npm run check:fund          # tsx scripts/check-fund.ts
+```
+
+CI gate on every PR: `typecheck`, `lint`, `format:check`, `test`, `test:i18n`, `build`; E2E on preview deploys.
+
+## 4. Project structure
+
+```
+app/                      Routes: (auth), (app)/<module>, api/**/route.ts (no receipt page: receipt = payment detail + JPG download)
+components/ui/            Shared primitives (Button, Field, AmountInput, BottomSheet, ...)
+components/<module>/      Module-specific components
+lib/config.ts             Only reader of process.env (Zod-parsed)
+lib/db/                   schema.ts, client.ts, migrations/, triggers/*.sql
+lib/auth/                 session, password, guards, csrf
+lib/http/                 withHandler(), error mapping, request id
+lib/services/<module>.ts  All business rules; first arg is the tx
+lib/validation/           *.schema.ts (Zod)
+lib/i18n/                 loader + typed t()
+lib/money.ts, dates.ts    Only places that format money/dates
+lib/brand.ts              Brand name, colours, logo path (single place to change)
+messages/en|hi/<module>.json
+public/brand/             ugff-logo.jpeg and derived icons
+public/sw.js, manifest.webmanifest   Service worker (push) and install manifest (needed for iPhone)
+lib/push/                 subscribe, send (web-push), payload text, prune dead subscriptions
+app/api/cron/daily/route.ts   Daily job (CRON_SECRET-protected); vercel.json holds the schedule
+scripts/                  setup-owner, export, seed, check-fund
+tests/unit | integration | e2e
+docs/                     openapi.json (generated), RUNBOOK.md, decisions/ (ADRs)
+```
+
+## 5. Code style
+
+- TypeScript `strict`, no `any` (use `unknown` + Zod), named exports, files `kebab-case.ts`, React components `PascalCase`, DB columns `snake_case`, TS fields `camelCase` mapped by Drizzle.
+- Money is `bigint`/integer **paise** end to end; only `money.ts` converts to display strings. Dates: `DATE` as `YYYY-MM-DD` strings, instants as UTC; only `dates.ts` does IST math.
+- Route handlers contain no business logic; services never read `req`/cookies.
+- Errors are thrown as `AppError(code, status, field?)`; never return raw DB errors.
+- No `console.log` in committed code; use the request-scoped logger (id, route, status, actor id only).
+
+Reference shape (route handler + service):
+
+```ts
+// app/api/payments/[id]/verify/route.ts
+export const POST = withHandler(async ({ params }) => {
+  const session = await requireSession();
+  requireRole(session, ['owner', 'president']);
+  const { id } = IdParam.parse(params);
+  return db.transaction((tx) => paymentsService.verify(tx, session, id));
+});
+
+// lib/services/payments.ts
+export async function verify(tx: Tx, actor: Session, id: string) {
+  const row = await tx
+    .update(payments)
+    .set({ status: 'verified', verifiedBy: actor.memberId })
+    .where(and(eq(payments.id, id), eq(payments.status, 'pending_verification')))
+    .returning();
+  if (row.length === 0) throw new AppError('wrong_state', 409);
+  if (row[0].recordedBy === actor.memberId) throw new AppError('self_approval', 403);
+  await postVerifiedPayment(tx, row[0]);       // receipt no, allocations, cash entry
+  await audit.log(tx, actor, 'payment.verify', 'payment', id, null, row[0]);
+  return { id, status: 'verified' as const };
+}
+```
+
+## 6. Testing strategy
+
+| Level | Tool | Scope | Rule |
+| --- | --- | --- | --- |
+| Unit | Vitest | money, dates (IST 5th on time / 6th overdue, month rollover), due status, allocation, installment sum, role matrix, receipt format | pure, fast |
+| Integration | Vitest + real Postgres | each service inside a tx, triggers, concurrency (AT-07), fund invariant (AT-13) | each test in its own schema/tx, rolled back or truncated |
+| API | Vitest + fetch | every endpoint × every role = expected 200/403/401; envelope shape | table-driven |
+| E2E | Playwright | login, record→confirm→receipt, loan life, expense, correction, language switch | phone project first |
+| i18n | Vitest | `en`/`hi` key and placeholder parity per module | blocks CI |
+
+- Test-first for invariants: write the failing test (AT-12 trigger test, AT-07 concurrency) before the migration/service.
+- Every FRD acceptance test AT-01…AT-16 maps to a named test file; a PR may not close a step until its ATs pass.
+- Coverage target: ≥ 90% lines on `lib/services` and `lib/money|dates`; no global % gate.
+- Never remove or skip a failing test without approval.
+
+## 7. Boundaries
+
+**Always**
+- Run `typecheck`, `lint`, `test` before every commit; commit per completed task.
+- Validate every input with Zod; check session → role → ownership on the server.
+- Write money changes and their `audit_log` row in one transaction.
+- Keep `en` and `hi` message files in parity; add keys to both.
+- Mobile-first: build and check the 360 px layout before wider ones.
+
+**Ask first**
+- Any schema/migration change after step 2, any new trigger or constraint.
+- Adding or upgrading a dependency; changing CI, `next.config`, or security headers.
+- Deviating from the FRD or this spec, including any change to roles or the approval chain.
+- Running anything against the production database or Vercel project.
+- Changing any rule fixed in section 9 (due date, one active loan, balance checks, phone/email, cashier verify) or the principles in section 1A.
+
+**Never**
+- Update or delete rows in `cash_entries`, `audit_log`, `payments`, `loan_repayments` outside the allowed columns; no "fix it in SQL" shortcuts.
+- Use floats for money; format money/dates outside `money.ts`/`dates.ts`.
+- Commit secrets, `.env`, or export files; log passwords, tokens, bodies or payment references.
+- Rely on hidden UI buttons as authorization.
+- Put names, amounts or references in a push notification; pushes are generic text only. Let a failed push block or roll back a money record.
+- Auto-run migrations on deploy; edit generated migrations after they are applied.
+- Skip hooks or force-push `main`.
+
+## 8. Success criteria (testable)
+
+1. `/api/health` on the live site returns OK after running a real DB transaction.
+2. Migrating an empty DB works; `UPDATE`/`DELETE`/`TRUNCATE` on `cash_entries` and `audit_log` fail at the DB (AT-12).
+3. All of AT-01…AT-16 pass in CI; AT-07 uses two truly parallel verify calls and yields exactly one cash entry.
+4. A randomised sequence of payments, loans, expenses and corrections leaves `/api/fund` equal to opening + Σin − Σout (AT-13).
+5. A member can never read another member's row; `/api/fund` returns only the total to members (AT-01, AT-14).
+6. Every screen works at 360 px with no horizontal scroll, ≥ 44 px targets, ≥ 16 px body text; Hindi strings don't overflow (AT-16).
+7. List of 200 rows renders < 2 s on throttled 4G with a warm DB; JS ≤ 150 kB gzipped on the heaviest route.
+8. One export taken and restored into a scratch Neon branch; one trial month completed by all 4 roles with test money.
+9. Due date: an unpaid due is on time through the 5th and overdue from the 6th (IST), with no manual step.
+10. Loans: a member with an active loan cannot request or receive another; approval and disbursement above the available balance are refused; the President can approve a lower amount; the balance is re-checked at disbursement.
+11. Phone numbers are mandatory and unique and are the **only login identifier**; email is optional contact information (unique when present) and is never used to log in.
+12. Bulk actions: a collection sheet of 11 members creates 11 pending payments, each audited and sharing one `batch_id`; a failed row (duplicate reference) is reported and the others still succeed.
+13a. Confirmation setting: with it ON a Cashier-recorded payment changes no due, balance or cash entry until confirmed or verified; with it OFF it posts at once; switching it never alters entries already recorded; a verified payment can be disputed and stays counted until a correction reverses it.
+13b. Receipt: a verified payment's detail screen has a working Download receipt (JPG) button that produces a readable image including the logo and Hindi text.
+13. Brand: logo and colours change by editing `lib/brand.ts`, CSS variables and `public/brand/` only.
+14. Push: a member who enabled phone alerts gets a generic push when something needs them (table in `USER_STORIES.md` section 6C); a dead subscription (HTTP 404/410) is removed; sending runs after the database commit and a push failure never affects the record.
+15. Daily cron: running the daily job twice creates no duplicate dues, reminders or pushes; it rejects requests without the correct `Authorization: Bearer CRON_SECRET` header (401); if a run is missed, the same work happens on the next page read (on-demand fallback).
+
+## 9. Decisions from the group (resolved)
+
+These override the FRD where they differ. Each is a setting or rule, not a hard-coded constant, unless noted.
+
+1. **Due date (overrides DUE-02):** paid **up to and including the 5th** is on time; **from the 6th** it is overdue. `due_day` = 5 is the last on-time day. Status updates automatically from the IST date (computed, not stored). Tests: 5th is on time, 6th is overdue (replaces the 4th/5th tests).
+2. **Loans (settles GAP-01):**
+   - One active loan per member; no new request or disbursement until it is fully repaid (hard rule, `loan_active_exists` error). Other members may still apply while someone else has an active loan.
+   - Approval and disbursement depend on the available balance (cash + bank) at the time. The system checks it automatically and blocks any approval or disbursement above it (`insufficient_funds`).
+   - If the request exceeds the balance, the **President may approve a lower amount**, or leave the request pending until funds exist. The President has final authority over the approved and disbursed amount.
+   - The balance is re-checked at disbursement as well as approval (balance can change between the two).
+3. **Cashier verify (settles GAP-04):** keep ROLE-04. The Cashier cannot verify or approve their own payment entry; another authorised person, preferably the President, verifies. Full audit log kept.
+4. **Contact details:** phone is **mandatory and unique**; email is **optional** (unique when given). **Login is by phone number only** (10-digit Indian mobile, stored as E.164 `+91…`) plus password; lockout is counted per phone. Email is optional contact info, never a login. The first Owner is created by `setup-owner` from `OWNER_PHONE` and `OWNER_PASSWORD`. Owner, President and Cashier are also members: one `members` row each with one role, they pay dues, appear on the collection sheet and may request loans and expenses. This changes the FRD members table and AUTH-01/02/04.
+5. **Repository:** name `ugff-management-system`, private, under the user's GitHub account. Not created yet: `gh` is not installed here; existing `origin` points to `Rujaxx/ugff` and stays unchanged until the new repo exists.
+6. **Brand:** colours **white and light grey**; the logo is `ugff-logo.jpeg` (replaces the temporary text logo). Logo and colours live in one place (`lib/brand.ts` + CSS variables + `public/brand/`) so they are easy to change later.
+
+7. **Notifications (new):** in-app notifications stay the source of truth. Phone alerts use **Web Push with the `web-push` library and VAPID keys** (free; no Firebase project). Members opt in once from Profile; payloads are generic. On iPhone (iOS/iPadOS 16.4 or later) web push works only after the member adds the app to the Home Screen, so the app ships a web manifest and an "Install on iPhone" hint; Android Chrome works without installing.
+8. **Scheduled job (revises the FRD's "no scheduled job"):** one daily Vercel cron (`vercel.json`), because Hobby allows once a day, with timing precision of about an hour (runs any time within the scheduled hour), UTC, best effort and no retries. Schedule `0 3 * * *` UTC (runs about 08:30–09:29 IST). It runs `ensureDues`, `ensureReminders`, and sends reminder pushes. It is an optimisation: all of it is idempotent and still runs on demand when pages load, so a missed run costs nothing. Source: Vercel cron docs (Hobby limits as read on 29 Nov 2026; recheck when deploying).
+
+9. **Member confirmation is a setting (new, Owner-controlled):** `require_member_confirmation`, default **ON**. ON: payments and loan repayments wait for the member's confirmation or an Owner/President verification (ROLE-04 applies). OFF: they post as `verified` in the recording transaction (receipt number, allocations, cash entry), with `verified_via = 'auto'` in the audit log. Members can **dispute any entry at any time, including after verification**; a dispute flags it for the Owner/President and never reverses it by itself (a correction does). The setting changes only entries recorded afterwards.
+10. **Receipts:** no receipt page and no PDF. The payment detail screen shows the receipt details and a "Download receipt (JPG)" button (generated in the browser). Receipt numbers `UGFF-YYYY-NNNN` are still assigned when a payment becomes verified. Reports keep browser Print / Save as PDF.
+
+### Defaults applied to the remaining questions (change if wrong)
+- **Accent colour:** copper from the logo (about `#B87A56`; darkened as needed to reach 4.5:1 text contrast) is the single accent; surfaces are white and light grey.
+- **Pending loan:** stays `requested` until the President acts. The President sees a "funds now available" badge when the balance covers the request; no automatic approval. Balance is checked at approval and again at disbursement.
+- **Seed data:** structure only (₹500 rule up to Sep 2024, ₹1,000 from Oct 2024); real members are added by the Owner (bulk import available).
+- **Vercel Hobby:** proceed on Hobby; the non-commercial terms are the group's call and the app can move to Pro without code changes.
+- **Dispute handling, rejected payments, one role per person, backdated entries:** defaults in `USER_STORIES.md` section 7.
+
+### Action needed
+- **Repository:** create `ugff-management-system` (private) under your GitHub account. `gh` is not installed here and `origin` still points to `Rujaxx/ugff`; I will repoint `origin` once the new repo exists and will not push until asked.
