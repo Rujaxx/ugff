@@ -10,7 +10,7 @@ import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
 import { auditLog, invites, members, sessions } from "@/lib/db/schema";
 import { login } from "@/lib/services/auth";
-import { acceptInvite, INVITE_DAYS, issueInvite } from "@/lib/services/invites";
+import { acceptInvite, INVITE_DAYS, inspectInvite, issueInvite } from "@/lib/services/invites";
 import { resetDatabase } from "../helpers/db";
 
 const testUrl = loadConfig().TEST_DATABASE_URL;
@@ -300,6 +300,35 @@ describe.skipIf(!testUrl)("invites", () => {
         post("/api/invite/accept", {}, undefined, "https://evil.example"),
       );
       expect(response.status).toBe(403);
+    });
+  });
+
+  describe("inspecting a link for the page", () => {
+    it("names the member for a good link and never uses it up", async () => {
+      const { token } = await issue();
+      expect(await inspectInvite(handle.db, token, T0)).toEqual({ state: "ok", name: "Newcomer" });
+      expect(await inspectInvite(handle.db, token, T0)).toEqual({ state: "ok", name: "Newcomer" });
+      await accept(token); // still works after being inspected
+    });
+
+    it("tells unknown, used, expired and replaced links apart", async () => {
+      expect(await inspectInvite(handle.db, "no-such-token", T0)).toEqual({ state: "invalid" });
+
+      const first = await issue();
+      const expiryEdge = new Date(T0.getTime() + days(INVITE_DAYS));
+      expect(await inspectInvite(handle.db, first.token, expiryEdge)).toEqual({
+        state: "expired",
+      });
+
+      const second = await issue(newcomerId, new Date(T0.getTime() + 1000));
+      expect(
+        (await inspectInvite(handle.db, first.token, new Date(T0.getTime() + 2000))).state,
+      ).toBe("expired");
+
+      await accept(second.token, { now: new Date(T0.getTime() + 3000) });
+      expect(
+        (await inspectInvite(handle.db, second.token, new Date(T0.getTime() + 4000))).state,
+      ).toBe("used");
     });
   });
 });

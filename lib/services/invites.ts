@@ -4,7 +4,7 @@ import type { Role } from "@/lib/auth/roles";
 import { createSession } from "@/lib/auth/session";
 import { generateToken, hashToken } from "@/lib/auth/tokens";
 import { istParts } from "@/lib/dates";
-import type { Tx } from "@/lib/db/client";
+import type { Db, Tx } from "@/lib/db/client";
 import { invites, members } from "@/lib/db/schema";
 import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/services/audit";
@@ -157,4 +157,28 @@ export async function acceptInvite(tx: Tx, input: AcceptInviteInput): Promise<Ac
       language: input.language,
     },
   };
+}
+
+export type InviteCheck = { state: "ok"; name: string } | { state: "invalid" | "used" | "expired" };
+
+/**
+ * Look at an invite link without using it, so the page can greet the member or explain why the
+ * link no longer works. Read-only; the real checks run again, under a lock, when it is accepted.
+ */
+export async function inspectInvite(db: Db, token: string, now = new Date()): Promise<InviteCheck> {
+  const [row] = await db
+    .select({
+      usedAt: invites.usedAt,
+      expiresAt: invites.expiresAt,
+      name: members.name,
+      status: members.status,
+    })
+    .from(invites)
+    .innerJoin(members, eq(members.id, invites.memberId))
+    .where(eq(invites.tokenHash, hashToken(token)));
+  if (!row) return { state: "invalid" };
+  if (row.usedAt) return { state: "used" };
+  if (row.expiresAt <= now) return { state: "expired" };
+  if (row.status !== "invited") return { state: "invalid" };
+  return { state: "ok", name: row.name };
 }
