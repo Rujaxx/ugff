@@ -1,5 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// The e2e server talks to the TEST database, never the development one.
+try {
+  process.loadEnvFile(".env");
+} catch {
+  // No .env file: rely on the real environment.
+}
+
 const PORT = 3200;
 
 /** Phone-first: every spec runs on the phone project first, then the wider ones. */
@@ -13,6 +20,8 @@ const mobile = {
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: false,
+  // One worker: every project shares the one test database that the specs reset and seed.
+  workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
@@ -38,6 +47,11 @@ export default defineConfig({
     command: `npm run build && npm run start -- -p ${PORT}`,
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: !process.env.CI,
+    env: {
+      // Its own build folder, so a developer's `next dev` (which owns `.next`) is left alone.
+      NEXT_DIST_DIR: ".next-e2e",
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? "",
+    },
     timeout: 240_000,
   },
 });

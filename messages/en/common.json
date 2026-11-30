@@ -1,0 +1,68 @@
+{
+  "app": {
+    "name": "UGFF",
+    "logoAlt": "UGFF logo"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "home": "Home",
+    "dues": "Dues",
+    "loans": "Loans",
+    "alerts": "Alerts",
+    "me": "Me",
+    "collect": "Collect",
+    "payments": "Payments",
+    "approvals": "Approvals",
+    "members": "Members",
+    "cashbook": "Cash book",
+    "more": "More",
+    "expenses": "Expenses",
+    "corrections": "Corrections",
+    "reports": "Reports",
+    "audit": "Audit log",
+    "settings": "Settings",
+    "profile": "Profile"
+  },
+  "topBar": {
+    "back": "Go back",
+    "notifications": "Notifications",
+    "notificationsUnread": "{count, plural, one {Notifications, # unread} other {Notifications, # unread}}",
+    "unreadCapped": "99+"
+  },
+  "actions": {
+    "retry": "Try again",
+    "goHome": "Go to Home",
+    "signOut": "Sign out",
+    "skipToContent": "Skip to content"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "hi": "हिन्दी",
+    "switchTo": "Switch language to {language}"
+  },
+  "pages": {
+    "home": "Home",
+    "profile": "Profile",
+    "welcome": "Welcome, {name}."
+  },
+  "system": {
+    "forbidden": {
+      "title": "You don't have access to this page",
+      "body": "Ask the Owner if you think you should."
+    },
+    "notFound": {
+      "title": "Page not found",
+      "body": "This page does not exist or has moved."
+    },
+    "error": {
+      "title": "Something went wrong",
+      "body": "Please try again.",
+      "requestId": "Reference: {requestId}"
+    },
+    "comingSoon": {
+      "title": "Not built yet",
+      "body": "This screen arrives in a later step."
+    }
+  }
+}

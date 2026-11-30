@@ -1,7 +1,6 @@
-export default function Home() {
-  return (
-    <main className="flex flex-1 items-center justify-center p-4">
-      <h1 className="text-2xl font-semibold">UGFF</h1>
-    </main>
-  );
+import { redirect } from "next/navigation";
+
+// Signed-in members land on their home; the shell layout sends everyone else to the login page.
+export default function Root() {
+  redirect("/dashboard");
 }

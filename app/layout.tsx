@@ -5,6 +5,8 @@ import {
   Noto_Serif,
   Noto_Serif_Devanagari,
 } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
 import { brand, cssVariables } from "@/lib/brand";
 import "./globals.css";
 
@@ -50,14 +52,17 @@ const fontClasses = [
   notoSerifDeva.variable,
 ].join(" ");
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const locale = await getLocale();
   return (
-    <html lang="en" className={fontClasses}>
+    <html lang={locale} className={fontClasses}>
       <head>
         {/* Static, generated from lib/brand.ts; contains no user data. */}
         <style dangerouslySetInnerHTML={{ __html: cssVariables() }} />
       </head>
-      <body className="flex min-h-dvh flex-col bg-page text-ink antialiased">{children}</body>
+      <body className="flex min-h-dvh flex-col bg-page text-ink antialiased">
+        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+      </body>
     </html>
   );
 }

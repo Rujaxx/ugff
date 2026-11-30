@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test("home page loads", async ({ page }) => {
+test("a signed-out visitor is sent to the login page", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "UGFF" })).toBeVisible();
+  await expect(page).toHaveURL(/\/login\?expired=1$/);
 });
 
 test("health check reads the database", async ({ request }) => {

@@ -1,0 +1,68 @@
+{
+  "app": {
+    "name": "UGFF",
+    "logoAlt": "UGFF लोगो"
+  },
+  "nav": {
+    "label": "मुख्य मेनू",
+    "home": "होम",
+    "dues": "बकाया",
+    "loans": "ऋण",
+    "alerts": "सूचनाएँ",
+    "me": "मैं",
+    "collect": "वसूली",
+    "payments": "भुगतान",
+    "approvals": "मंज़ूरियाँ",
+    "members": "सदस्य",
+    "cashbook": "कैश बुक",
+    "more": "और",
+    "expenses": "खर्च",
+    "corrections": "सुधार",
+    "reports": "रिपोर्ट",
+    "audit": "ऑडिट लॉग",
+    "settings": "सेटिंग",
+    "profile": "प्रोफ़ाइल"
+  },
+  "topBar": {
+    "back": "वापस जाएँ",
+    "notifications": "सूचनाएँ",
+    "notificationsUnread": "{count, plural, one {सूचनाएँ, # अपठित} other {सूचनाएँ, # अपठित}}",
+    "unreadCapped": "99+"
+  },
+  "actions": {
+    "retry": "फिर कोशिश करें",
+    "goHome": "होम पर जाएँ",
+    "signOut": "साइन आउट",
+    "skipToContent": "सामग्री पर जाएँ"
+  },
+  "language": {
+    "label": "भाषा",
+    "en": "English",
+    "hi": "हिन्दी",
+    "switchTo": "भाषा बदलकर {language} करें"
+  },
+  "pages": {
+    "home": "होम",
+    "profile": "प्रोफ़ाइल",
+    "welcome": "स्वागत है, {name}।"
+  },
+  "system": {
+    "forbidden": {
+      "title": "आपको इस पेज की अनुमति नहीं है",
+      "body": "अगर आपको लगता है कि अनुमति होनी चाहिए, तो ओनर से पूछें।"
+    },
+    "notFound": {
+      "title": "पेज नहीं मिला",
+      "body": "यह पेज मौजूद नहीं है या हट गया है।"
+    },
+    "error": {
+      "title": "कुछ गड़बड़ हो गई",
+      "body": "कृपया फिर कोशिश करें।",
+      "requestId": "संदर्भ: {requestId}"
+    },
+    "comingSoon": {
+      "title": "अभी बना नहीं है",
+      "body": "यह स्क्रीन अगले चरण में आएगी।"
+    }
+  }
+}

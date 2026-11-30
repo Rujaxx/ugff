@@ -1,0 +1,23 @@
+{
+  "invalid_input": "Please check what you entered.",
+  "unauthenticated": "Please sign in.",
+  "forbidden": "You are not allowed to do this.",
+  "bad_origin": "This request did not come from this site.",
+  "account_locked": "Too many wrong passwords. Try again later.",
+  "not_found": "We could not find that.",
+  "invite_invalid": "This invite link is not valid. Ask for a new one.",
+  "invite_expired": "This invite link has expired. Ask for a new one.",
+  "invite_used": "This invite link has already been used.",
+  "duplicate_payment": "This payment was already recorded.",
+  "wrong_state": "That is not possible in the current state.",
+  "phone_taken": "That phone number is already in use.",
+  "email_taken": "That email address is already in use.",
+  "loan_active_exists": "This member already has an active loan.",
+  "insufficient_funds": "The fund does not have enough money for this.",
+  "limit_exceeded": "This is over the allowed limit.",
+  "self_approval": "You cannot approve your own request.",
+  "last_owner": "The group must always have an Owner.",
+  "batch_too_large": "That is too many at once. Split it into smaller batches.",
+  "internal_error": "Something went wrong. Please try again.",
+  "db_unavailable": "The service is busy. Please try again in a moment."
+}

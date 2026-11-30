@@ -1,0 +1,74 @@
+/**
+ * i18n basics that do not depend on Next or React, so tests and scripts can use them.
+ * Messages live at `messages/<locale>/<module>.json`; adding a module means adding the file in
+ * both languages and listing its name in MODULES.
+ */
+export const LOCALES = ["en", "hi"] as const;
+export type Locale = (typeof LOCALES)[number];
+export const DEFAULT_LOCALE: Locale = "en";
+
+/** Every message module. Each one exists in every locale (a parity test enforces it). */
+export const MODULES = ["common", "auth", "errors"] as const;
+export type MessageModule = (typeof MODULES)[number];
+
+/** The cookie that mirrors the member's language, so the login page can use it too. */
+export const LOCALE_COOKIE = "ugff_lang";
+
+export function isLocale(value: unknown): value is Locale {
+  return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
+}
+
+/** The saved language if it is one we support, otherwise English. */
+export function toLocale(value: unknown): Locale {
+  return isLocale(value) ? value : DEFAULT_LOCALE;
+}
+
+/** `Set-Cookie` value remembering the language for a year. Not HttpOnly: it holds no secret. */
+export function localeCookie(locale: Locale): string {
+  return `${LOCALE_COOKIE}=${locale}; Secure; SameSite=Lax; Path=/; Max-Age=31536000`;
+}
+
+export function localeFromCookieHeader(header: string | null): Locale | null {
+  if (!header) return null;
+  for (const part of header.split(";")) {
+    const [name, ...rest] = part.trim().split("=");
+    if (name === LOCALE_COOKIE) {
+      const value = rest.join("=");
+      return isLocale(value) ? value : null;
+    }
+  }
+  return null;
+}
+
+/**
+ * One literal import per file: the bundler cannot follow a computed path. A new module must be
+ * added here for both languages (the Record types make forgetting that a compile error).
+ */
+const LOADERS: Record<Locale, { [M in MessageModule]: () => Promise<{ default: Messages[M] }> }> = {
+  en: {
+    common: () => import("@/messages/en/common.json"),
+    auth: () => import("@/messages/en/auth.json"),
+    errors: () => import("@/messages/en/errors.json"),
+  },
+  hi: {
+    common: () => import("@/messages/hi/common.json"),
+    auth: () => import("@/messages/hi/auth.json"),
+    errors: () => import("@/messages/hi/errors.json"),
+  },
+};
+
+/** Load every module for a locale as one object keyed by module name. */
+export async function loadMessages(locale: Locale): Promise<Messages> {
+  const [common, auth, errors] = await Promise.all([
+    LOADERS[locale].common(),
+    LOADERS[locale].auth(),
+    LOADERS[locale].errors(),
+  ]);
+  return { common: common.default, auth: auth.default, errors: errors.default };
+}
+
+export type Messages = {
+  common: typeof import("@/messages/en/common.json");
+  auth: typeof import("@/messages/en/auth.json");
+  errors: typeof import("@/messages/en/errors.json");
+};

@@ -1,6 +1,6 @@
-import { sessionCookie } from "@/lib/auth/session";
 import { AppError } from "@/lib/http/errors";
 import { withHandler } from "@/lib/http/handler";
+import { signedInResponse } from "@/lib/http/signed-in";
 import { login } from "@/lib/services/auth";
 import { loginSchema } from "@/lib/validation/auth.schema";
 
@@ -26,8 +26,8 @@ export const POST = withHandler(async ({ req, body, db, ip }) => {
     });
   }
 
-  return Response.json(
-    { data: { member: result.member } },
-    { headers: { "set-cookie": sessionCookie(result.token, result.expiresAt) } },
+  return signedInResponse(
+    { member: result.member },
+    { ...result, language: result.member.language },
   );
 });

@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import { activeKey, isActive, isDetailPath, navFor, railItems, titleKeyFor } from "@/lib/nav";
+
+const keys = (items: { key: string }[]) => items.map((item) => item.key);
+
+describe("navFor (USER_STORIES 9.2)", () => {
+  it("gives a member Home, Dues, Loans, Alerts, Me", () => {
+    expect(keys(navFor("member").primary)).toEqual(["home", "dues", "loans", "alerts", "me"]);
+    expect(navFor("member").more).toEqual([]);
+  });
+
+  it("gives a cashier Home, Collect, Payments, Dues, Me", () => {
+    expect(keys(navFor("cashier").primary)).toEqual(["home", "collect", "payments", "dues", "me"]);
+  });
+
+  it("gives the President and Owner the same bar, ending in More", () => {
+    for (const role of ["president", "owner"] as const) {
+      expect(keys(navFor(role).primary)).toEqual([
+        "home",
+        "approvals",
+        "members",
+        "cashbook",
+        "more",
+      ]);
+    }
+  });
+
+  it("puts Settings in More for the Owner only", () => {
+    expect(keys(navFor("owner").more)).toEqual([
+      "loans",
+      "dues",
+      "expenses",
+      "corrections",
+      "reports",
+      "audit",
+      "settings",
+      "profile",
+    ]);
+    expect(keys(navFor("president").more)).not.toContain("settings");
+  });
+
+  it("never has more than five bar items", () => {
+    for (const role of ["owner", "president", "cashier", "member"] as const) {
+      expect(navFor(role).primary.length).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it("lists every destination directly on the wide rail, without More", () => {
+    expect(keys(railItems(navFor("owner")))).toEqual([
+      "home",
+      "approvals",
+      "members",
+      "cashbook",
+      "loans",
+      "dues",
+      "expenses",
+      "corrections",
+      "reports",
+      "audit",
+      "settings",
+      "profile",
+    ]);
+    expect(keys(railItems(navFor("member")))).toEqual(["home", "dues", "loans", "alerts", "me"]);
+  });
+
+  it("links to real, unique paths", () => {
+    for (const role of ["owner", "president", "cashier", "member"] as const) {
+      const hrefs = railItems(navFor(role)).map((item) => item.href);
+      expect(new Set(hrefs).size).toBe(hrefs.length);
+      for (const href of hrefs) expect(href).toMatch(/^\/[a-z/]+$/);
+    }
+  });
+});
+
+describe("active item", () => {
+  it("matches a path or anything beneath it, but not a look-alike prefix", () => {
+    expect(isActive("/payments", "/payments")).toBe(true);
+    expect(isActive("/payments/abc", "/payments")).toBe(true);
+    expect(isActive("/payments-old", "/payments")).toBe(false);
+  });
+
+  it("lights More for pages inside it", () => {
+    const owner = navFor("owner");
+    expect(activeKey(owner, "/expenses/new")).toBe("more");
+    expect(activeKey(owner, "/more")).toBe("more");
+    expect(activeKey(owner, "/members/123")).toBe("members");
+    expect(activeKey(owner, "/dashboard")).toBe("home");
+  });
+
+  it("lights nothing for an unknown page", () => {
+    expect(activeKey(navFor("member"), "/nowhere")).toBeNull();
+    expect(activeKey(navFor("member"), "/expenses")).toBeNull();
+  });
+});
+
+describe("titles and back arrow", () => {
+  it("picks the longest matching route for the title", () => {
+    expect(titleKeyFor("/payments/collect")).toBe("collect");
+    expect(titleKeyFor("/payments/abc")).toBe("payments");
+    expect(titleKeyFor("/notifications")).toBe("alerts");
+    expect(titleKeyFor("/nowhere")).toBeNull();
+  });
+
+  it("shows the back arrow on detail screens only", () => {
+    expect(isDetailPath("/payments/abc")).toBe(true);
+    expect(isDetailPath("/loans/new")).toBe(true);
+    expect(isDetailPath("/payments")).toBe(false);
+    expect(isDetailPath("/payments/collect")).toBe(false);
+    expect(isDetailPath("/dashboard")).toBe(false);
+  });
+});
