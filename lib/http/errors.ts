@@ -1,7 +1,7 @@
 /**
  * One stable list of machine-readable error codes (PLAN section 5), each with its HTTP status
  * from the FRD: 400 invalid input, 401 no session, 403 not allowed, 404 not found,
- * 409 conflict (duplicate or wrong state), 422 rule broken.
+ * 409 conflict (duplicate or wrong state), 410 gone (expired invite), 422 rule broken.
  */
 export const ERROR_STATUS = {
   invalid_input: 400,
@@ -10,6 +10,9 @@ export const ERROR_STATUS = {
   bad_origin: 403,
   account_locked: 403,
   not_found: 404,
+  invite_invalid: 404,
+  invite_expired: 410,
+  invite_used: 409,
   duplicate_payment: 409,
   wrong_state: 409,
   phone_taken: 409,
