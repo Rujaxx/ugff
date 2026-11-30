@@ -206,9 +206,10 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 ## Step 4: Members and settings
 
 ### T4.1 Settings service, API and screen S26 (M)
-**Acceptance:** [ ] Owner-only read/write of due day, default contribution, expense categories, member-expense switch, loan caps, **require member confirmation** (default ON); changes audited with previous value; non-owners get 403.
+**Acceptance:** [x] Owner-only read/write of due day, default contribution, expense categories, member-expense switch, loan caps, **require member confirmation** (default ON); changes audited with previous value; non-owners get 403.
 **Verify:** `npm run test:int -- settings`; Playwright toggles the confirmation switch.
 **Depends:** T3.8 · **Files:** `lib/services/settings.ts`, `app/api/settings/route.ts`, `app/(app)/settings/page.tsx`, `messages/*/settings.json`, test.
+**Done notes (T4.1):** `GET` and `PATCH /api/settings` (Owner only, 401/403 otherwise, cross-site writes refused) over the existing `settings` table: group name, last on-time day (1 to 28, default 5), default contribution (optional), expense categories (default Meeting, Administration, Charity, Other), members-can-submit-expenses (default off), loan maximum amount and installments (optional, empty means no limit), require member confirmation (default ON). Unknown keys are refused. Only values that really change are written, each audited as `settings.update` with the previous effective value (defaults count as the previous value for never-set keys). A category an expense already uses cannot be removed or renamed (409). Updates are serialised with an advisory lock. Null is stored as JSON null (a plain JS null would be SQL NULL and break the NOT NULL column). Screen `/settings` (S26) has grouped sections and one Save that sends only changed fields; non-Owners are redirected to `/forbidden`; new `settings` message module in en and hi; `Switch` component. Opening balance and Backup rows of S26 come with T4.2 and later. Tests: 12 integration, 8 Playwright, role matrix rows for GET and PATCH.
 
 ### T4.2 Opening balance (S)
 **Acceptance:** [ ] `PUT /api/settings/opening-balance` writes `opening` cash entries once, only before any other entry; second attempt refused (409); shows in the cash-entries table.

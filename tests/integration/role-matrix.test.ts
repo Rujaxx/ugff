@@ -9,6 +9,7 @@ import { GET as healthRoute } from "@/app/api/health/route";
 import { POST as localeRoute } from "@/app/api/locale/route";
 import { POST as inviteRoute } from "@/app/api/members/[id]/invite/route";
 import { POST as passwordRoute } from "@/app/api/me/password/route";
+import { GET as settingsGet, PATCH as settingsPatch } from "@/app/api/settings/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
@@ -31,7 +32,7 @@ type Handler = (req: Request, ctx: { params: Promise<{ id: string }> }) => Promi
 
 interface Row {
   file: string;
-  method: "GET" | "POST";
+  method: "GET" | "POST" | "PATCH";
   path: string;
   handler: Handler;
   /** Who gets past the session and role checks. */
@@ -92,6 +93,20 @@ const MATRIX: Row[] = [
     handler: inviteRoute as Handler,
     allowed: ["owner"],
   },
+  {
+    file: "settings/route.ts",
+    method: "GET",
+    path: "/api/settings",
+    handler: settingsGet as Handler,
+    allowed: ["owner"],
+  },
+  {
+    file: "settings/route.ts",
+    method: "PATCH",
+    path: "/api/settings",
+    handler: settingsPatch as Handler,
+    allowed: ["owner"],
+  },
 ];
 
 describe.skipIf(!testUrl)("role matrix", () => {
@@ -131,7 +146,7 @@ describe.skipIf(!testUrl)("role matrix", () => {
       }
     };
     walk("app/api");
-    expect(found.sort()).toEqual(MATRIX.map((row) => row.file).sort());
+    expect(found.sort()).toEqual([...new Set(MATRIX.map((row) => row.file))].sort());
   });
 
   for (const row of MATRIX) {

@@ -1,0 +1,47 @@
+{
+  "group": { "title": "Group", "name": "Group name" },
+  "contributions": {
+    "title": "Contributions",
+    "defaultAmount": "Default monthly amount (₹)",
+    "defaultAmountHint": "Leave empty if not decided.",
+    "dueDay": "Last on-time day of the month",
+    "dueDayHint": "Paid up to this day is on time; the next day is overdue."
+  },
+  "loans": {
+    "title": "Loans",
+    "maxAmount": "Maximum loan amount (₹)",
+    "maxInstallments": "Maximum installments",
+    "noLimitHint": "Leave empty for no limit.",
+    "oneActive": "Each member can have only one active loan at a time. This rule is fixed."
+  },
+  "expenses": {
+    "title": "Expenses",
+    "categories": "Expense categories",
+    "categoryLabel": "Category {number}",
+    "add": "Add category",
+    "remove": "Remove {name}",
+    "membersCanSubmit": "Members can submit expenses",
+    "membersCanSubmitHint": "When off, only the Owner and President can record expenses."
+  },
+  "payments": {
+    "title": "Payments",
+    "requireConfirmation": "Require member confirmation",
+    "requireConfirmationHint": "When on, a payment counts after the member confirms or the Owner/President verifies. When off, it counts as soon as it is recorded. Members can dispute either way."
+  },
+  "switch": { "on": "On", "off": "Off" },
+  "save": "Save changes",
+  "saving": "Saving…",
+  "saved": "Settings saved.",
+  "nothingToSave": "No changes to save.",
+  "errors": {
+    "groupName": "Enter the group name.",
+    "dueDay": "Enter a whole day from 1 to 28.",
+    "amount": "Enter an amount above zero, like 1000 or 1000.50.",
+    "installments": "Enter a whole number from 1 to 120.",
+    "categoryEmpty": "Category names cannot be empty.",
+    "categoryDuplicate": "Category names must all be different.",
+    "noCategories": "Keep at least one category.",
+    "categoryInUse": "A category used by an expense cannot be removed or renamed.",
+    "saveFailed": "Could not save. Please try again."
+  }
+}
