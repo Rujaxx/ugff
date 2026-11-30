@@ -1,5 +1,8 @@
 {
-  "group": { "title": "Group", "name": "Group name" },
+  "group": {
+    "title": "Group",
+    "name": "Group name"
+  },
   "contributions": {
     "title": "Contributions",
     "defaultAmount": "Default monthly amount (₹)",
@@ -28,7 +31,10 @@
     "requireConfirmation": "Require member confirmation",
     "requireConfirmationHint": "When on, a payment counts after the member confirms or the Owner/President verifies. When off, it counts as soon as it is recorded. Members can dispute either way."
   },
-  "switch": { "on": "On", "off": "Off" },
+  "switch": {
+    "on": "On",
+    "off": "Off"
+  },
   "save": "Save changes",
   "saving": "Saving…",
   "saved": "Settings saved.",
@@ -43,5 +49,23 @@
     "noCategories": "Keep at least one category.",
     "categoryInUse": "A category used by an expense cannot be removed or renamed.",
     "saveFailed": "Could not save. Please try again."
+  },
+  "openingBalance": {
+    "title": "Opening balance",
+    "cash": "Cash in hand (₹)",
+    "bank": "Bank balance (₹)",
+    "hint": "What the group holds on day one. Leave an account empty if it has nothing. You can set this only once, before any other entry.",
+    "submit": "Set opening balance",
+    "confirmTitle": "Set the opening balance?",
+    "confirmBody": "Cash {cash} and Bank {bank}. This cannot be changed afterwards.",
+    "confirm": "Yes, set it",
+    "cancel": "Cancel",
+    "fixedNote": "Set on {date}. It is fixed, because the cash book never changes past entries.",
+    "errors": {
+      "amount": "Enter an amount like 25000 or 25000.50.",
+      "needOne": "Enter an amount for cash, bank, or both.",
+      "alreadySet": "The opening balance was already set.",
+      "failed": "Could not save. Please try again."
+    }
   }
 }

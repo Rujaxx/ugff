@@ -2,7 +2,9 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireSession } from "@/lib/auth/server-session";
 import { getDb } from "@/lib/db/client";
+import { getOpeningBalance } from "@/lib/services/cashbook";
 import { getSettings } from "@/lib/services/settings";
+import { OpeningBalanceSection } from "./opening-balance-section";
 import { SettingsForm } from "./settings-form";
 
 /** S26: the Owner's settings. Everyone else is sent to the "no access" page. */
@@ -10,7 +12,12 @@ export default async function SettingsPage() {
   const session = await requireSession();
   if (session.role !== "owner") redirect("/forbidden");
 
-  const [t, settings] = await Promise.all([getTranslations("settings"), getSettings(getDb())]);
+  const db = getDb();
+  const [t, settings, opening] = await Promise.all([
+    getTranslations("settings"),
+    getSettings(db),
+    getOpeningBalance(db),
+  ]);
   const labels = {
     groupTitle: t("group.title"),
     groupName: t("group.name"),
@@ -52,5 +59,27 @@ export default async function SettingsPage() {
       saveFailed: t("errors.saveFailed"),
     },
   };
-  return <SettingsForm initial={settings} labels={labels} />;
+  const openingLabels = {
+    title: t("openingBalance.title"),
+    cash: t("openingBalance.cash"),
+    bank: t("openingBalance.bank"),
+    hint: t("openingBalance.hint"),
+    submit: t("openingBalance.submit"),
+    confirmTitle: t("openingBalance.confirmTitle"),
+    confirmBodyTemplate: t("openingBalance.confirmBody", { cash: "{cash}", bank: "{bank}" }),
+    confirm: t("openingBalance.confirm"),
+    cancel: t("openingBalance.cancel"),
+    saving: t("saving"),
+    fixedNoteTemplate: t("openingBalance.fixedNote", { date: "{date}" }),
+    errAmount: t("openingBalance.errors.amount"),
+    errNeedOne: t("openingBalance.errors.needOne"),
+    errAlreadySet: t("openingBalance.errors.alreadySet"),
+    errFailed: t("openingBalance.errors.failed"),
+  };
+  return (
+    <>
+      <SettingsForm initial={settings} labels={labels} />
+      <OpeningBalanceSection initial={opening} labels={openingLabels} />
+    </>
+  );
 }

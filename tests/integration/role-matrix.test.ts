@@ -9,6 +9,7 @@ import { GET as healthRoute } from "@/app/api/health/route";
 import { POST as localeRoute } from "@/app/api/locale/route";
 import { POST as inviteRoute } from "@/app/api/members/[id]/invite/route";
 import { POST as passwordRoute } from "@/app/api/me/password/route";
+import { GET as openingGet, PUT as openingPut } from "@/app/api/settings/opening-balance/route";
 import { GET as settingsGet, PATCH as settingsPatch } from "@/app/api/settings/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
@@ -32,7 +33,7 @@ type Handler = (req: Request, ctx: { params: Promise<{ id: string }> }) => Promi
 
 interface Row {
   file: string;
-  method: "GET" | "POST" | "PATCH";
+  method: "GET" | "POST" | "PATCH" | "PUT";
   path: string;
   handler: Handler;
   /** Who gets past the session and role checks. */
@@ -105,6 +106,20 @@ const MATRIX: Row[] = [
     method: "PATCH",
     path: "/api/settings",
     handler: settingsPatch as Handler,
+    allowed: ["owner"],
+  },
+  {
+    file: "settings/opening-balance/route.ts",
+    method: "GET",
+    path: "/api/settings/opening-balance",
+    handler: openingGet as Handler,
+    allowed: ["owner"],
+  },
+  {
+    file: "settings/opening-balance/route.ts",
+    method: "PUT",
+    path: "/api/settings/opening-balance",
+    handler: openingPut as Handler,
     allowed: ["owner"],
   },
 ];
