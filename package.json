@@ -30,6 +30,7 @@
     "seed": "tsx --env-file=.env scripts/seed.ts"
   },
   "dependencies": {
+    "@node-rs/argon2": "^2.2.2",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.84.0",
     "next": "16.4.6",

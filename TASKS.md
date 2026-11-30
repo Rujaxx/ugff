@@ -143,9 +143,10 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 ## Step 3: Auth and app shell (first vertical slice)
 
 ### T3.1 Passwords, tokens, phone normalisation (S)
-**Acceptance:** [ ] password hashing (argon2id, or bcryptjs if the build fails on Vercel; decision recorded); 32-byte random tokens stored as SHA-256; constant-time compare; phone normalised to `+91XXXXXXXXXX` and invalid numbers rejected.
+**Acceptance:** [x] password hashing (argon2id, or bcryptjs if the build fails on Vercel; decision recorded); 32-byte random tokens stored as SHA-256; constant-time compare; phone normalised to `+91XXXXXXXXXX` and invalid numbers rejected.
 **Verify:** `npm run test:unit -- auth-utils`.
 **Depends:** T1.4 · **Files:** `lib/auth/password.ts`, `lib/auth/tokens.ts`, `lib/validation/phone.ts`, tests.
+**Done notes:** decision: **argon2id via `@node-rs/argon2`** (prebuilt binaries, no compile step, already on Next's built-in `serverExternalPackages` list), OWASP-minimum parameters (19 MiB, 2 passes, 1 lane). It is **not yet proven on Vercel** (T1.6 is open and nothing imports it from the app yet): when the first deploy happens, check the build and login; if it fails, swap the two functions in `lib/auth/password.ts` for bcryptjs cost 12 (no other file depends on the hash format). `verifyPassword` returns false for a missing or malformed hash, and `verifyAgainstNothing` burns the same time for unknown phone numbers (use it in T3.4). Tokens: 32 random bytes as base64url, SHA-256 hex stored, `tokensEqual` hashes both sides then `timingSafeEqual`. Phone: accepts spaces, dashes, brackets, `+91`/`91`/`0091`/`0` prefixes and Devanagari digits, outputs `+91[6-9]XXXXXXXXX` (matches the database check); `phoneSchema` is the zod version.
 
 ### T3.2 Request pipeline: sessions, guards, handler wrapper, audit helper (M)
 **Description:** `AppError`, `withHandler` (request id, Origin check for POST/PUT/PATCH/DELETE, error envelope, Zod parsing), session create/read/delete with hashed tokens and cookie flags, `requireSession` / `requireRole` / `requireOwnRecord`, `audit.log(tx, …)`.
