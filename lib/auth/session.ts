@@ -1,0 +1,119 @@
+import { and, eq, gt, isNull } from "drizzle-orm";
+import type { Db, Tx } from "@/lib/db/client";
+import { members, sessions } from "@/lib/db/schema";
+import { generateToken, hashToken } from "@/lib/auth/tokens";
+import type { Role } from "@/lib/auth/roles";
+
+type Executor = Db | Tx;
+
+export const SESSION_COOKIE = "ugff_session";
+export const SESSION_DAYS = 14;
+const DAY_MS = 86_400_000;
+/** `last_seen_at` is refreshed at most this often, to avoid a write on every request. */
+const TOUCH_AFTER_MS = 5 * 60_000;
+
+export interface Session {
+  id: string;
+  memberId: string;
+  role: Role;
+  name: string;
+  language: "en" | "hi";
+}
+
+/** Start a session. Only the hash of the returned token is stored. */
+export async function createSession(
+  db: Executor,
+  memberId: string,
+  options: { userAgent?: string | null; now?: Date } = {},
+): Promise<{ token: string; expiresAt: Date }> {
+  const { token, hash } = generateToken();
+  const now = options.now ?? new Date();
+  const expiresAt = new Date(now.getTime() + SESSION_DAYS * DAY_MS);
+  await db.insert(sessions).values({
+    memberId,
+    tokenHash: hash,
+    expiresAt,
+    userAgent: options.userAgent?.slice(0, 300) ?? null,
+  });
+  return { token, expiresAt };
+}
+
+/** The session for a presented token, or null if unknown, expired, revoked or the member is not active. */
+export async function readSession(
+  db: Executor,
+  token: string,
+  now: Date = new Date(),
+): Promise<Session | null> {
+  if (!token) return null;
+  const [row] = await db
+    .select({
+      id: sessions.id,
+      lastSeenAt: sessions.lastSeenAt,
+      memberId: members.id,
+      role: members.role,
+      name: members.name,
+      language: members.language,
+    })
+    .from(sessions)
+    .innerJoin(members, eq(members.id, sessions.memberId))
+    .where(
+      and(
+        eq(sessions.tokenHash, hashToken(token)),
+        isNull(sessions.revokedAt),
+        gt(sessions.expiresAt, now),
+        eq(members.status, "active"),
+      ),
+    )
+    .limit(1);
+  if (!row) return null;
+
+  if (now.getTime() - row.lastSeenAt.getTime() > TOUCH_AFTER_MS) {
+    await db.update(sessions).set({ lastSeenAt: now }).where(eq(sessions.id, row.id));
+  }
+  return {
+    id: row.id,
+    memberId: row.memberId,
+    role: row.role as Role,
+    name: row.name,
+    language: row.language as "en" | "hi",
+  };
+}
+
+/** Logout: the row is deleted, so the token stops working immediately. */
+export async function deleteSession(db: Executor, token: string): Promise<void> {
+  await db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token)));
+}
+
+/** End every session of a member (deactivation, password change). Returns how many ended. */
+export async function deleteAllSessions(db: Executor, memberId: string): Promise<number> {
+  const removed = await db
+    .delete(sessions)
+    .where(eq(sessions.memberId, memberId))
+    .returning({ id: sessions.id });
+  return removed.length;
+}
+
+const COOKIE_FLAGS = "Path=/; HttpOnly; Secure; SameSite=Lax";
+
+/** The Set-Cookie value that logs the browser in. */
+export function sessionCookie(token: string, expiresAt: Date): string {
+  return (
+    `${SESSION_COOKIE}=${token}; ${COOKIE_FLAGS}; Max-Age=${SESSION_DAYS * 86_400}; ` +
+    `Expires=${expiresAt.toUTCString()}`
+  );
+}
+
+/** The Set-Cookie value that logs the browser out. */
+export function clearedSessionCookie(): string {
+  return `${SESSION_COOKIE}=; ${COOKIE_FLAGS}; Max-Age=0; Expires=${new Date(0).toUTCString()}`;
+}
+
+/** Pull the session token out of a Cookie request header. */
+export function tokenFromCookieHeader(header: string | null): string | null {
+  if (!header) return null;
+  for (const part of header.split(";")) {
+    const [name, ...rest] = part.trim().split("=");
+    if (name === SESSION_COOKIE) return rest.join("=") || null;
+  }
+  return null;
+}
