@@ -54,3 +54,6 @@ next-env.d.ts
 /.dev-db.log
 /test-results/
 /playwright-report/
+
+# database exports (hold password hashes)
+/backups/
