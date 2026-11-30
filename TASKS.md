@@ -108,10 +108,11 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 
 ### T2.3 Schema C: loans, installments, repayments, expenses, corrections (M)
 **Acceptance:**
-- [ ] Partial unique index allows only one loan per member in `requested/approved/disbursed`.
-- [ ] Repayments mirror payments (batch_id, verified_via, receipt_no); expenses and corrections tables match the FRD.
+- [x] Partial unique index allows only one loan per member in `requested/approved/disbursed`.
+- [x] Repayments mirror payments (batch_id, verified_via, receipt_no); expenses and corrections tables match the FRD.
 **Verify:** `npm run test:int -- schema-c` including a race test for the one-active-loan index.
 **Depends:** T2.2 · **Files:** schema and migration files, `tests/integration/schema-c.test.ts`.
+**Done notes:** migration `0002_black_selene.sql`. Partial unique index `loans_one_active_per_member` (statuses requested/approved/disbursed); race test fires 8 concurrent inserts and exactly one wins. `loan_repayments` mirrors `payments` (batch_id, verified_via, receipt_no, reverses_repayment_id). Expense `category` is free text; `corrections.target_type` is `payment | loan_repayment | expense | cash_entry`. Acceptance boxes ticked.
 
 ### T2.4 Schema D: cash entries, notifications, audit log, push subscriptions (S)
 **Acceptance:** [ ] `cash_entries` and `audit_log` have the columns from the FRD; `notifications` stores `type` + `params` JSONB and a dedupe key; `push_subscriptions` has `endpoint` unique; 17 tables total.

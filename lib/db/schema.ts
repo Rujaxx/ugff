@@ -269,3 +269,202 @@ export const receiptCounters = pgTable(
   },
   (t) => [check("receipt_counters_last_check", sql`${t.last} >= 0`)],
 );
+
+/**
+ * Schema part C: loans, installments, repayments, expenses, corrections.
+ */
+
+/** Interest-free: the total to repay equals the amount disbursed. */
+export const loans = pgTable(
+  "loans",
+  {
+    id: id(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    requestedPaise: integer("requested_paise").notNull(),
+    purpose: text("purpose").notNull(),
+    installmentsRequested: integer("installments_requested").notNull(),
+    status: text("status").notNull().default("requested"),
+    approvedPaise: integer("approved_paise"),
+    decidedBy: uuid("decided_by").references(() => members.id, { onDelete: "restrict" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decisionNote: text("decision_note"),
+    disbursedOn: date("disbursed_on", { mode: "string" }),
+    disbursedBy: uuid("disbursed_by").references(() => members.id, { onDelete: "restrict" }),
+    disbursementMethod: text("disbursement_method"),
+    disbursementRef: text("disbursement_ref"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // One active loan per member.
+    uniqueIndex("loans_one_active_per_member")
+      .on(t.memberId)
+      .where(sql`${t.status} in ('requested', 'approved', 'disbursed')`),
+    index("loans_status_idx").on(t.status),
+    index("loans_decided_by_idx").on(t.decidedBy),
+    index("loans_disbursed_by_idx").on(t.disbursedBy),
+    check("loans_requested_check", sql`${t.requestedPaise} > 0`),
+    check("loans_approved_check", sql`${t.approvedPaise} is null or ${t.approvedPaise} > 0`),
+    check("loans_installments_check", sql`${t.installmentsRequested} > 0`),
+    check(
+      "loans_status_check",
+      sql`${t.status} in ('requested', 'approved', 'rejected', 'disbursed', 'closed', 'cancelled')`,
+    ),
+    check(
+      "loans_disbursement_method_check",
+      sql`${t.disbursementMethod} is null or ${t.disbursementMethod} in ('cash', 'upi', 'bank')`,
+    ),
+  ],
+);
+
+/** The repayment schedule, set by the President at approval. */
+export const loanInstallments = pgTable(
+  "loan_installments",
+  {
+    id: id(),
+    loanId: uuid("loan_id")
+      .notNull()
+      .references(() => loans.id, { onDelete: "restrict" }),
+    seq: integer("seq").notNull(),
+    dueDate: date("due_date", { mode: "string" }).notNull(),
+    amountPaise: integer("amount_paise").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("loan_installments_loan_seq_key").on(t.loanId, t.seq),
+    check("loan_installments_seq_check", sql`${t.seq} > 0`),
+    check("loan_installments_amount_check", sql`${t.amountPaise} > 0`),
+  ],
+);
+
+/** Mirrors payments: same verify and confirm flow, same receipt counter. */
+export const loanRepayments = pgTable(
+  "loan_repayments",
+  {
+    id: id(),
+    loanId: uuid("loan_id")
+      .notNull()
+      .references(() => loans.id, { onDelete: "restrict" }),
+    amountPaise: integer("amount_paise").notNull(),
+    method: text("method").notNull(),
+    reference: text("reference"),
+    paidOn: date("paid_on", { mode: "string" }).notNull(),
+    status: text("status").notNull().default("pending_verification"),
+    recordedBy: uuid("recorded_by")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+    verifiedBy: uuid("verified_by").references(() => members.id, { onDelete: "restrict" }),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    verifiedVia: text("verified_via"),
+    memberResponse: text("member_response").notNull().default("none"),
+    disputeNote: text("dispute_note"),
+    receiptNo: text("receipt_no"),
+    reversesRepaymentId: uuid("reverses_repayment_id"),
+    batchId: uuid("batch_id"),
+  },
+  (t) => [
+    uniqueIndex("loan_repayments_receipt_no_key")
+      .on(t.receiptNo)
+      .where(sql`${t.receiptNo} is not null`),
+    uniqueIndex("loan_repayments_method_reference_key")
+      .on(t.method, t.reference)
+      .where(sql`${t.reference} is not null`),
+    index("loan_repayments_loan_status_idx").on(t.loanId, t.status),
+    index("loan_repayments_pending_idx")
+      .on(t.status)
+      .where(sql`${t.status} = 'pending_verification'`),
+    index("loan_repayments_recorded_by_idx").on(t.recordedBy),
+    index("loan_repayments_verified_by_idx").on(t.verifiedBy),
+    index("loan_repayments_reverses_idx").on(t.reversesRepaymentId),
+    index("loan_repayments_batch_idx")
+      .on(t.batchId)
+      .where(sql`${t.batchId} is not null`),
+    check("loan_repayments_amount_check", sql`${t.amountPaise} > 0`),
+    check("loan_repayments_method_check", sql`${t.method} in ('cash', 'upi', 'bank')`),
+    check(
+      "loan_repayments_status_check",
+      sql`${t.status} in ('pending_verification', 'verified', 'rejected', 'reversed')`,
+    ),
+    check(
+      "loan_repayments_member_response_check",
+      sql`${t.memberResponse} in ('none', 'confirmed', 'disputed')`,
+    ),
+    check(
+      "loan_repayments_verified_via_check",
+      sql`${t.verifiedVia} is null or ${t.verifiedVia} in ('member', 'staff', 'auto')`,
+    ),
+  ],
+);
+
+export const expenses = pgTable(
+  "expenses",
+  {
+    id: id(),
+    submittedBy: uuid("submitted_by")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    category: text("category").notNull(),
+    amountPaise: integer("amount_paise").notNull(),
+    purpose: text("purpose").notNull(),
+    status: text("status").notNull().default("requested"),
+    decidedBy: uuid("decided_by").references(() => members.id, { onDelete: "restrict" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decisionNote: text("decision_note"),
+    paidBy: uuid("paid_by").references(() => members.id, { onDelete: "restrict" }),
+    paidOn: date("paid_on", { mode: "string" }),
+    method: text("method"),
+    reference: text("reference"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("expenses_method_reference_key")
+      .on(t.method, t.reference)
+      .where(sql`${t.reference} is not null`),
+    index("expenses_status_idx").on(t.status),
+    index("expenses_submitted_by_idx").on(t.submittedBy),
+    index("expenses_decided_by_idx").on(t.decidedBy),
+    index("expenses_paid_by_idx").on(t.paidBy),
+    check("expenses_amount_check", sql`${t.amountPaise} > 0`),
+    check(
+      "expenses_status_check",
+      sql`${t.status} in ('requested', 'approved', 'rejected', 'paid', 'cancelled')`,
+    ),
+    check(
+      "expenses_method_check",
+      sql`${t.method} is null or ${t.method} in ('cash', 'upi', 'bank')`,
+    ),
+  ],
+);
+
+/** A request to reverse a posted payment, repayment, expense or cash entry. */
+export const corrections = pgTable(
+  "corrections",
+  {
+    id: id(),
+    targetType: text("target_type").notNull(),
+    targetId: uuid("target_id").notNull(),
+    reason: text("reason").notNull(),
+    requestedBy: uuid("requested_by")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    status: text("status").notNull().default("requested"),
+    decidedBy: uuid("decided_by").references(() => members.id, { onDelete: "restrict" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decisionNote: text("decision_note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("corrections_target_idx").on(t.targetType, t.targetId),
+    index("corrections_status_idx").on(t.status),
+    index("corrections_requested_by_idx").on(t.requestedBy),
+    index("corrections_decided_by_idx").on(t.decidedBy),
+    check(
+      "corrections_target_type_check",
+      sql`${t.targetType} in ('payment', 'loan_repayment', 'expense', 'cash_entry')`,
+    ),
+    check("corrections_status_check", sql`${t.status} in ('requested', 'approved', 'rejected')`),
+    check("corrections_reason_check", sql`length(btrim(${t.reason})) > 0`),
+  ],
+);
