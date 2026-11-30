@@ -123,10 +123,11 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 ### T2.5 Immutability and integrity triggers (M) — **TF**
 **Description:** Write the failing tests first (AT-12), then the SQL: insert-only `cash_entries` and `audit_log` (UPDATE, DELETE, TRUNCATE all raise); `payments` and `loan_repayments` accept updates only to status, verified_by, verified_via, member_response, dispute_note, receipt_no; deferred check that allocations sum to the payment and never over-allocate a due.
 **Acceptance:**
-- [ ] Direct SQL UPDATE/DELETE/TRUNCATE on `cash_entries` and `audit_log` fail.
-- [ ] Changing `amount_paise` on a payment fails; allowed columns succeed; over-allocation fails at commit.
+- [x] Direct SQL UPDATE/DELETE/TRUNCATE on `cash_entries` and `audit_log` fail.
+- [x] Changing `amount_paise` on a payment fails; allowed columns succeed; over-allocation fails at commit.
 **Verify:** `npm run test:int -- triggers` (AT-12).
 **Depends:** T2.4 · **Files:** `lib/db/triggers/*.sql`, `tests/integration/triggers.test.ts`.
+**Done notes:** tests were written first and failed (40 of 42) before any SQL existed. The SQL lives in `lib/db/triggers/001..003_*.sql`; `lib/db/migrations/0004_triggers.sql` is those files concatenated (a test fails if they drift apart, so edit the trigger files and regenerate the migration). `verified_at` is also updatable on payments and repayments (it is set together with `verified_by`). Allocation rule is "never exceeds" (payment amount and due amount), not "equals": a payment may be only partly allocated (advance or part-paid). The check is deferred to COMMIT and locks the parent rows with `FOR NO KEY UPDATE`, so two concurrent commits cannot both fill the same due (race test included). `TRUNCATE ... CASCADE` from `members` is also blocked.
 
 ### T2.6 Seed, export and fund-check scripts (S)
 **Acceptance:** [ ] `seed.ts` inserts the contribution-rule structure only (₹500 until Sep 2024, ₹1,000 from Oct 2024 as rule templates); `export.ts` writes all tables to a dated file that is git-ignored; `check-fund.ts` prints opening + Σin − Σout and exits non-zero on drift.
