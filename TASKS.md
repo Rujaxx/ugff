@@ -115,9 +115,10 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 **Done notes:** migration `0002_black_selene.sql`. Partial unique index `loans_one_active_per_member` (statuses requested/approved/disbursed); race test fires 8 concurrent inserts and exactly one wins. `loan_repayments` mirrors `payments` (batch_id, verified_via, receipt_no, reverses_repayment_id). Expense `category` is free text; `corrections.target_type` is `payment | loan_repayment | expense | cash_entry`. Acceptance boxes ticked.
 
 ### T2.4 Schema D: cash entries, notifications, audit log, push subscriptions (S)
-**Acceptance:** [ ] `cash_entries` and `audit_log` have the columns from the FRD; `notifications` stores `type` + `params` JSONB and a dedupe key; `push_subscriptions` has `endpoint` unique; 17 tables total.
+**Acceptance:** [x] `cash_entries` and `audit_log` have the columns from the FRD; `notifications` stores `type` + `params` JSONB and a dedupe key; `push_subscriptions` has `endpoint` unique; 17 tables total.
 **Verify:** `npm run test:int -- schema-d`.
 **Depends:** T2.3 · **Files:** schema and migration files, `tests/integration/schema-d.test.ts`.
+**Done notes:** migration `0003_polite_roughhouse.sql`. The database has 18 tables: the FRD's 17 plus `receipt_counters` (T2.2), so later checks (T2.6 export) should expect 18. `cash_entries`: `source_type`/`source_id` both null or both set, an entry can be reversed once (unique `reverses_entry_id`). `notifications`: `params` JSONB defaults `{}`, unique partial `dedupe_key`. `audit_log`: `entity_id` is text (settings are keyed by name), `actor_id` null for system jobs. Insert-only triggers come in T2.5.
 
 ### T2.5 Immutability and integrity triggers (M) — **TF**
 **Description:** Write the failing tests first (AT-12), then the SQL: insert-only `cash_entries` and `audit_log` (UPDATE, DELETE, TRUNCATE all raise); `payments` and `loan_repayments` accept updates only to status, verified_by, verified_via, member_response, dispute_note, receipt_no; deferred check that allocations sum to the payment and never over-allocate a due.

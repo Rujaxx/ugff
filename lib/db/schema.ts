@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   check,
   date,
   index,
@@ -466,5 +467,139 @@ export const corrections = pgTable(
     ),
     check("corrections_status_check", sql`${t.status} in ('requested', 'approved', 'rejected')`),
     check("corrections_reason_check", sql`length(btrim(${t.reason})) > 0`),
+  ],
+);
+
+/**
+ * Schema part D: cash book, notifications, audit log, push subscriptions.
+ */
+
+/**
+ * The cash and bank book. Insert-only (triggers in T2.5). A reversal is an entry with the
+ * opposite direction and `reverses_entry_id` set; the amount stays positive.
+ */
+export const cashEntries = pgTable(
+  "cash_entries",
+  {
+    id: id(),
+    account: text("account").notNull(),
+    direction: text("direction").notNull(),
+    amountPaise: integer("amount_paise").notNull(),
+    category: text("category").notNull(),
+    /** What produced the entry (payment, loan_repayment, loan, expense). Null for opening/adjustment. */
+    sourceType: text("source_type"),
+    sourceId: uuid("source_id"),
+    entryDate: date("entry_date", { mode: "string" }).notNull(),
+    narration: text("narration"),
+    createdBy: uuid("created_by").references(() => members.id, { onDelete: "restrict" }),
+    reversesEntryId: uuid("reverses_entry_id").references((): AnyPgColumn => cashEntries.id, {
+      onDelete: "restrict",
+    }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("cash_entries_account_date_idx").on(t.account, t.entryDate, t.createdAt),
+    index("cash_entries_source_idx")
+      .on(t.sourceType, t.sourceId)
+      .where(sql`${t.sourceId} is not null`),
+    index("cash_entries_created_by_idx").on(t.createdBy),
+    // An entry can be reversed at most once.
+    uniqueIndex("cash_entries_reverses_key")
+      .on(t.reversesEntryId)
+      .where(sql`${t.reversesEntryId} is not null`),
+    check("cash_entries_account_check", sql`${t.account} in ('cash', 'bank')`),
+    check("cash_entries_direction_check", sql`${t.direction} in ('in', 'out')`),
+    check("cash_entries_amount_check", sql`${t.amountPaise} > 0`),
+    check(
+      "cash_entries_category_check",
+      sql`${t.category} in ('opening', 'contribution', 'loan_out', 'loan_back', 'expense', 'adjustment')`,
+    ),
+    check(
+      "cash_entries_source_pair_check",
+      sql`(${t.sourceType} is null) = (${t.sourceId} is null)`,
+    ),
+  ],
+);
+
+/**
+ * In-app notifications. Stores a type and params so each member reads them in their own
+ * language at render time; title/body are optional fallbacks. `dedupe_key` makes reminders
+ * idempotent.
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: id(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    type: text("type").notNull(),
+    params: jsonb("params")
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    title: text("title"),
+    body: text("body"),
+    link: text("link"),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    dedupeKey: text("dedupe_key"),
+    batchId: uuid("batch_id"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("notifications_dedupe_key")
+      .on(t.dedupeKey)
+      .where(sql`${t.dedupeKey} is not null`),
+    index("notifications_member_unread_idx")
+      .on(t.memberId, t.readAt)
+      .where(sql`${t.readAt} is null`),
+    index("notifications_member_created_idx").on(t.memberId, t.createdAt),
+    index("notifications_batch_idx")
+      .on(t.batchId)
+      .where(sql`${t.batchId} is not null`),
+    check("notifications_type_check", sql`length(btrim(${t.type})) > 0`),
+  ],
+);
+
+/** Insert-only record of every write (triggers in T2.5). `actor_id` is null for system jobs. */
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    id: id(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    actorId: uuid("actor_id").references(() => members.id, { onDelete: "restrict" }),
+    action: text("action").notNull(),
+    entityType: text("entity_type").notNull(),
+    /** Text, because some entities (settings) are keyed by name, not UUID. */
+    entityId: text("entity_id"),
+    before: jsonb("before"),
+    after: jsonb("after"),
+    ip: text("ip"),
+  },
+  (t) => [
+    index("audit_log_entity_idx").on(t.entityType, t.entityId),
+    index("audit_log_actor_at_idx").on(t.actorId, sql`${t.at} desc`),
+    check("audit_log_action_check", sql`length(btrim(${t.action})) > 0`),
+    check("audit_log_entity_type_check", sql`length(btrim(${t.entityType})) > 0`),
+  ],
+);
+
+/** Web Push subscriptions, one row per browser/device endpoint. */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: id(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent"),
+    lastSuccessAt: timestamp("last_success_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("push_subscriptions_endpoint_key").on(t.endpoint),
+    index("push_subscriptions_member_idx").on(t.memberId),
   ],
 );
