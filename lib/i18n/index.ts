@@ -8,7 +8,7 @@ export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";
 
 /** Every message module. Each one exists in every locale (a parity test enforces it). */
-export const MODULES = ["common", "auth", "errors", "settings"] as const;
+export const MODULES = ["common", "auth", "errors", "settings", "members"] as const;
 export type MessageModule = (typeof MODULES)[number];
 
 /** The cookie that mirrors the member's language, so the login page can use it too. */
@@ -50,28 +50,32 @@ const LOADERS: Record<Locale, { [M in MessageModule]: () => Promise<{ default: M
     auth: () => import("@/messages/en/auth.json"),
     errors: () => import("@/messages/en/errors.json"),
     settings: () => import("@/messages/en/settings.json"),
+    members: () => import("@/messages/en/members.json"),
   },
   hi: {
     common: () => import("@/messages/hi/common.json"),
     auth: () => import("@/messages/hi/auth.json"),
     errors: () => import("@/messages/hi/errors.json"),
     settings: () => import("@/messages/hi/settings.json"),
+    members: () => import("@/messages/hi/members.json"),
   },
 };
 
 /** Load every module for a locale as one object keyed by module name. */
 export async function loadMessages(locale: Locale): Promise<Messages> {
-  const [common, auth, errors, settings] = await Promise.all([
+  const [common, auth, errors, settings, members] = await Promise.all([
     LOADERS[locale].common(),
     LOADERS[locale].auth(),
     LOADERS[locale].errors(),
     LOADERS[locale].settings(),
+    LOADERS[locale].members(),
   ]);
   return {
     common: common.default,
     auth: auth.default,
     errors: errors.default,
     settings: settings.default,
+    members: members.default,
   };
 }
 
@@ -80,4 +84,5 @@ export type Messages = {
   auth: typeof import("@/messages/en/auth.json");
   errors: typeof import("@/messages/en/errors.json");
   settings: typeof import("@/messages/en/settings.json");
+  members: typeof import("@/messages/en/members.json");
 };

@@ -1,0 +1,57 @@
+{
+  "roles": {
+    "owner": "ओनर",
+    "president": "प्रेसिडेंट",
+    "cashier": "कैशियर",
+    "member": "सदस्य"
+  },
+  "status": {
+    "active": "सक्रिय",
+    "invited": "आमंत्रित",
+    "inactive": "निष्क्रिय"
+  },
+  "dues": {
+    "none": "कोई बकाया नहीं",
+    "due": "देय",
+    "part": "आंशिक भुगतान",
+    "paid": "चुकाया",
+    "overdue": "ओवरड्यू"
+  },
+  "list": {
+    "search": "नाम या फ़ोन से खोजें",
+    "searchButton": "खोजें",
+    "allRoles": "सभी",
+    "rolesLabel": "भूमिका से छाँटें",
+    "count": "{count, plural, one {# सदस्य} other {# सदस्य}}",
+    "empty": "कोई सदस्य नहीं मिला।",
+    "call": "{name} को कॉल करें",
+    "colName": "नाम",
+    "colRole": "भूमिका",
+    "colDues": "इस महीने का बकाया",
+    "colPhone": "फ़ोन",
+    "sortBy": "{column} से क्रमबद्ध करें"
+  },
+  "detail": {
+    "tabs": "सदस्य के भाग",
+    "tabDues": "देय राशि",
+    "tabProfile": "प्रोफ़ाइल",
+    "thisMonth": "इस महीने",
+    "amountDue": "देय",
+    "paid": "चुकाया",
+    "balance": "शेष",
+    "history": "देय राशि का इतिहास",
+    "historyEmpty": "अभी कोई देय राशि नहीं।",
+    "phone": "फ़ोन",
+    "email": "ईमेल",
+    "noEmail": "दिया नहीं गया",
+    "language": "भाषा",
+    "joined": "जुड़े",
+    "notJoined": "अभी जुड़े नहीं",
+    "contribution": "मासिक योगदान",
+    "contributionNone": "अभी कोई राशि तय नहीं।",
+    "from": "{month} से {amount}",
+    "until": "{month} तक {amount}",
+    "callNow": "{name} को कॉल करें",
+    "limitedNote": "आप इस सदस्य का नाम, फ़ोन और देय राशि देख सकते हैं।"
+  }
+}

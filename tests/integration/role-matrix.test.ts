@@ -8,6 +8,8 @@ import { POST as logoutRoute } from "@/app/api/auth/logout/route";
 import { GET as healthRoute } from "@/app/api/health/route";
 import { POST as localeRoute } from "@/app/api/locale/route";
 import { POST as inviteRoute } from "@/app/api/members/[id]/invite/route";
+import { GET as memberGet } from "@/app/api/members/[id]/route";
+import { GET as membersGet } from "@/app/api/members/route";
 import { POST as passwordRoute } from "@/app/api/me/password/route";
 import { GET as openingGet, PUT as openingPut } from "@/app/api/settings/opening-balance/route";
 import { GET as settingsGet, PATCH as settingsPatch } from "@/app/api/settings/route";
@@ -42,6 +44,7 @@ interface Row {
 
 const SIGNED_IN: readonly Who[] = ["member", "cashier", "president", "owner"];
 const EVERYONE: readonly Who[] = ROLES;
+const STAFF: readonly Who[] = ["cashier", "president", "owner"];
 const ANY_UUID = "00000000-0000-4000-8000-000000000000";
 
 const MATRIX: Row[] = [
@@ -121,6 +124,20 @@ const MATRIX: Row[] = [
     path: "/api/settings/opening-balance",
     handler: openingPut as Handler,
     allowed: ["owner"],
+  },
+  {
+    file: "members/route.ts",
+    method: "GET",
+    path: "/api/members",
+    handler: membersGet as Handler,
+    allowed: STAFF,
+  },
+  {
+    file: "members/[id]/route.ts",
+    method: "GET",
+    path: `/api/members/${ANY_UUID}`,
+    handler: memberGet as Handler,
+    allowed: STAFF,
   },
 ];
 

@@ -1,8 +1,32 @@
-import { and, eq, gt, isNull, ne } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  ilike,
+  inArray,
+  isNull,
+  like,
+  ne,
+  or,
+  sum,
+  type SQL,
+} from "drizzle-orm";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import type { Role } from "@/lib/auth/roles";
 import type { Session } from "@/lib/auth/session";
-import type { Tx } from "@/lib/db/client";
-import { invites, members, sessions } from "@/lib/db/schema";
+import { currentPeriod, istParts, monthKey } from "@/lib/dates";
+import type { Db, Tx } from "@/lib/db/client";
+import {
+  contributionRules,
+  dues,
+  invites,
+  members,
+  paymentAllocations,
+  payments,
+  sessions,
+} from "@/lib/db/schema";
 import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/services/audit";
 import { LOCKOUT_MINUTES, MAX_FAILED_LOGINS } from "@/lib/services/auth";
@@ -147,4 +171,220 @@ export async function deactivateMember(
     ip: input.ip,
   });
   return { endedSessions: ended.length };
+}
+
+/* ------------------------------------------------------------------------------------------ *
+ * Reading members (S19, S20)
+ * ------------------------------------------------------------------------------------------ */
+
+/** How a month's dues stand. "none" means no dues row exists for that month yet. */
+export type DueBadge = "none" | "due" | "part" | "paid" | "overdue";
+
+export interface MemberSummary {
+  id: string;
+  name: string;
+  phone: string;
+  /** This month's dues. */
+  dues: DueBadge;
+  /** Not sent to the Cashier. */
+  role?: string;
+  status?: string;
+}
+
+export interface DueLine {
+  period: string;
+  amountDuePaise: number;
+  paidPaise: number;
+  badge: DueBadge;
+}
+
+export interface ContributionStep {
+  amountPaise: number;
+  /** YYYY-MM-DD, the first of a month. */
+  from: string;
+}
+
+export interface MemberDetail extends MemberSummary {
+  /** Everything below is for the Owner and President only, never the Cashier. */
+  email?: string | null;
+  language?: string;
+  joinedOn?: string | null;
+  contribution?: ContributionStep[];
+  /** Newest period first. */
+  history: DueLine[];
+}
+
+export type MemberSort = "name" | "role" | "dues";
+
+/** Unpaid and past its last on-time day is overdue; any payment short of the amount is "part". */
+export function dueBadge(
+  due: { amountDuePaise: number; dueDate: string },
+  paidPaise: number,
+  today: string,
+): DueBadge {
+  if (paidPaise >= due.amountDuePaise) return "paid";
+  if (today > due.dueDate) return "overdue";
+  return paidPaise > 0 ? "part" : "due";
+}
+
+function istToday(now: Date): string {
+  const p = istParts(now);
+  return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
+}
+
+/** Verified money applied to each due. Pending, rejected and reversed payments do not count. */
+async function paidByDue(db: Db | Tx, dueIds: string[]): Promise<Map<string, number>> {
+  if (dueIds.length === 0) return new Map();
+  const rows = await db
+    .select({ dueId: paymentAllocations.dueId, paid: sum(paymentAllocations.amountPaise) })
+    .from(paymentAllocations)
+    .innerJoin(payments, eq(payments.id, paymentAllocations.paymentId))
+    .where(and(inArray(paymentAllocations.dueId, dueIds), eq(payments.status, "verified")))
+    .groupBy(paymentAllocations.dueId);
+  return new Map(rows.map((row) => [row.dueId, Number(row.paid ?? 0)]));
+}
+
+const DUES_RANK: Record<DueBadge, number> = { overdue: 0, part: 1, due: 2, none: 3, paid: 4 };
+const ROLE_RANK: Record<string, number> = { owner: 0, president: 1, cashier: 2, member: 3 };
+
+/**
+ * Everyone in the group with this month's dues badge. The Cashier gets name, phone and dues only:
+ * the role, status and any filter by role are ignored for them, on the server.
+ */
+export async function listMembers(
+  db: Db | Tx,
+  input: {
+    viewerRole: Role;
+    search?: string;
+    role?: string;
+    sort?: MemberSort;
+    now?: Date;
+  },
+): Promise<MemberSummary[]> {
+  const now = input.now ?? new Date();
+  const staffView = input.viewerRole !== "cashier";
+
+  const filters: SQL[] = [];
+  const search = input.search?.trim();
+  if (search) {
+    const digits = search.replace(/\D/g, "");
+    const byName = ilike(members.name, `%${search.replace(/[%_\\]/g, "\\$&")}%`);
+    const byPhone = digits.length >= 3 ? like(members.phone, `%${digits}%`) : undefined;
+    filters.push(byPhone ? (or(byName, byPhone) as SQL) : byName);
+  }
+  if (staffView && input.role) filters.push(eq(members.role, input.role));
+
+  const rows = await db
+    .select({
+      id: members.id,
+      name: members.name,
+      phone: members.phone,
+      role: members.role,
+      status: members.status,
+    })
+    .from(members)
+    .where(filters.length > 0 ? and(...filters) : undefined);
+
+  const key = monthKey(currentPeriod(now));
+  const today = istToday(now);
+  const dueRows = await db
+    .select({
+      id: dues.id,
+      memberId: dues.memberId,
+      amountDuePaise: dues.amountDuePaise,
+      dueDate: dues.dueDate,
+    })
+    .from(dues)
+    .where(eq(dues.period, key));
+  const paid = await paidByDue(
+    db,
+    dueRows.map((row) => row.id),
+  );
+  const badgeOf = new Map(
+    dueRows.map((row) => [row.memberId, dueBadge(row, paid.get(row.id) ?? 0, today)]),
+  );
+
+  const list: MemberSummary[] = rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    phone: row.phone,
+    dues: badgeOf.get(row.id) ?? "none",
+    ...(staffView ? { role: row.role, status: row.status } : {}),
+  }));
+
+  const sort = staffView ? (input.sort ?? "name") : input.sort === "dues" ? "dues" : "name";
+  list.sort((a, b) => {
+    if (sort === "dues" && DUES_RANK[a.dues] !== DUES_RANK[b.dues]) {
+      return DUES_RANK[a.dues] - DUES_RANK[b.dues];
+    }
+    if (sort === "role" && a.role !== b.role) {
+      return (ROLE_RANK[a.role ?? ""] ?? 9) - (ROLE_RANK[b.role ?? ""] ?? 9);
+    }
+    return a.name.localeCompare(b.name);
+  });
+  return list;
+}
+
+/** One member: header, this month's dues, the dues history, and (not for the Cashier) the rest. */
+export async function getMemberDetail(
+  db: Db | Tx,
+  input: { memberId: string; viewerRole: Role; now?: Date },
+): Promise<MemberDetail> {
+  const now = input.now ?? new Date();
+  const [member] = await db.select().from(members).where(eq(members.id, input.memberId));
+  if (!member) throw new AppError("not_found", "That member does not exist.");
+
+  const dueRows = await db
+    .select()
+    .from(dues)
+    .where(eq(dues.memberId, member.id))
+    .orderBy(desc(dues.period))
+    .limit(36);
+  const paid = await paidByDue(
+    db,
+    dueRows.map((row) => row.id),
+  );
+  const today = istToday(now);
+  const history: DueLine[] = dueRows.map((row) => {
+    const paidPaise = paid.get(row.id) ?? 0;
+    return {
+      period: row.period,
+      amountDuePaise: row.amountDuePaise,
+      paidPaise,
+      badge: dueBadge(row, paidPaise, today),
+    };
+  });
+  const thisMonth = history.find((line) => line.period === monthKey(currentPeriod(now)));
+
+  const base: MemberDetail = {
+    id: member.id,
+    name: member.name,
+    phone: member.phone,
+    dues: thisMonth?.badge ?? "none",
+    history,
+  };
+  if (input.viewerRole === "cashier") return base;
+
+  // The member's own amounts, or the group default when they have none.
+  const rules = await db
+    .select({
+      memberId: contributionRules.memberId,
+      amountPaise: contributionRules.amountPaise,
+      from: contributionRules.effectiveFrom,
+    })
+    .from(contributionRules)
+    .where(or(eq(contributionRules.memberId, member.id), isNull(contributionRules.memberId)))
+    .orderBy(asc(contributionRules.effectiveFrom));
+  const own = rules.filter((rule) => rule.memberId === member.id);
+  const chosen = own.length > 0 ? own : rules;
+
+  return {
+    ...base,
+    role: member.role,
+    status: member.status,
+    email: member.email,
+    language: member.language,
+    joinedOn: member.joinedOn,
+    contribution: chosen.map(({ amountPaise, from }) => ({ amountPaise, from })),
+  };
 }

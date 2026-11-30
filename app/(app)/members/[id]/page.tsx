@@ -1,0 +1,184 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { Badge } from "@/components/ui/badge";
+import { DuesBadge } from "@/components/ui/dues-badge";
+import { requireSession } from "@/lib/auth/server-session";
+import { getDb } from "@/lib/db/client";
+import { dmy, monthBefore, monthLabel } from "@/lib/format";
+import { formatRupees } from "@/lib/money";
+import { AppError } from "@/lib/http/errors";
+import { currentPeriod, monthKey } from "@/lib/dates";
+import { getMemberDetail } from "@/lib/services/members";
+import { toLocale } from "@/lib/i18n";
+
+type RoleKey = "owner" | "president" | "cashier" | "member";
+
+/** S20: one member. Owner and President see everything; the Cashier sees header and dues only. */
+export default async function MemberDetailPage({
+  params,
+  searchParams,
+}: PageProps<"/members/[id]">) {
+  const session = await requireSession();
+  if (!["owner", "president", "cashier"].includes(session.role)) redirect("/forbidden");
+
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const detail = await getMemberDetail(getDb(), { memberId: id, viewerRole: session.role }).catch(
+    (error: unknown) => {
+      if (error instanceof AppError && error.code === "not_found") notFound();
+      throw error;
+    },
+  );
+
+  const [t, rawLocale, query] = await Promise.all([
+    getTranslations("members"),
+    getLocale(),
+    searchParams,
+  ]);
+  const locale = toLocale(rawLocale);
+  const limited = session.role === "cashier";
+  const tabParam = Array.isArray(query.tab) ? query.tab[0] : query.tab;
+  const tab = !limited && tabParam === "profile" ? "profile" : "dues";
+  const thisMonth = detail.history.find(
+    (line) => line.period === monthKey(currentPeriod(new Date())),
+  );
+
+  return (
+    <div className="mx-auto max-w-xl space-y-4">
+      <header className="space-y-2">
+        <h1 className="font-serif text-title">{detail.name}</h1>
+        <div className="h-0.5 w-8 bg-accent" aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-2">
+          {detail.role ? <Badge>{t(`roles.${detail.role as RoleKey}`)}</Badge> : null}
+          {detail.status ? (
+            <Badge tone={detail.status === "active" ? "ok" : "warn"}>
+              {t(`status.${detail.status as "active" | "invited" | "inactive"}`)}
+            </Badge>
+          ) : null}
+        </div>
+        <a
+          href={`tel:${detail.phone}`}
+          aria-label={t("detail.callNow", { name: detail.name })}
+          className="inline-flex min-h-11 items-center text-lead text-accent underline"
+        >
+          {detail.phone}
+        </a>
+        {detail.email ? (
+          <p className="text-body text-ink-muted">
+            <a href={`mailto:${detail.email}`} className="underline">
+              {detail.email}
+            </a>
+          </p>
+        ) : null}
+        {limited ? <p className="text-meta text-ink-muted">{t("detail.limitedNote")}</p> : null}
+      </header>
+
+      {!limited ? (
+        <nav aria-label={t("detail.tabs")} className="flex gap-2">
+          {(["dues", "profile"] as const).map((key) => (
+            <Link
+              key={key}
+              href={key === "dues" ? `/members/${id}` : `/members/${id}?tab=${key}`}
+              aria-current={tab === key ? "page" : undefined}
+              className={`inline-flex min-h-11 flex-1 items-center justify-center rounded-card border text-body ${
+                tab === key ? "border-accent bg-accent-soft font-medium" : "border-line"
+              }`}
+            >
+              {key === "dues" ? t("detail.tabDues") : t("detail.tabProfile")}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+
+      {tab === "dues" ? (
+        <section className="space-y-4" aria-label={t("detail.tabDues")}>
+          <div className="space-y-2 rounded-card border border-line p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-serif text-lead">{t("detail.thisMonth")}</h2>
+              <DuesBadge state={detail.dues} label={t(`dues.${detail.dues}`)} />
+            </div>
+            {thisMonth ? (
+              <dl className="space-y-1 text-body">
+                <div className="flex justify-between">
+                  <dt>{t("detail.amountDue")}</dt>
+                  <dd>{formatRupees(thisMonth.amountDuePaise)}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt>{t("detail.paid")}</dt>
+                  <dd>{formatRupees(thisMonth.paidPaise)}</dd>
+                </div>
+                <div className="flex justify-between font-medium">
+                  <dt>{t("detail.balance")}</dt>
+                  <dd>
+                    {formatRupees(Math.max(0, thisMonth.amountDuePaise - thisMonth.paidPaise))}
+                  </dd>
+                </div>
+              </dl>
+            ) : null}
+          </div>
+
+          <h2 className="font-serif text-lead">{t("detail.history")}</h2>
+          {detail.history.length === 0 ? (
+            <p className="text-body text-ink-muted">{t("detail.historyEmpty")}</p>
+          ) : (
+            <ul className="divide-y divide-line rounded-card border border-line">
+              {detail.history.map((line) => (
+                <li key={line.period} className="flex items-center justify-between gap-2 px-4 py-3">
+                  <div>
+                    <p className="text-body font-medium">{monthLabel(line.period, locale)}</p>
+                    <p className="text-meta text-ink-muted">
+                      {formatRupees(line.paidPaise)} / {formatRupees(line.amountDuePaise)}
+                    </p>
+                  </div>
+                  <DuesBadge state={line.badge} label={t(`dues.${line.badge}`)} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : (
+        <section className="space-y-4" aria-label={t("detail.tabProfile")}>
+          <dl className="divide-y divide-line rounded-card border border-line">
+            {[
+              [t("detail.phone"), detail.phone],
+              [t("detail.email"), detail.email ?? t("detail.noEmail")],
+              [t("detail.language"), detail.language === "hi" ? "हिन्दी" : "English"],
+              [t("detail.joined"), detail.joinedOn ? dmy(detail.joinedOn) : t("detail.notJoined")],
+            ].map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-3 px-4 py-3">
+                <dt className="text-ink-muted">{label}</dt>
+                <dd className="text-right">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="space-y-2">
+            <h2 className="font-serif text-lead">{t("detail.contribution")}</h2>
+            {detail.contribution && detail.contribution.length > 0 ? (
+              <ul className="space-y-1 text-body">
+                {detail.contribution.map((step, i, all) => {
+                  const next = all[i + 1];
+                  return (
+                    <li key={step.from}>
+                      {next
+                        ? t("detail.until", {
+                            amount: formatRupees(step.amountPaise),
+                            month: monthLabel(monthBefore(next.from), locale),
+                          })
+                        : t("detail.from", {
+                            amount: formatRupees(step.amountPaise),
+                            month: monthLabel(step.from, locale),
+                          })}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-body text-ink-muted">{t("detail.contributionNone")}</p>
+            )}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

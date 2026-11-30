@@ -1,0 +1,57 @@
+{
+  "roles": {
+    "owner": "Owner",
+    "president": "President",
+    "cashier": "Cashier",
+    "member": "Member"
+  },
+  "status": {
+    "active": "Active",
+    "invited": "Invited",
+    "inactive": "Inactive"
+  },
+  "dues": {
+    "none": "No dues",
+    "due": "Due",
+    "part": "Part paid",
+    "paid": "Paid",
+    "overdue": "Overdue"
+  },
+  "list": {
+    "search": "Search by name or phone",
+    "searchButton": "Search",
+    "allRoles": "All",
+    "rolesLabel": "Filter by role",
+    "count": "{count, plural, one {# member} other {# members}}",
+    "empty": "No members match.",
+    "call": "Call {name}",
+    "colName": "Name",
+    "colRole": "Role",
+    "colDues": "Dues this month",
+    "colPhone": "Phone",
+    "sortBy": "Sort by {column}"
+  },
+  "detail": {
+    "tabs": "Member sections",
+    "tabDues": "Dues",
+    "tabProfile": "Profile",
+    "thisMonth": "This month",
+    "amountDue": "Due",
+    "paid": "Paid",
+    "balance": "Balance",
+    "history": "Dues history",
+    "historyEmpty": "No dues yet.",
+    "phone": "Phone",
+    "email": "Email",
+    "noEmail": "Not given",
+    "language": "Language",
+    "joined": "Joined",
+    "notJoined": "Not joined yet",
+    "contribution": "Monthly contribution",
+    "contributionNone": "No amount set yet.",
+    "from": "{amount} from {month}",
+    "until": "{amount} until {month}",
+    "callNow": "Call {name}",
+    "limitedNote": "You can see this member's name, phone and dues."
+  }
+}
