@@ -31,13 +31,20 @@ export class AppError extends Error {
   readonly code: ErrorCode;
   readonly status: number;
   readonly field?: string;
+  /** Sent as the Retry-After header (lockouts), so the UI can show a countdown. */
+  readonly retryAfterSeconds?: number;
 
-  constructor(code: ErrorCode, message: string, options: { field?: string } = {}) {
+  constructor(
+    code: ErrorCode,
+    message: string,
+    options: { field?: string; retryAfterSeconds?: number } = {},
+  ) {
     super(message);
     this.name = "AppError";
     this.code = code;
     this.status = ERROR_STATUS[code];
     this.field = options.field;
+    this.retryAfterSeconds = options.retryAfterSeconds;
   }
 }
 

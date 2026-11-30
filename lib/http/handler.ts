@@ -124,8 +124,11 @@ export function withHandler<P = Record<string, string>>(
       const known =
         error instanceof AppError ? error : error instanceof ZodError ? invalidInput(error) : null;
       if (known) {
+        const headers = known.retryAfterSeconds
+          ? { "retry-after": String(known.retryAfterSeconds) }
+          : undefined;
         return withRequestId(
-          Response.json(errorBody(known, requestId), { status: known.status }),
+          Response.json(errorBody(known, requestId), { status: known.status, headers }),
           requestId,
         );
       }
