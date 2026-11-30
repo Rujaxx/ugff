@@ -1,0 +1,166 @@
+import { readdirSync } from "node:fs";
+import path from "node:path";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { POST as acceptRoute } from "@/app/api/invite/accept/route";
+import { POST as loginRoute } from "@/app/api/auth/login/route";
+import { POST as logoutRoute } from "@/app/api/auth/logout/route";
+import { GET as healthRoute } from "@/app/api/health/route";
+import { POST as localeRoute } from "@/app/api/locale/route";
+import { POST as inviteRoute } from "@/app/api/members/[id]/invite/route";
+import { POST as passwordRoute } from "@/app/api/me/password/route";
+import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
+import { loadConfig } from "@/lib/config";
+import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
+import { members } from "@/lib/db/schema";
+import { resetDatabase } from "../helpers/db";
+
+/**
+ * Who may call which handler (AT-01, auth part). Every route file under app/api must appear in
+ * this table, so a new handler cannot ship without its row. A "denied" call must answer 401 (no
+ * session) or 403 (wrong role) BEFORE doing anything; an "allowed" call must get past the
+ * session and role check (it then fails on its empty body or unknown id, which is fine here).
+ */
+
+const testUrl = loadConfig().TEST_DATABASE_URL;
+const ORIGIN = "http://ugff.test";
+const ROLES = ["anonymous", "member", "cashier", "president", "owner"] as const;
+type Who = (typeof ROLES)[number];
+
+type Handler = (req: Request, ctx: { params: Promise<{ id: string }> }) => Promise<Response>;
+
+interface Row {
+  file: string;
+  method: "GET" | "POST";
+  path: string;
+  handler: Handler;
+  /** Who gets past the session and role checks. */
+  allowed: readonly Who[];
+}
+
+const SIGNED_IN: readonly Who[] = ["member", "cashier", "president", "owner"];
+const EVERYONE: readonly Who[] = ROLES;
+const ANY_UUID = "00000000-0000-4000-8000-000000000000";
+
+const MATRIX: Row[] = [
+  {
+    file: "health/route.ts",
+    method: "GET",
+    path: "/api/health",
+    handler: healthRoute as Handler,
+    allowed: EVERYONE,
+  },
+  {
+    file: "auth/login/route.ts",
+    method: "POST",
+    path: "/api/auth/login",
+    handler: loginRoute as Handler,
+    allowed: EVERYONE,
+  },
+  {
+    file: "auth/logout/route.ts",
+    method: "POST",
+    path: "/api/auth/logout",
+    handler: logoutRoute as Handler,
+    allowed: EVERYONE,
+  },
+  {
+    file: "invite/accept/route.ts",
+    method: "POST",
+    path: "/api/invite/accept",
+    handler: acceptRoute as Handler,
+    allowed: EVERYONE,
+  },
+  {
+    file: "locale/route.ts",
+    method: "POST",
+    path: "/api/locale",
+    handler: localeRoute as Handler,
+    allowed: EVERYONE,
+  },
+  {
+    file: "me/password/route.ts",
+    method: "POST",
+    path: "/api/me/password",
+    handler: passwordRoute as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: `members/[id]/invite/route.ts`,
+    method: "POST",
+    path: `/api/members/${ANY_UUID}/invite`,
+    handler: inviteRoute as Handler,
+    allowed: ["owner"],
+  },
+];
+
+describe.skipIf(!testUrl)("role matrix", () => {
+  let handle: DbHandle;
+  const ids = {} as Record<Who, string | undefined>;
+  // A fresh session per call: the logout row would otherwise end the shared one.
+  const cookieFor = async (who: Who) =>
+    ids[who] ? `${SESSION_COOKIE}=${(await createSession(handle.db, ids[who]!)).token}` : undefined;
+
+  beforeAll(async () => {
+    await resetDatabase(testUrl!);
+    handle = createDb(testUrl!);
+    await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
+    for (const [i, role] of ROLES.slice(1).entries()) {
+      const [row] = await handle.db
+        .insert(members)
+        .values({ name: role, phone: `+91981000000${i}`, role, status: "active" })
+        .returning({ id: members.id });
+      ids[role] = row.id;
+    }
+  });
+
+  afterAll(async () => {
+    await handle?.pool.end();
+    await closeDb();
+  });
+
+  it("covers every route file under app/api", () => {
+    const found: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name === "route.ts") {
+          found.push(path.relative("app/api", full).split(path.sep).join("/"));
+        }
+      }
+    };
+    walk("app/api");
+    expect(found.sort()).toEqual(MATRIX.map((row) => row.file).sort());
+  });
+
+  for (const row of MATRIX) {
+    describe(`${row.method} ${row.file}`, () => {
+      for (const who of ROLES) {
+        const allowed = row.allowed.includes(who);
+        it(`${who} is ${allowed ? "let through" : "refused"}`, async () => {
+          const headers = new Headers();
+          if (row.method !== "GET") {
+            headers.set("origin", ORIGIN);
+            headers.set("content-type", "application/json");
+          }
+          const cookie = await cookieFor(who);
+          if (cookie) headers.set("cookie", cookie);
+          const request = new Request(`${ORIGIN}${row.path}`, {
+            method: row.method,
+            headers,
+            body: row.method === "GET" ? undefined : "{}",
+          });
+          const response = await row.handler(request, {
+            params: Promise.resolve({ id: ANY_UUID }),
+          });
+          if (allowed) {
+            expect([401, 403]).not.toContain(response.status);
+          } else {
+            expect(response.status).toBe(who === "anonymous" ? 401 : 403);
+          }
+        });
+      }
+    });
+  }
+});
