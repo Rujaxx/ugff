@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { phoneSchema } from "@/lib/validation/phone";
 
 /**
  * The only place that reads process.env (enforced by an ESLint rule).
@@ -19,9 +20,8 @@ const envSchema = z.object({
   TEST_DATABASE_URL: optional(postgresUrl),
   SESSION_SECRET: z.string().min(32, "must be at least 32 characters"),
   CRON_SECRET: optional(z.string().min(16, "must be at least 16 characters")),
-  OWNER_PHONE: optional(
-    z.string().regex(/^(\+91)?[6-9]\d{9}$/, "must be a 10-digit Indian mobile number"),
-  ),
+  // Same rules as everywhere else a phone number is accepted; the value is normalised.
+  OWNER_PHONE: optional(phoneSchema),
   OWNER_PASSWORD: optional(z.string().min(10, "must be at least 10 characters")),
   VAPID_PUBLIC_KEY: optional(z.string().min(1)),
   VAPID_PRIVATE_KEY: optional(z.string().min(1)),

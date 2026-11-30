@@ -22,7 +22,7 @@
     "db:dev": "tsx scripts/dev-db.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=.env scripts/migrate.ts",
-    "setup:owner": "node scripts/todo.mjs setup:owner T3.3",
+    "setup:owner": "tsx --env-file=.env scripts/setup-owner.ts",
     "export": "tsx --env-file=.env scripts/export.ts",
     "check:contrast": "tsx scripts/contrast.ts",
     "check:fund": "tsx --env-file=.env scripts/check-fund.ts",

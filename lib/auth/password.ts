@@ -7,6 +7,9 @@ import { hash, verify } from "@node-rs/argon2";
  * If this package ever fails to build or load on Vercel, swap the two functions below for
  * bcryptjs (cost 12); nothing else in the app touches the hash format.
  */
+/** Shortest password accepted anywhere (AUTH-03). */
+export const MIN_PASSWORD_LENGTH = 10;
+
 const OPTIONS = { memoryCost: 19_456, timeCost: 2, parallelism: 1 } as const;
 
 export async function hashPassword(plain: string): Promise<string> {

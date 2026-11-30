@@ -28,6 +28,15 @@ describe("loadConfig", () => {
     expect(config.OWNER_PHONE).toBeUndefined();
   });
 
+  it("accepts the owner phone in any supported format and normalises it", () => {
+    expect(loadConfig({ ...validEnv, OWNER_PHONE: " 98765 43210 " }).OWNER_PHONE).toBe(
+      "+919876543210",
+    );
+    expect(loadConfig({ ...validEnv, OWNER_PHONE: "+919876543210" }).OWNER_PHONE).toBe(
+      "+919876543210",
+    );
+  });
+
   it("rejects an invalid optional value", () => {
     expect(() => loadConfig({ ...validEnv, OWNER_PHONE: "12345" })).toThrow(/OWNER_PHONE/);
   });
