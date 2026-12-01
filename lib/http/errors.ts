@@ -22,6 +22,7 @@ export const ERROR_STATUS = {
   limit_exceeded: 422,
   self_approval: 422,
   last_owner: 422,
+  last_role: 422,
   batch_too_large: 422,
   internal_error: 500,
   db_unavailable: 503,

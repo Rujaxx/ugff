@@ -25,7 +25,7 @@ export interface SetupOwnerResult {
 }
 
 /** Postgres unique-violation (23505) on a named constraint or index, however the driver wraps it. */
-function violatedConstraint(error: unknown): string | null {
+export function violatedConstraint(error: unknown): string | null {
   const cause = (error as { cause?: { code?: string; constraint?: string } } | null)?.cause;
   const source = cause ?? (error as { code?: string; constraint?: string } | null);
   return source?.code === "23505" ? (source.constraint ?? "") : null;

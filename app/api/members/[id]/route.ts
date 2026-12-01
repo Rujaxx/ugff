@@ -1,7 +1,9 @@
 import { requireRole } from "@/lib/auth/guards";
 import { withHandler } from "@/lib/http/handler";
+import { updateMember } from "@/lib/services/member-admin";
 import { getMemberDetail } from "@/lib/services/members";
 import { inviteParamsSchema } from "@/lib/validation/invite.schema";
+import { updateMemberSchema } from "@/lib/validation/member.schema";
 
 /** GET /api/members/:id: Owner and President in full; the Cashier a limited view. */
 export const GET = withHandler<{ id: string }>(async ({ requireSession, params, db }) => {
@@ -10,3 +12,17 @@ export const GET = withHandler<{ id: string }>(async ({ requireSession, params, 
   const { id } = inviteParamsSchema.parse(params);
   return { member: await getMemberDetail(db, { memberId: id, viewerRole: session.role }) };
 });
+
+/** PATCH /api/members/:id: Owner only. Name, phone, email and role; never status. */
+export const PATCH = withHandler<{ id: string }>(
+  async ({ requireSession, params, body, db, ip }) => {
+    const session = await requireSession();
+    requireRole(session, ["owner"]);
+    const { id } = inviteParamsSchema.parse(params);
+    const changes = await body(updateMemberSchema);
+    await db.transaction((tx) =>
+      updateMember(tx, { memberId: id, actorId: session.memberId, changes, ip }),
+    );
+    return { member: await getMemberDetail(db, { memberId: id, viewerRole: session.role }) };
+  },
+);

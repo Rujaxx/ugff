@@ -51,6 +51,11 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
 
   return (
     <div className="space-y-4">
+      {session.role === "owner" ? (
+        <Link href="/members/new" className={`${buttonClass} w-full md:w-auto`}>
+          {t("list.add")}
+        </Link>
+      ) : null}
       <form action="/members" method="get" role="search" className="flex gap-2">
         {role ? <input type="hidden" name="role" value={role} /> : null}
         {sort !== "name" ? <input type="hidden" name="sort" value={sort} /> : null}
