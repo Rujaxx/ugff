@@ -64,6 +64,7 @@ export default async function MemberDetailPage({
                 status: detail.status as "active" | "invited" | "inactive",
               }}
               impact={impact}
+              currentMonth={monthKey(currentPeriod(new Date()))}
               labels={{
                 menu: t("actions.menu"),
                 edit: t("actions.edit"),
@@ -71,6 +72,13 @@ export default async function MemberDetailPage({
                 deactivate: t("actions.deactivate"),
                 reactivate: t("actions.reactivate"),
                 newInvite: t("actions.newInvite"),
+                addContribution: t("actions.addContribution"),
+                contributionTitle: t("actions.contributionTitle"),
+                contributionAmount: t("actions.contributionAmount"),
+                contributionAmountHint: t("actions.contributionAmountHint"),
+                contributionMonth: t("actions.contributionMonth"),
+                errAmount: t("actions.errAmount"),
+                errMonth: t("actions.errMonth"),
                 cancel: t("actions.cancel"),
                 save: t("actions.save"),
                 saving: t("actions.saving"),
@@ -140,6 +148,14 @@ export default async function MemberDetailPage({
             <a href={`mailto:${detail.email}`} className="underline">
               {detail.email}
             </a>
+          </p>
+        ) : null}
+        {detail.noAmount ? (
+          <p
+            role="status"
+            className="rounded-card border border-warn px-3 py-2 text-body text-warn"
+          >
+            {t("warn.noAmountNote")}
           </p>
         ) : null}
         {limited ? <p className="text-meta text-ink-muted">{t("detail.limitedNote")}</p> : null}

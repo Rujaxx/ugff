@@ -58,3 +58,13 @@ export const deactivateSchema = z.strictObject({ confirm: z.boolean().optional()
 
 export type CreateMemberInput = z.output<typeof createMemberSchema>;
 export type UpdateMemberInput = z.output<typeof updateMemberSchema>;
+
+/** What a member owes from a month on. */
+export const contributionRuleSchema = z.strictObject({
+  amountPaise: z
+    .number({ error: "Enter an amount." })
+    .int("Enter the amount in whole paise.")
+    .min(1, "Enter an amount above zero.")
+    .max(MAX_PAISE, "That amount is too large."),
+  effectiveFrom: firstOfMonth,
+});

@@ -9,11 +9,12 @@ import { InviteLink } from "@/components/ui/invite-link";
 import { PhoneField } from "@/components/ui/phone-field";
 import { Sheet } from "@/components/ui/sheet";
 import { buttonClass } from "@/components/ui/state-panel";
+import { parseRupees } from "@/lib/money";
 import { normalizePhone } from "@/lib/validation/phone";
 
 type Role = "owner" | "president" | "cashier" | "member";
 type Status = "active" | "invited" | "inactive";
-type Dialog = "edit" | "role" | "deactivate" | "reactivate" | "invite" | null;
+type Dialog = "edit" | "role" | "contribution" | "deactivate" | "reactivate" | "invite" | null;
 
 interface Labels {
   menu: string;
@@ -22,6 +23,13 @@ interface Labels {
   deactivate: string;
   reactivate: string;
   newInvite: string;
+  addContribution: string;
+  contributionTitle: string;
+  contributionAmount: string;
+  contributionAmountHint: string;
+  contributionMonth: string;
+  errAmount: string;
+  errMonth: string;
   cancel: string;
   save: string;
   saving: string;
@@ -91,6 +99,7 @@ async function send(method: string, url: string, body?: unknown) {
 export function MemberActions({
   member,
   impact,
+  currentMonth,
   labels,
 }: {
   member: {
@@ -102,6 +111,8 @@ export function MemberActions({
     status: Status;
   };
   impact: { openLoans: number; unpaidDues: number };
+  /** YYYY-MM, in IST. */
+  currentMonth: string;
   labels: Labels;
 }) {
   const router = useRouter();
@@ -120,6 +131,9 @@ export function MemberActions({
   const [role, setRole] = useState<"member" | "cashier" | "president">(
     member.role === "owner" ? "member" : member.role,
   );
+  const [amount, setAmount] = useState("");
+  const [month, setMonth] = useState(currentMonth);
+  const [amountError, setAmountError] = useState<string | null>(null);
   const [invite, setInvite] = useState<{ url: string; expiresAt: string } | null>(null);
 
   const isOwner = member.role === "owner";
@@ -130,6 +144,9 @@ export function MemberActions({
     setBanner(null);
     setFieldErrors({});
     setInvite(null);
+    setAmount("");
+    setMonth(currentMonth);
+    setAmountError(null);
     setName(member.name);
     setPhone(member.phone.replace(/^\+91/, ""));
     setEmail(member.email ?? "");
@@ -201,6 +218,20 @@ export function MemberActions({
     void run(() => send("PATCH", `/api/members/${member.id}`, changes));
   }
 
+  function onContribution(event: FormEvent) {
+    event.preventDefault();
+    const paise = parseRupees(amount);
+    if (paise === null || paise <= 0) return setAmountError(labels.errAmount);
+    if (!month || month < currentMonth) return setAmountError(labels.errMonth);
+    setAmountError(null);
+    void run(() =>
+      send("POST", `/api/members/${member.id}/contribution-rules`, {
+        amountPaise: paise,
+        effectiveFrom: `${month}-01`,
+      }),
+    );
+  }
+
   function onRole(event: FormEvent) {
     event.preventDefault();
     if (role === member.role) {
@@ -243,6 +274,13 @@ export function MemberActions({
               <li>
                 <button type="button" className={item} onClick={() => open("role")}>
                   {labels.changeRole}
+                </button>
+              </li>
+            ) : null}
+            {member.status !== "inactive" ? (
+              <li>
+                <button type="button" className={item} onClick={() => open("contribution")}>
+                  {labels.addContribution}
                 </button>
               </li>
             ) : null}
@@ -328,6 +366,48 @@ export function MemberActions({
                 <option value="cashier">{labels.roleOptions.cashier}</option>
                 <option value="president">{labels.roleOptions.president}</option>
               </select>
+            </Field>
+            {error ? (
+              <p role="alert" className="text-body text-bad">
+                {error}
+              </p>
+            ) : null}
+            <SheetButtons labels={labels} busy={busy} onCancel={close} />
+          </form>
+        </Sheet>
+
+        <Sheet
+          open={dialog === "contribution"}
+          title={labels.contributionTitle}
+          onClose={close}
+          busy={busy}
+        >
+          <form onSubmit={onContribution} noValidate className="space-y-4">
+            <Field
+              id="rule-amount"
+              label={labels.contributionAmount}
+              hint={labels.contributionAmountHint}
+              error={amountError}
+            >
+              <input
+                id="rule-amount"
+                inputMode="decimal"
+                value={amount}
+                aria-invalid={amountError ? true : undefined}
+                aria-describedby={amountError ? "rule-amount-error" : "rule-amount-hint"}
+                onChange={(e) => setAmount(e.target.value)}
+                className={inputClass}
+              />
+            </Field>
+            <Field id="rule-month" label={labels.contributionMonth}>
+              <input
+                id="rule-month"
+                type="month"
+                min={currentMonth}
+                value={month}
+                onChange={(e) => setMonth(e.target.value)}
+                className={inputClass}
+              />
             </Field>
             {error ? (
               <p role="alert" className="text-body text-bad">

@@ -122,6 +122,17 @@
     "inviteTitle": "New invite link for {name}",
     "inviteBody": "Older links for this member stop working.",
     "inviteCreate": "Create link",
-    "close": "Done"
+    "close": "Done",
+    "addContribution": "Add contribution amount",
+    "contributionTitle": "Monthly contribution",
+    "contributionAmount": "Amount per month",
+    "contributionAmountHint": "In rupees. Months already billed keep their amount.",
+    "contributionMonth": "Starting from",
+    "errAmount": "Enter an amount in rupees, like 500.",
+    "errMonth": "Choose this month or a later one."
+  },
+  "warn": {
+    "noAmount": "No amount set",
+    "noAmountNote": "No monthly amount is set for this member, so no dues can be made for them."
   }
 }

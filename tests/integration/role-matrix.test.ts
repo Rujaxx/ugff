@@ -8,6 +8,7 @@ import { POST as logoutRoute } from "@/app/api/auth/logout/route";
 import { GET as healthRoute } from "@/app/api/health/route";
 import { POST as localeRoute } from "@/app/api/locale/route";
 import { POST as inviteRoute } from "@/app/api/members/[id]/invite/route";
+import { POST as contributionRoute } from "@/app/api/members/[id]/contribution-rules/route";
 import { POST as deactivateRoute } from "@/app/api/members/[id]/deactivate/route";
 import { POST as reactivateRoute } from "@/app/api/members/[id]/reactivate/route";
 import { GET as memberGet, PATCH as memberPatch } from "@/app/api/members/[id]/route";
@@ -167,6 +168,13 @@ const MATRIX: Row[] = [
     method: "POST",
     path: `/api/members/${ANY_UUID}/reactivate`,
     handler: reactivateRoute as Handler,
+    allowed: ["owner"],
+  },
+  {
+    file: "members/[id]/contribution-rules/route.ts",
+    method: "POST",
+    path: `/api/members/${ANY_UUID}/contribution-rules`,
+    handler: contributionRoute as Handler,
     allowed: ["owner"],
   },
 ];

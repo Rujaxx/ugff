@@ -249,3 +249,30 @@ test("the Owner's own page has no deactivate or role change", async ({ page }) =
   await expect(page.getByRole("button", { name: "Deactivate" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Change role" })).toHaveCount(0);
 });
+
+test("a member with no amount is flagged, and setting one clears the flag", async ({ page }) => {
+  const { id } = await seedMember("No Amount Yet");
+  await signInAs(page, "owner");
+
+  await page.goto("/members");
+  await expect(
+    page.locator("main").getByText("No amount set").filter({ visible: true }).first(),
+  ).toBeVisible();
+
+  await page.goto(`/members/${id}`);
+  await expect(page.getByText("No monthly amount is set for this member")).toBeVisible();
+  await openMenu(page, "Add contribution amount");
+  await page.getByLabel("Amount per month").fill("abc");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Enter an amount in rupees, like 500.")).toBeVisible();
+
+  await page.getByLabel("Amount per month").fill("750");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("No monthly amount is set for this member")).toHaveCount(0);
+
+  await page
+    .getByRole("navigation", { name: "Member sections" })
+    .getByRole("link", { name: "Profile" })
+    .click();
+  await expect(page.getByText(/₹750 from/)).toBeVisible();
+});

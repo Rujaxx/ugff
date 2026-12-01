@@ -29,6 +29,7 @@ import {
 } from "@/lib/db/schema";
 import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/services/audit";
+import { allRules, resolveAmount, type RuleRow } from "@/lib/services/contribution-rules";
 import { LOCKOUT_MINUTES, MAX_FAILED_LOGINS } from "@/lib/services/auth";
 
 export type ChangePasswordResult =
@@ -189,6 +190,8 @@ export interface MemberSummary {
   /** Not sent to the Cashier. */
   role?: string;
   status?: string;
+  /** Owner and President only: no contribution amount applies to this month. */
+  noAmount?: boolean;
 }
 
 export interface DueLine {
@@ -304,12 +307,19 @@ export async function listMembers(
     dueRows.map((row) => [row.memberId, dueBadge(row, paid.get(row.id) ?? 0, today)]),
   );
 
+  const rules = staffView ? await allRules(db) : [];
   const list: MemberSummary[] = rows.map((row) => ({
     id: row.id,
     name: row.name,
     phone: row.phone,
     dues: badgeOf.get(row.id) ?? "none",
-    ...(staffView ? { role: row.role, status: row.status } : {}),
+    ...(staffView
+      ? {
+          role: row.role,
+          status: row.status,
+          noAmount: row.status !== "inactive" && resolveAmount(rules, row.id, key) === null,
+        }
+      : {}),
   }));
 
   const sort = staffView ? (input.sort ?? "name") : input.sort === "dues" ? "dues" : "name";
@@ -376,7 +386,15 @@ export async function getMemberDetail(
     .where(or(eq(contributionRules.memberId, member.id), isNull(contributionRules.memberId)))
     .orderBy(asc(contributionRules.effectiveFrom));
   const own = rules.filter((rule) => rule.memberId === member.id);
-  const chosen = own.length > 0 ? own : rules;
+  const defaults = rules.filter((rule) => rule.memberId === null);
+  // The group default up to the member's first own amount, then their own amounts.
+  const chosen =
+    own.length > 0 ? [...defaults.filter((d) => d.from < own[0].from), ...own] : defaults;
+  const asRules: RuleRow[] = rules.map((r) => ({
+    memberId: r.memberId,
+    amountPaise: r.amountPaise,
+    effectiveFrom: r.from,
+  }));
 
   return {
     ...base,
@@ -386,5 +404,8 @@ export async function getMemberDetail(
     language: member.language,
     joinedOn: member.joinedOn,
     contribution: chosen.map(({ amountPaise, from }) => ({ amountPaise, from })),
+    noAmount:
+      member.status !== "inactive" &&
+      resolveAmount(asRules, member.id, monthKey(currentPeriod(now))) === null,
   };
 }

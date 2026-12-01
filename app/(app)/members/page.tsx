@@ -122,6 +122,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
                   {m.role ? (
                     <span className="flex gap-1">
                       <Badge>{t(`roles.${m.role as (typeof ROLES)[number]}`)}</Badge>
+                      {m.noAmount ? <Badge tone="warn">{t("warn.noAmount")}</Badge> : null}
                       {m.status && m.status !== "active" ? (
                         <Badge tone="warn">
                           {t(`status.${m.status as "invited" | "inactive"}`)}
@@ -180,6 +181,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
                     <td className="py-2 pr-3">
                       <span className="flex gap-1">
                         <Badge>{t(`roles.${m.role as (typeof ROLES)[number]}`)}</Badge>
+                        {m.noAmount ? <Badge tone="warn">{t("warn.noAmount")}</Badge> : null}
                         {m.status && m.status !== "active" ? (
                           <Badge tone="warn">
                             {t(`status.${m.status as "invited" | "inactive"}`)}
