@@ -25,7 +25,7 @@ async function lockRoles(tx: Tx): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext('ugff.member-roles'))`);
 }
 
-function conflictFor(error: unknown): AppError | null {
+export function conflictFor(error: unknown): AppError | null {
   const constraint = violatedConstraint(error);
   if (constraint === "members_phone_key") {
     return new AppError("phone_taken", "That phone number already belongs to another member.", {
@@ -41,7 +41,7 @@ function conflictFor(error: unknown): AppError | null {
 }
 
 /** Refuse a phone or email that another member already has (a clear error before the index). */
-async function assertFree(
+export async function assertFree(
   tx: Tx,
   input: { phone?: string; email?: string | null; exceptId?: string },
 ): Promise<void> {

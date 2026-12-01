@@ -134,5 +134,36 @@
   "warn": {
     "noAmount": "No amount set",
     "noAmountNote": "No monthly amount is set for this member, so no dues can be made for them."
+  },
+  "profile": {
+    "title": "My profile",
+    "phone": "Mobile number",
+    "phoneNote": "To change your number, ask the Owner.",
+    "details": "My details",
+    "address": "Address (optional)",
+    "emergencyName": "Emergency contact name (optional)",
+    "emergencyPhone": "Emergency contact number (optional)",
+    "email": "Email (optional)",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "errEmail": "Enter a valid email address.",
+    "errEmailTaken": "Another member already has this email.",
+    "errPhone": "Enter a 10-digit Indian mobile number.",
+    "errFailed": "Could not save. Please try again.",
+    "language": "Language",
+    "passwordTitle": "Change password",
+    "current": "Current password",
+    "next": "New password",
+    "nextHint": "At least 10 characters.",
+    "confirm": "Confirm new password",
+    "change": "Change password",
+    "changing": "Changing…",
+    "changed": "Password changed. Your other devices were signed out.",
+    "errCurrent": "Your current password is incorrect.",
+    "errCurrentEmpty": "Enter your current password.",
+    "errShort": "Use at least 10 characters.",
+    "errMismatch": "The two passwords do not match.",
+    "errLocked": "Too many wrong tries. Please wait a while and try again."
   }
 }

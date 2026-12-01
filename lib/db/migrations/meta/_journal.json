@@ -43,6 +43,13 @@
       "when": 1796039748665,
       "tag": "0005_typical_bill_hollister",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796109247216,
+      "tag": "0006_profile_details",
+      "breakpoints": true
     }
   ]
 }

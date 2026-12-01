@@ -33,6 +33,11 @@ export const members = pgTable(
     phone: text("phone").notNull(),
     /** Optional contact info. Never a login. */
     email: text("email"),
+    /** Optional profile details the member keeps up to date themselves. */
+    address: text("address"),
+    emergencyContactName: text("emergency_contact_name"),
+    /** E.164, like `phone`. */
+    emergencyContactPhone: text("emergency_contact_phone"),
     passwordHash: text("password_hash"),
     role: text("role").notNull().default("member"),
     status: text("status").notNull().default("active"),

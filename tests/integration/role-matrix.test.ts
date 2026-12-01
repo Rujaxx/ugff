@@ -13,6 +13,7 @@ import { POST as deactivateRoute } from "@/app/api/members/[id]/deactivate/route
 import { POST as reactivateRoute } from "@/app/api/members/[id]/reactivate/route";
 import { GET as memberGet, PATCH as memberPatch } from "@/app/api/members/[id]/route";
 import { GET as membersGet, POST as membersPost } from "@/app/api/members/route";
+import { GET as meGet, PATCH as mePatch } from "@/app/api/me/route";
 import { POST as passwordRoute } from "@/app/api/me/password/route";
 import { GET as openingGet, PUT as openingPut } from "@/app/api/settings/opening-balance/route";
 import { GET as settingsGet, PATCH as settingsPatch } from "@/app/api/settings/route";
@@ -85,6 +86,20 @@ const MATRIX: Row[] = [
     path: "/api/locale",
     handler: localeRoute as Handler,
     allowed: EVERYONE,
+  },
+  {
+    file: "me/route.ts",
+    method: "GET",
+    path: "/api/me",
+    handler: meGet as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "me/route.ts",
+    method: "PATCH",
+    path: "/api/me",
+    handler: mePatch as Handler,
+    allowed: SIGNED_IN,
   },
   {
     file: "me/password/route.ts",
