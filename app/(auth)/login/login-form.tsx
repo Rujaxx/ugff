@@ -20,6 +20,7 @@ interface Labels {
   passwordRequired: string;
   wrong: string;
   serverError: string;
+  unavailable: string;
   /** Contains `{time}`, replaced by the mm:ss countdown. */
   lockedTemplate: string;
 }
@@ -90,6 +91,8 @@ export function LoginForm({ labels }: { labels: Labels }) {
         setPassword("");
       } else if (code === "invalid_input") {
         setPhoneError(labels.phoneInvalid);
+      } else if (code === "db_unavailable") {
+        setFormError(labels.unavailable);
       } else {
         setFormError(labels.serverError);
       }

@@ -38,6 +38,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           passwordRequired: t("passwordRequired"),
           wrong: t("wrong"),
           serverError: t("serverError"),
+          unavailable: t("unavailable"),
           lockedTemplate: t("locked", { time: "{time}" }),
         }}
       />

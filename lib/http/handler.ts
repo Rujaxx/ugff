@@ -62,6 +62,42 @@ function parseWith<S extends z.ZodType>(schema: S, value: unknown): z.output<S> 
   return result.data;
 }
 
+/** Error codes that mean "could not reach, or lost, the database" rather than "our code is wrong". */
+const UNREACHABLE = new Set([
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "ETIMEDOUT",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "EHOSTUNREACH",
+  "57P01", // admin shutdown
+  "57P03", // cannot connect now
+  "53300", // too many connections
+]);
+
+/** Every code carried by an error, its cause chain and (for AggregateError) its parts. */
+function codesOf(error: unknown, depth = 0): string[] {
+  if (!error || typeof error !== "object" || depth > 4) return [];
+  const e = error as { code?: unknown; cause?: unknown; errors?: unknown };
+  const own = typeof e.code === "string" ? [e.code] : [];
+  const parts = Array.isArray(e.errors) ? e.errors : [];
+  return [...own, ...codesOf(e.cause, depth + 1), ...parts.flatMap((x) => codesOf(x, depth + 1))];
+}
+
+/** The code that shows the database is unreachable, or null when this is some other failure. */
+function unreachableCode(error: unknown): string | null {
+  const found = codesOf(error).find((code) => UNREACHABLE.has(code));
+  if (found) return found;
+  // node-postgres drops an established connection without a code.
+  if (
+    error instanceof Error &&
+    /connection terminated|timeout exceeded when trying to connect/i.test(error.message)
+  ) {
+    return "CONNECTION_LOST";
+  }
+  return null;
+}
+
 function withRequestId(response: Response, requestId: string): Response {
   // A fresh Response, because some responses (redirects, fetch results) have immutable headers.
   const headers = new Headers(response.headers);
@@ -132,10 +168,27 @@ export function withHandler<P = Record<string, string>>(
           requestId,
         );
       }
+      const where = `${req.method} ${new URL(req.url).pathname}`;
+      const unreachable = unreachableCode(error);
+      if (unreachable) {
+        // Not a bug in the request: the database is down or full. Say so, and say what to try.
+        console.error(
+          `[${requestId}] ${where} failed: database unreachable (${unreachable}). ` +
+            "Is Postgres running? Locally: npm run db:dev, and check DATABASE_URL in .env.",
+        );
+        const busy = new AppError(
+          "db_unavailable",
+          "The service is busy. Please try again in a moment.",
+        );
+        return withRequestId(
+          Response.json(errorBody(busy, requestId), { status: busy.status }),
+          requestId,
+        );
+      }
       // Log what is safe to log: never the message (it can carry SQL parameters) or the body.
       const cause = (error as { cause?: { code?: string } } | null)?.cause;
       console.error(
-        `[${requestId}] ${req.method} ${new URL(req.url).pathname} failed: ` +
+        `[${requestId}] ${where} failed: ` +
           `${error instanceof Error ? error.name : "unknown"}${cause?.code ? ` (${cause.code})` : ""}`,
       );
       const generic = new AppError("internal_error", "Something went wrong. Please try again.");
