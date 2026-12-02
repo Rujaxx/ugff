@@ -236,7 +236,7 @@ function istToday(now: Date): string {
 }
 
 /** Verified money applied to each due. Pending, rejected and reversed payments do not count. */
-async function paidByDue(db: Db | Tx, dueIds: string[]): Promise<Map<string, number>> {
+export async function paidByDue(db: Db | Tx, dueIds: string[]): Promise<Map<string, number>> {
   if (dueIds.length === 0) return new Map();
   const rows = await db
     .select({ dueId: paymentAllocations.dueId, paid: sum(paymentAllocations.amountPaise) })

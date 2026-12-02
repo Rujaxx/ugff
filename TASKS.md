@@ -252,8 +252,9 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 ## Step 5: Dues and payments (first full slice)
 
 ### T5.1 Dues: ensureDues, status and APIs (M)
-**Acceptance:** [ ] `ensureDues(period)` is idempotent and creates one due per active member (none without a rule); status computed (upcoming, due, partial, paid, overdue from the 6th); `GET /api/dues` and `/dues/summary` respect member-own scope (AT-03, AT-04, AT-14 part).
+**Acceptance:** [x] `ensureDues(period)` is idempotent and creates one due per active member (none without a rule); status computed (upcoming, due, partial, paid, overdue from the 6th); `GET /api/dues` and `/dues/summary` respect member-own scope (AT-03, AT-04, AT-14 part).
 **Verify:** `npm run test:int -- dues` including 5th on time / 6th overdue and double-call idempotency.
+**Done notes (T5.1):** `lib/services/dues.ts`: `ensureDues(db, period, {now})` inserts one due per ACTIVE member with an amount (`resolveAmount`), skips periods before the member joined month (`joined_on`; null counts as joined), uses `ON CONFLICT DO NOTHING` so it is idempotent and safe in parallel, never touches an existing due, allows the current month up to 3 ahead (else 400 on `period`). `due_date` = `due_day` setting of the month (clamped to the month end). `dueStatusFor`: paid, else upcoming (month not begun), else overdue (after the due date, even if part paid), else partial, else due. `listDues` (creates missing dues first): staff see all (optional `memberId`, current month by default); a member always gets only their own, ignoring `memberId`, and their whole history (newest first) when no month is given. Paid counts only VERIFIED payment allocations. `duesSummary`: expected, collected, pending, count, paid, partial, overdue counts and amount; `noAmountCount` for Owner and President only. `GET /api/dues`, `GET /api/dues/summary` (any signed-in role; matrix rows added). 462 integration tests pass.
 **Depends:** T2.0, T4.5 · **Files:** `lib/services/dues.ts`, `app/api/dues/route.ts`, `app/api/dues/summary/route.ts`, test.
 
 ### T5.2 Allocation engine (S) — **TF**
