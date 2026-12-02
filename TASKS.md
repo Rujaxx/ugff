@@ -199,7 +199,7 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 **Done notes (T3.8):** `POST /api/me/password` (any signed-in member): needs the current password, new one at least 10 characters and different; ends every other session and keeps this one; wrong current passwords count towards the same 5-strike 15-minute lock as login (returned as values so the strike is saved), 400 under `currentPassword` or 403 with `Retry-After`. `deactivateMember` in `lib/services/members.ts`: sets inactive, deletes all the member's sessions in one statement, cancels unused invites, audits before and after; refuses the Owner (`last_owner`), unknown (404) and already inactive (409). There is no deactivate route yet (T4.4 adds it). `role-matrix.test.ts` lists every handler against anonymous, member, cashier, president and owner, and fails if a route file under `app/api` is missing from the table, so new handlers must add a row. Each matrix call gets a fresh session because the logout row deletes the one it uses. No password screen yet (S25 in T4.6). 378 tests pass.
 
 ### Checkpoint 3
-- [ ] Owner logs in from a 360 px phone browser; invite flow works end to end; lockout works; roles enforced; AT-15 passes. **Review with you:** is the shell and login look right before more screens are built on it?
+- [x] Owner logs in from a 360 px phone browser; invite flow works end to end; lockout works; roles enforced; AT-15 passes. **Review with you:** is the shell and login look right before more screens are built on it? **Passed (user, 2026-12-03).**
 
 ---
 
@@ -245,7 +245,7 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 **Depends:** T3.6 · **Files:** `app/api/me/route.ts`, `app/(app)/profile/page.tsx`, `messages/*/members.json`, test.
 
 ### Checkpoint 4
-- [ ] Owner sets the opening balance, adds members through invites, sets contribution amounts and the confirmation setting from a phone; AT-02, AT-03 pass; role matrix still green.
+- [x] Owner sets the opening balance, adds members through invites, sets contribution amounts and the confirmation setting from a phone; AT-02, AT-03 pass; role matrix still green. **Passed (user, 2026-12-03).**
 
 ---
 
