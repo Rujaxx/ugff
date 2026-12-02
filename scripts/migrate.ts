@@ -17,7 +17,28 @@ async function main() {
   }
 }
 
+/** Every error code in an error, its cause chain and AggregateError parts. */
+function codesOf(error: unknown, depth = 0): string[] {
+  if (!error || typeof error !== "object" || depth > 4) return [];
+  const e = error as { code?: unknown; cause?: unknown; errors?: unknown };
+  const own = typeof e.code === "string" ? [e.code] : [];
+  const parts = Array.isArray(e.errors) ? e.errors : [];
+  return [...own, ...codesOf(e.cause, depth + 1), ...parts.flatMap((x) => codesOf(x, depth + 1))];
+}
+
 main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
+  const codes = codesOf(error);
+  if (
+    codes.includes("ECONNREFUSED") ||
+    codes.includes("ENOTFOUND") ||
+    codes.includes("ETIMEDOUT")
+  ) {
+    console.error(
+      "Cannot reach the database. Is it running? Start it with: npm run db:dev (leave that window open), then run this again.",
+    );
+  } else {
+    console.error(error instanceof Error ? error.message : error);
+    if (codes.length > 0) console.error(`Cause: ${[...new Set(codes)].join(", ")}`);
+  }
   process.exit(1);
 });
