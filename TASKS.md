@@ -258,9 +258,10 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 **Depends:** T2.0, T4.5 · **Files:** `lib/services/dues.ts`, `app/api/dues/route.ts`, `app/api/dues/summary/route.ts`, test.
 
 ### T5.2 Allocation engine (S) — **TF**
-**Acceptance:** [ ] oldest-first by default, explicit allocations honoured; advance only up to 3 months (beyond → 422); over-allocation refused; total of allocations equals the payment.
+**Acceptance:** [x] oldest-first by default, explicit allocations honoured; advance only up to 3 months (beyond → 422); over-allocation refused; total of allocations equals the payment.
 **Verify:** `npm run test:unit -- allocation` (written first).
 **Depends:** T2.0 · **Files:** `lib/services/allocation.ts`, `tests/unit/allocation.test.ts`.
+**Done notes (T5.2):** `allocatePayment({amountPaise, openDues, explicit?, now})` is pure (no DB): `openDues` are `{dueId, period, outstandingPaise}` the caller loads (T5.3). Default: oldest month first, dues with nothing outstanding skipped, the last one part-paid. Explicit: shape checks first (unknown or repeated due, amount not above zero, 400 `invalid_input`), then rules (month beyond current+3, or more than outstanding: 422 `limit_exceeded`), total must equal the payment (400). Default with more money than the allowed dues can take: 422 `limit_exceeded`. Missing future dues are NOT created here; T5.3 must call `ensureDues` for the months up to +3 before loading `openDues`. 15 unit tests.
 
 ### T5.3 Record payment (M)
 **Description:** `POST /api/payments` (Cashier; Owner/President allowed). With **confirmation ON**: creates `pending_verification`, changes nothing else (AT-05). With it **OFF**: inserts as `verified` with `verified_via='auto'` and in the same transaction assigns the receipt number, allocates dues and writes the `in` cash entry. Duplicate (method, reference) → 409; reference required for UPI/bank; date not in the future.
