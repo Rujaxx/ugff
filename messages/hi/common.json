@@ -3,6 +3,7 @@
     "name": "UGFF",
     "logoAlt": "UGFF लोगो"
   },
+  "loading": "लोड हो रहा है…",
   "nav": {
     "label": "मुख्य मेनू",
     "home": "होम",

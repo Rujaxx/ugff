@@ -16,7 +16,8 @@ import { GET as membersGet, POST as membersPost } from "@/app/api/members/route"
 import { GET as duesGet } from "@/app/api/dues/route";
 import { GET as notificationsGet } from "@/app/api/notifications/route";
 import { POST as notificationsRead } from "@/app/api/notifications/read/route";
-import { POST as paymentsPost } from "@/app/api/payments/route";
+import { GET as paymentsGet, POST as paymentsPost } from "@/app/api/payments/route";
+import { GET as paymentGet } from "@/app/api/payments/[id]/route";
 import { POST as paymentConfirm } from "@/app/api/payments/[id]/confirm/route";
 import { POST as paymentDispute } from "@/app/api/payments/[id]/dispute/route";
 import { POST as paymentReject } from "@/app/api/payments/[id]/reject/route";
@@ -95,6 +96,20 @@ const MATRIX: Row[] = [
     path: "/api/locale",
     handler: localeRoute as Handler,
     allowed: EVERYONE,
+  },
+  {
+    file: "payments/route.ts",
+    method: "GET",
+    path: "/api/payments",
+    handler: paymentsGet as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "payments/[id]/route.ts",
+    method: "GET",
+    path: `/api/payments/${ANY_UUID}`,
+    handler: paymentGet as Handler,
+    allowed: SIGNED_IN,
   },
   {
     file: "payments/route.ts",

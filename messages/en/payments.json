@@ -1,0 +1,151 @@
+{
+  "methods": {
+    "cash": "Cash",
+    "upi": "UPI",
+    "bank": "Bank"
+  },
+  "dues": {
+    "title": "Dues",
+    "month": "Month",
+    "prevMonth": "Earlier month",
+    "nextMonth": "Later month",
+    "summary": {
+      "expected": "Expected",
+      "collected": "Collected",
+      "pending": "Pending",
+      "amount": "Amount due",
+      "paid": "Paid",
+      "balance": "Balance"
+    },
+    "filters": {
+      "label": "Filter by status",
+      "all": "All",
+      "overdue": "Overdue",
+      "partial": "Part paid",
+      "paid": "Paid"
+    },
+    "status": {
+      "upcoming": "Upcoming",
+      "due": "Due",
+      "partial": "Part paid",
+      "paid": "Paid",
+      "overdue": "Overdue"
+    },
+    "searchLabel": "Search by name",
+    "searchGo": "Search",
+    "dueBy": "Due by {date}",
+    "paidOf": "{paid} paid of {amount}",
+    "balanceLeft": "{balance} left",
+    "history": "Your months",
+    "empty": "No dues for this month.",
+    "emptyFiltered": "No one matches this filter.",
+    "emptyMember": "You have no dues yet.",
+    "noAmount": "{count, plural, one {# active member has} other {# active members have}} no contribution amount, so no due this month."
+  },
+  "list": {
+    "title": "Payments",
+    "chips": {
+      "label": "Filter by status",
+      "all": "All",
+      "awaiting": "Awaiting",
+      "verified": "Verified",
+      "rejected": "Rejected",
+      "disputed": "Disputed"
+    },
+    "status": {
+      "pending_verification": "Awaiting",
+      "verified": "Verified",
+      "rejected": "Rejected",
+      "reversed": "Reversed",
+      "disputed": "Disputed"
+    },
+    "filters": "Filters",
+    "period": "Month",
+    "method": "Method",
+    "anyMethod": "Any method",
+    "apply": "Apply",
+    "clear": "Clear",
+    "empty": "No payments yet.",
+    "emptyFiltered": "No payments match these filters.",
+    "record": "Record a payment",
+    "showOlder": "Show older",
+    "receipt": "Receipt {no}"
+  },
+  "detail": {
+    "title": "Payment",
+    "appliedTo": "Applied to",
+    "notApplied": "Not applied yet",
+    "reference": "Reference",
+    "noReference": "—",
+    "recordedBy": "Recorded by",
+    "receipt": "Receipt",
+    "noReceipt": "Given when verified",
+    "timeline": "Timeline",
+    "events": {
+      "recorded": "Recorded",
+      "confirmed": "Confirmed by the member",
+      "autoVerified": "Posted on entry",
+      "verified": "Verified",
+      "rejected": "Rejected",
+      "disputed": "Disputed"
+    },
+    "by": "{name}",
+    "disputeNote": "Dispute note",
+    "flagged": "Disputed. The Owner or President will look into it.",
+    "statusHint": {
+      "pending_verification": "Not counted yet.",
+      "verified": "Counted in the fund.",
+      "rejected": "Not counted.",
+      "reversed": "Reversed by a correction."
+    },
+    "waiting": "Waiting for {name} or the President.",
+    "actions": {
+      "confirm": "Confirm",
+      "dispute": "Dispute",
+      "verify": "Verify",
+      "reject": "Reject…",
+      "download": "Download receipt (JPG)",
+      "preparing": "Preparing…",
+      "saved": "Receipt saved.",
+      "cancel": "Cancel",
+      "working": "Working…"
+    },
+    "confirmSheet": {
+      "title": "Confirm {amount}?",
+      "body": "You are confirming that you paid {amount} ({method}). It will be counted at once."
+    },
+    "verifySheet": {
+      "title": "Verify {amount}?",
+      "body": "{name} paid {amount} ({method}). It will be added to the cash book and applied to their dues."
+    },
+    "disputeSheet": {
+      "title": "Dispute this payment",
+      "body": "{amount} ({method}). Say what is wrong. The Owner and President will be told.",
+      "noteLabel": "What is wrong?",
+      "submit": "Send dispute"
+    },
+    "rejectSheet": {
+      "title": "Reject {amount} from {name}?",
+      "body": "Nothing will change in their dues or the cash book.",
+      "reasonLabel": "Reason",
+      "submit": "Reject payment"
+    },
+    "errNote": "Please write a few words (up to 300 characters).",
+    "errWrongState": "Someone already decided this payment. The page was refreshed.",
+    "errFailed": "Could not do that. Please try again.",
+    "errDownload": "Could not make the receipt image. Please try again."
+  },
+  "receipt": {
+    "heading": "Payment receipt",
+    "number": "Receipt no.",
+    "date": "Date",
+    "member": "Received from",
+    "amount": "Amount",
+    "method": "Method",
+    "reference": "Reference",
+    "periods": "Paid for",
+    "recordedBy": "Recorded by",
+    "verifiedBy": "Verified by",
+    "footer": "Thank you"
+  }
+}

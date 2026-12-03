@@ -21,3 +21,10 @@ export function monthBefore(date: string): string {
   const d = new Date(Date.UTC(year, month - 2, 1));
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
+
+/** An instant as "03-12 18:42" in IST (day-month and 24-hour time). */
+export function dayTimeIst(at: Date): string {
+  const shifted = new Date(at.getTime() + 5.5 * 3_600_000);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(shifted.getUTCDate())}-${p(shifted.getUTCMonth() + 1)} ${p(shifted.getUTCHours())}:${p(shifted.getUTCMinutes())}`;
+}

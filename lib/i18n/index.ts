@@ -15,6 +15,7 @@ export const MODULES = [
   "settings",
   "members",
   "notifications",
+  "payments",
 ] as const;
 export type MessageModule = (typeof MODULES)[number];
 
@@ -59,6 +60,7 @@ const LOADERS: Record<Locale, { [M in MessageModule]: () => Promise<{ default: M
     settings: () => import("@/messages/en/settings.json"),
     members: () => import("@/messages/en/members.json"),
     notifications: () => import("@/messages/en/notifications.json"),
+    payments: () => import("@/messages/en/payments.json"),
   },
   hi: {
     common: () => import("@/messages/hi/common.json"),
@@ -67,18 +69,20 @@ const LOADERS: Record<Locale, { [M in MessageModule]: () => Promise<{ default: M
     settings: () => import("@/messages/hi/settings.json"),
     members: () => import("@/messages/hi/members.json"),
     notifications: () => import("@/messages/hi/notifications.json"),
+    payments: () => import("@/messages/hi/payments.json"),
   },
 };
 
 /** Load every module for a locale as one object keyed by module name. */
 export async function loadMessages(locale: Locale): Promise<Messages> {
-  const [common, auth, errors, settings, members, notifications] = await Promise.all([
+  const [common, auth, errors, settings, members, notifications, payments] = await Promise.all([
     LOADERS[locale].common(),
     LOADERS[locale].auth(),
     LOADERS[locale].errors(),
     LOADERS[locale].settings(),
     LOADERS[locale].members(),
     LOADERS[locale].notifications(),
+    LOADERS[locale].payments(),
   ]);
   return {
     common: common.default,
@@ -87,6 +91,7 @@ export async function loadMessages(locale: Locale): Promise<Messages> {
     settings: settings.default,
     members: members.default,
     notifications: notifications.default,
+    payments: payments.default,
   };
 }
 
@@ -97,4 +102,5 @@ export type Messages = {
   settings: typeof import("@/messages/en/settings.json");
   members: typeof import("@/messages/en/members.json");
   notifications: typeof import("@/messages/en/notifications.json");
+  payments: typeof import("@/messages/en/payments.json");
 };

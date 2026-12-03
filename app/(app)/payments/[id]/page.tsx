@@ -1,0 +1,230 @@
+import { notFound } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { ReceiptDownload } from "@/components/payments/receipt-download";
+import { Badge, type Tone } from "@/components/ui/badge";
+import { requireSession } from "@/lib/auth/server-session";
+import { getDb } from "@/lib/db/client";
+import { dayTimeIst, dmy, monthLabel } from "@/lib/format";
+import { AppError } from "@/lib/http/errors";
+import { loadMessages, toLocale } from "@/lib/i18n";
+import { formatRupees } from "@/lib/money";
+import { getPaymentDetail } from "@/lib/services/payment-queries";
+import { getSettings } from "@/lib/services/settings";
+import { PaymentActions } from "./payment-actions";
+
+const TONE: Record<string, Tone> = {
+  pending_verification: "info",
+  verified: "ok",
+  rejected: "bad",
+  reversed: "neutral",
+};
+
+type Method = "cash" | "upi" | "bank";
+type RoleKey = "owner" | "president" | "cashier" | "member";
+
+/** S12: one payment, its receipt details and the actions this viewer may take. */
+export default async function PaymentDetailPage({ params }: PageProps<"/payments/[id]">) {
+  const session = await requireSession();
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const db = getDb();
+  const p = await getPaymentDetail(db, { id: session.memberId, role: session.role }, id).catch(
+    (error: unknown) => {
+      if (error instanceof AppError && error.code === "not_found") notFound();
+      throw error;
+    },
+  );
+
+  const [t, tm, rawLocale, settings] = await Promise.all([
+    getTranslations("payments"),
+    getTranslations("members"),
+    getLocale(),
+    getSettings(db),
+  ]);
+  const locale = toLocale(rawLocale);
+  const method = t(`methods.${p.method as Method}`);
+  const amount = formatRupees(p.amountPaise);
+  const disputed = p.memberResponse === "disputed";
+  const statusKey = p.status as "pending_verification" | "verified" | "rejected" | "reversed";
+  const pending = p.status === "pending_verification";
+  const verified = p.status === "verified";
+
+  // What this viewer can do. The recorder cannot verify their own entry while confirmation is ON.
+  const selfBlocked = settings.requireMemberConfirmation && p.viewer.isRecorder;
+  const actions: ("confirm" | "dispute" | "verify" | "reject")[] = [];
+  if (p.viewer.isOwnPayment && pending) actions.push("confirm");
+  if (p.viewer.canDecide && pending && !selfBlocked) actions.push("verify", "reject");
+  if (p.viewer.isOwnPayment && (pending || verified) && !disputed) actions.push("dispute");
+  const showWaiting = pending && !actions.includes("verify") && !p.viewer.isOwnPayment;
+  const canDownload = verified && p.receiptNo !== null;
+
+  // Timeline: what happened, oldest first. A dispute time comes from the audit log.
+  const events: { key: string; label: string; who: string | null; at: Date | null }[] = [
+    {
+      key: "recorded",
+      label: t("detail.events.recorded"),
+      who: p.recordedBy.name,
+      at: p.recordedAt,
+    },
+  ];
+  if (verified && p.verifiedVia) {
+    events.push({
+      key: "verified",
+      label: t(
+        p.verifiedVia === "member"
+          ? "detail.events.confirmed"
+          : p.verifiedVia === "auto"
+            ? "detail.events.autoVerified"
+            : "detail.events.verified",
+      ),
+      who: p.verifiedVia === "auto" ? null : (p.verifiedBy?.name ?? null),
+      at: p.verifiedAt,
+    });
+  }
+  if (p.status === "rejected") {
+    events.push({
+      key: "rejected",
+      label: t("detail.events.rejected"),
+      who: p.verifiedBy?.name ?? null,
+      at: p.verifiedAt,
+    });
+  }
+  if (disputed) {
+    events.push({
+      key: "disputed",
+      label: t("detail.events.disputed"),
+      who: p.memberName,
+      at: p.disputedAt,
+    });
+  }
+  events.sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0));
+
+  const applied = p.allocations.map(
+    (a) => `${monthLabel(a.period, locale)} ${formatRupees(a.amountPaise)}`,
+  );
+
+  const rows: [string, string][] = [
+    [t("detail.appliedTo"), applied.length > 0 ? applied.join(", ") : t("detail.notApplied")],
+    [t("detail.reference"), p.reference ?? t("detail.noReference")],
+    [
+      t("detail.recordedBy"),
+      `${p.recordedBy.name} (${tm(`roles.${p.recordedBy.role as RoleKey}`)}), ${dayTimeIst(p.recordedAt)}`,
+    ],
+    [t("detail.receipt"), p.receiptNo ?? t("detail.noReceipt")],
+  ];
+
+  // The receipt slip shows every label in English and Hindi, so the JPG reads for anyone.
+  const [en, hi] = await Promise.all([loadMessages("en"), loadMessages("hi")]);
+
+  const actionLabels = {
+    confirm: t("detail.actions.confirm"),
+    dispute: t("detail.actions.dispute"),
+    verify: t("detail.actions.verify"),
+    reject: t("detail.actions.reject"),
+    cancel: t("detail.actions.cancel"),
+    working: t("detail.actions.working"),
+    confirmTitle: t("detail.confirmSheet.title", { amount }),
+    confirmBody: t("detail.confirmSheet.body", { amount, method }),
+    verifyTitle: t("detail.verifySheet.title", { amount }),
+    verifyBody: t("detail.verifySheet.body", { name: p.memberName, amount, method }),
+    disputeTitle: t("detail.disputeSheet.title"),
+    disputeBody: t("detail.disputeSheet.body", { amount, method }),
+    disputeNote: t("detail.disputeSheet.noteLabel"),
+    disputeSubmit: t("detail.disputeSheet.submit"),
+    rejectTitle: t("detail.rejectSheet.title", { amount, name: p.memberName }),
+    rejectBody: t("detail.rejectSheet.body"),
+    rejectReason: t("detail.rejectSheet.reasonLabel"),
+    rejectSubmit: t("detail.rejectSheet.submit"),
+    errNote: t("detail.errNote"),
+    errWrongState: t("detail.errWrongState"),
+    errFailed: t("detail.errFailed"),
+  };
+
+  return (
+    <div className="mx-auto max-w-xl space-y-5 pb-4">
+      <header className="space-y-2 text-center">
+        <h1 className="sr-only">{t("detail.title")}</h1>
+        <p className="font-serif text-money" data-testid="payment-amount">
+          {amount}
+        </p>
+        <p className="text-body text-ink-muted">
+          {p.memberName} · {method} · {dmy(p.paidOn)}
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Badge tone={TONE[statusKey] ?? "neutral"}>{t(`list.status.${statusKey}`)}</Badge>
+          {disputed ? <Badge tone="bad">{t("list.status.disputed")}</Badge> : null}
+        </div>
+        <p className="text-meta text-ink-muted">{t(`detail.statusHint.${statusKey}`)}</p>
+      </header>
+
+      <dl className="divide-y divide-line rounded-card border border-line">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-3 px-4 py-3">
+            <dt className="shrink-0 text-ink-muted">{label}</dt>
+            <dd className="text-right">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {disputed ? (
+        <section
+          aria-label={t("detail.disputeNote")}
+          className="space-y-1 rounded-card border border-bad px-4 py-3"
+        >
+          <p className="text-body font-medium text-bad">{t("detail.flagged")}</p>
+          {p.disputeNote ? <p className="text-body">{p.disputeNote}</p> : null}
+        </section>
+      ) : null}
+
+      <section className="space-y-2" aria-label={t("detail.timeline")}>
+        <h2 className="font-serif text-lead">{t("detail.timeline")}</h2>
+        <ol className="space-y-2">
+          {events.map((event) => (
+            <li key={event.key} className="flex gap-3 text-body">
+              <span className="mt-2 size-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+              <span className="flex-1">
+                {event.label}
+                {event.who ? <span className="text-ink-muted"> · {event.who}</span> : null}
+              </span>
+              <span className="text-meta text-ink-muted">
+                {event.at ? dayTimeIst(event.at) : ""}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <div className="sticky bottom-16 space-y-2 border-t border-line bg-page pt-3 md:bottom-0">
+        {canDownload ? (
+          <ReceiptDownload
+            data={{
+              receiptNo: p.receiptNo!,
+              date: dmy(p.paidOn),
+              member: p.memberName,
+              amount,
+              method,
+              reference: p.reference,
+              periods: applied,
+              recordedBy: p.recordedBy.name,
+              verifiedBy: p.verifiedBy?.name ?? null,
+            }}
+            en={en.payments.receipt}
+            hi={hi.payments.receipt}
+            labels={{
+              download: t("detail.actions.download"),
+              preparing: t("detail.actions.preparing"),
+              saved: t("detail.actions.saved"),
+              error: t("detail.errDownload"),
+            }}
+          />
+        ) : null}
+        {actions.length > 0 ? (
+          <PaymentActions paymentId={p.id} actions={actions} labels={actionLabels} />
+        ) : null}
+        {showWaiting ? (
+          <p className="text-body text-ink-muted">{t("detail.waiting", { name: p.memberName })}</p>
+        ) : null}
+      </div>
+    </div>
+  );
+}

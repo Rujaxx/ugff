@@ -44,3 +44,16 @@ export const recordPaymentSchema = z
   });
 
 export type RecordPaymentInput = z.output<typeof recordPaymentSchema>;
+
+/** `GET /api/payments`. A member's `memberId` is ignored by the server: they only see their own. */
+export const paymentsQuerySchema = z.object({
+  status: z.enum(["awaiting", "verified", "rejected", "disputed"]).optional(),
+  period: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Choose a month, like 2026-12.")
+    .optional(),
+  memberId: z.uuid("That member id is not valid.").optional(),
+  method: z.enum(["cash", "upi", "bank"]).optional(),
+  limit: z.coerce.number().int().min(1).max(50).optional(),
+  before: z.iso.datetime({ error: "That timestamp is not valid." }).optional(),
+});

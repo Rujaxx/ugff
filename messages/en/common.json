@@ -3,6 +3,7 @@
     "name": "UGFF",
     "logoAlt": "UGFF logo"
   },
+  "loading": "Loading…",
   "nav": {
     "label": "Main navigation",
     "home": "Home",

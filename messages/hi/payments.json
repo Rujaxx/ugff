@@ -1,0 +1,151 @@
+{
+  "methods": {
+    "cash": "नकद",
+    "upi": "UPI",
+    "bank": "बैंक"
+  },
+  "dues": {
+    "title": "बकाया",
+    "month": "महीना",
+    "prevMonth": "पिछला महीना",
+    "nextMonth": "अगला महीना",
+    "summary": {
+      "expected": "अपेक्षित",
+      "collected": "जमा",
+      "pending": "बाकी",
+      "amount": "देय राशि",
+      "paid": "चुकाया",
+      "balance": "शेष"
+    },
+    "filters": {
+      "label": "स्थिति से छाँटें",
+      "all": "सभी",
+      "overdue": "देर से",
+      "partial": "आंशिक",
+      "paid": "चुकाया"
+    },
+    "status": {
+      "upcoming": "आगामी",
+      "due": "देय",
+      "partial": "आंशिक",
+      "paid": "चुकाया",
+      "overdue": "देर से"
+    },
+    "searchLabel": "नाम से खोजें",
+    "searchGo": "खोजें",
+    "dueBy": "{date} तक देय",
+    "paidOf": "{amount} में से {paid} चुकाया",
+    "balanceLeft": "{balance} बाकी",
+    "history": "आपके महीने",
+    "empty": "इस महीने कोई बकाया नहीं।",
+    "emptyFiltered": "इस फ़िल्टर में कोई नहीं मिला।",
+    "emptyMember": "अभी आपका कोई बकाया नहीं है।",
+    "noAmount": "{count, plural, one {# सक्रिय सदस्य की} other {# सक्रिय सदस्यों की}} अंशदान राशि तय नहीं है, इसलिए इस महीने कोई बकाया नहीं बना।"
+  },
+  "list": {
+    "title": "भुगतान",
+    "chips": {
+      "label": "स्थिति से छाँटें",
+      "all": "सभी",
+      "awaiting": "प्रतीक्षा में",
+      "verified": "सत्यापित",
+      "rejected": "अस्वीकृत",
+      "disputed": "विवादित"
+    },
+    "status": {
+      "pending_verification": "प्रतीक्षा में",
+      "verified": "सत्यापित",
+      "rejected": "अस्वीकृत",
+      "reversed": "उलटा गया",
+      "disputed": "विवादित"
+    },
+    "filters": "फ़िल्टर",
+    "period": "महीना",
+    "method": "तरीका",
+    "anyMethod": "कोई भी तरीका",
+    "apply": "लागू करें",
+    "clear": "हटाएँ",
+    "empty": "अभी कोई भुगतान नहीं।",
+    "emptyFiltered": "इन फ़िल्टर से कोई भुगतान नहीं मिला।",
+    "record": "भुगतान दर्ज करें",
+    "showOlder": "पुराने दिखाएँ",
+    "receipt": "रसीद {no}"
+  },
+  "detail": {
+    "title": "भुगतान",
+    "appliedTo": "किस महीने में जुड़ा",
+    "notApplied": "अभी नहीं जुड़ा",
+    "reference": "संदर्भ संख्या",
+    "noReference": "—",
+    "recordedBy": "दर्ज करने वाला",
+    "receipt": "रसीद",
+    "noReceipt": "सत्यापन पर मिलेगी",
+    "timeline": "घटनाक्रम",
+    "events": {
+      "recorded": "दर्ज किया गया",
+      "confirmed": "सदस्य ने पुष्टि की",
+      "autoVerified": "दर्ज होते ही जोड़ा गया",
+      "verified": "सत्यापित",
+      "rejected": "अस्वीकृत",
+      "disputed": "विवाद उठाया"
+    },
+    "by": "{name}",
+    "disputeNote": "विवाद का नोट",
+    "flagged": "विवादित। मालिक या अध्यक्ष इसे देखेंगे।",
+    "statusHint": {
+      "pending_verification": "अभी गिना नहीं गया।",
+      "verified": "कोष में गिना गया।",
+      "rejected": "गिना नहीं गया।",
+      "reversed": "सुधार से उलटा गया।"
+    },
+    "waiting": "{name} या अध्यक्ष की प्रतीक्षा है।",
+    "actions": {
+      "confirm": "पुष्टि करें",
+      "dispute": "विवाद उठाएँ",
+      "verify": "सत्यापित करें",
+      "reject": "अस्वीकार करें…",
+      "download": "रसीद डाउनलोड करें (JPG)",
+      "preparing": "तैयार हो रही है…",
+      "saved": "रसीद सहेज ली गई।",
+      "cancel": "रद्द करें",
+      "working": "हो रहा है…"
+    },
+    "confirmSheet": {
+      "title": "{amount} की पुष्टि करें?",
+      "body": "आप पुष्टि कर रहे हैं कि आपने {amount} ({method}) चुकाए। यह तुरंत गिना जाएगा।"
+    },
+    "verifySheet": {
+      "title": "{amount} सत्यापित करें?",
+      "body": "{name} ने {amount} ({method}) चुकाए। यह कैश बुक में जुड़ेगा और उनके बकाया में लगेगा।"
+    },
+    "disputeSheet": {
+      "title": "इस भुगतान पर विवाद",
+      "body": "{amount} ({method})। बताइए क्या गलत है। मालिक और अध्यक्ष को सूचित किया जाएगा।",
+      "noteLabel": "क्या गलत है?",
+      "submit": "विवाद भेजें"
+    },
+    "rejectSheet": {
+      "title": "{name} के {amount} अस्वीकार करें?",
+      "body": "उनके बकाया या कैश बुक में कुछ नहीं बदलेगा।",
+      "reasonLabel": "कारण",
+      "submit": "भुगतान अस्वीकार करें"
+    },
+    "errNote": "कृपया कुछ शब्द लिखें (अधिकतम 300 अक्षर)।",
+    "errWrongState": "इस भुगतान पर किसी और ने फ़ैसला कर दिया है। पेज ताज़ा किया गया।",
+    "errFailed": "यह नहीं हो सका। कृपया फिर कोशिश करें।",
+    "errDownload": "रसीद की तस्वीर नहीं बन सकी। कृपया फिर कोशिश करें।"
+  },
+  "receipt": {
+    "heading": "भुगतान रसीद",
+    "number": "रसीद संख्या",
+    "date": "तारीख",
+    "member": "प्राप्त किए",
+    "amount": "राशि",
+    "method": "तरीका",
+    "reference": "संदर्भ संख्या",
+    "periods": "किसके लिए",
+    "recordedBy": "दर्ज करने वाला",
+    "verifiedBy": "सत्यापित करने वाला",
+    "footer": "धन्यवाद"
+  }
+}
