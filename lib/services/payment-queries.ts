@@ -243,3 +243,16 @@ export async function payableMembers(db: Db | Tx, now: Date): Promise<PayableMem
   }
   return people.map((p) => ({ id: p.id, name: p.name, open: byMember.get(p.id) ?? [] }));
 }
+
+/** The ids of a member's own payments that are waiting for them (newest first, at most 50). */
+export async function listPendingIdsOf(db: Db | Tx, memberId: string): Promise<string[]> {
+  const rows = await db
+    .select({ id: payments.id })
+    .from(payments)
+    .where(and(eq(payments.memberId, memberId), eq(payments.status, "pending_verification")))
+    .orderBy(desc(payments.recordedAt))
+    .limit(MAX_PENDING_IDS);
+  return rows.map((r) => r.id);
+}
+
+const MAX_PENDING_IDS = 50;

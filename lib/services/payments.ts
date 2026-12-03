@@ -92,7 +92,14 @@ export async function postPayment(
  */
 export async function recordPayment(
   tx: Tx,
-  input: { actorId: string; data: RecordPaymentInput; now?: Date; ip?: string | null },
+  input: {
+    actorId: string;
+    data: RecordPaymentInput;
+    now?: Date;
+    ip?: string | null;
+    /** Set by a bulk action: every payment of the batch carries the same id. */
+    batchId?: string;
+  },
 ): Promise<{ payment: PaymentRow; allocations: Allocation[] }> {
   const now = input.now ?? new Date();
   const { data } = input;
@@ -149,6 +156,7 @@ export async function recordPayment(
         paidOn: data.paidOn,
         status: auto ? "verified" : "pending_verification",
         recordedBy: input.actorId,
+        batchId: input.batchId ?? null,
         verifiedAt: auto ? now : null,
         verifiedVia: auto ? "auto" : null,
         receiptNo,
@@ -176,6 +184,7 @@ export async function recordPayment(
       status: payment!.status,
       verifiedVia: payment!.verifiedVia,
       receiptNo,
+      batchId: input.batchId ?? null,
       allocations: auto ? allocations : null,
     },
     ip: input.ip,

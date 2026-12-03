@@ -18,6 +18,10 @@ import { GET as notificationsGet } from "@/app/api/notifications/route";
 import { POST as notificationsRead } from "@/app/api/notifications/read/route";
 import { GET as paymentsGet, POST as paymentsPost } from "@/app/api/payments/route";
 import { GET as paymentGet } from "@/app/api/payments/[id]/route";
+import { POST as bulkRecord } from "@/app/api/payments/bulk/route";
+import { POST as bulkVerify } from "@/app/api/payments/bulk/verify/route";
+import { POST as bulkReject } from "@/app/api/payments/bulk/reject/route";
+import { POST as bulkConfirm } from "@/app/api/payments/bulk/confirm/route";
 import { POST as paymentConfirm } from "@/app/api/payments/[id]/confirm/route";
 import { POST as paymentDispute } from "@/app/api/payments/[id]/dispute/route";
 import { POST as paymentReject } from "@/app/api/payments/[id]/reject/route";
@@ -109,6 +113,34 @@ const MATRIX: Row[] = [
     method: "GET",
     path: `/api/payments/${ANY_UUID}`,
     handler: paymentGet as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "payments/bulk/route.ts",
+    method: "POST",
+    path: "/api/payments/bulk",
+    handler: bulkRecord as Handler,
+    allowed: ["owner", "president", "cashier"],
+  },
+  {
+    file: "payments/bulk/verify/route.ts",
+    method: "POST",
+    path: "/api/payments/bulk/verify",
+    handler: bulkVerify as Handler,
+    allowed: ["owner", "president"],
+  },
+  {
+    file: "payments/bulk/reject/route.ts",
+    method: "POST",
+    path: "/api/payments/bulk/reject",
+    handler: bulkReject as Handler,
+    allowed: ["owner", "president"],
+  },
+  {
+    file: "payments/bulk/confirm/route.ts",
+    method: "POST",
+    path: "/api/payments/bulk/confirm",
+    handler: bulkConfirm as Handler,
     allowed: SIGNED_IN,
   },
   {
