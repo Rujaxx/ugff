@@ -1,0 +1,1 @@
+ALTER TABLE "payments" ADD COLUMN "planned_allocations" jsonb;

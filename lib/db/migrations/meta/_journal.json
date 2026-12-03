@@ -50,6 +50,13 @@
       "when": 1796109247216,
       "tag": "0006_profile_details",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796275965726,
+      "tag": "0007_payment_plan",
+      "breakpoints": true
     }
   ]
 }

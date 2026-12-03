@@ -212,6 +212,8 @@ export const payments = pgTable(
     receiptNo: text("receipt_no"),
     reversesPaymentId: uuid("reverses_payment_id"),
     batchId: uuid("batch_id"),
+    /** The recorder's explicit split, kept while the payment waits to be verified. Null: oldest first. */
+    plannedAllocations: jsonb("planned_allocations"),
   },
   (t) => [
     uniqueIndex("payments_receipt_no_key")

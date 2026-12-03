@@ -64,14 +64,13 @@ export async function ensureDues(
     throw new AppError("invalid_input", "That month is too far ahead.", { field: "period" });
   }
 
-  const [people, rules, settings] = await Promise.all([
-    db
-      .select({ id: members.id, joinedOn: members.joinedOn })
-      .from(members)
-      .where(eq(members.status, "active")),
-    allRules(db),
-    getSettings(db),
-  ]);
+  // One after another: a transaction has a single connection, which runs one query at a time.
+  const people = await db
+    .select({ id: members.id, joinedOn: members.joinedOn })
+    .from(members)
+    .where(eq(members.status, "active"));
+  const rules = await allRules(db);
+  const settings = await getSettings(db);
   const dueDate = dueDateFor(period, settings.dueDay);
   const values = people.flatMap((person) => {
     if (person.joinedOn && person.joinedOn.slice(0, 7) > periodKey) return [];
