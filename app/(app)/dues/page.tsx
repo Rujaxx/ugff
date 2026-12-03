@@ -196,7 +196,7 @@ export default async function DuesPage({ searchParams }: PageProps<"/dues">) {
               : t("dues.emptyFiltered")}
         </p>
       ) : (
-        <ul className="divide-y divide-line rounded-card border border-line">
+        <ul className="divide-y divide-line rounded-card border border-line bg-surface">
           {rows.map((row) => (
             <DueCard key={row.id} row={row} staff={staff} locale={locale} t={t} />
           ))}

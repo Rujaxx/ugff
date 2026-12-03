@@ -97,7 +97,7 @@ export function NotificationList({ groups, hasUnread, labels }: Props) {
           <h2 id={`g-${group.key}`} className="text-meta font-medium uppercase text-ink-muted">
             {group.heading}
           </h2>
-          <ul className="divide-y divide-line rounded-card border border-line">
+          <ul className="divide-y divide-line rounded-card border border-line bg-surface">
             {group.items.map((item) => {
               const Icon = ICONS[item.type] ?? Bell;
               return (

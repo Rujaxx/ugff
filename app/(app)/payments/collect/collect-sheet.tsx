@@ -279,7 +279,7 @@ export function CollectSheet({
         <p role="status" className="text-body" data-testid="collect-summary">
           {fill(labels.summary!, { ok: okCount, failed: failedCount })}
         </p>
-        <ul className="divide-y divide-line rounded-card border border-line">
+        <ul className="divide-y divide-line rounded-card border border-line bg-surface">
           {lines.map((id) => {
             const verdict = verdicts[id]!;
             const name = members.find((m) => m.id === id)?.name ?? "";
@@ -448,7 +448,7 @@ export function CollectSheet({
             />
             <span className="text-body font-medium">{labels.selectAll}</span>
           </label>
-          <ul className="divide-y divide-line rounded-card border border-line">
+          <ul className="divide-y divide-line rounded-card border border-line bg-surface">
             {view_.map((r) => (
               <CollectionRow
                 key={r.member.id}

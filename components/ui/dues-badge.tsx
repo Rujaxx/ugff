@@ -6,7 +6,7 @@ const LOOK: Record<DueBadge, { tone: Tone; icon: typeof Check }> = {
   none: { tone: "neutral", icon: Minus },
   due: { tone: "info", icon: CalendarDays },
   part: { tone: "warn", icon: CircleDashed },
-  paid: { tone: "ok", icon: Check },
+  paid: { tone: "neutral", icon: Check },
   overdue: { tone: "bad", icon: AlertCircle },
 };
 

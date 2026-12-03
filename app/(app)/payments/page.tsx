@@ -19,7 +19,7 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 
 const STATUS_LOOK: Record<string, { tone: Tone; icon: typeof Check }> = {
   pending_verification: { tone: "info", icon: CircleDashed },
-  verified: { tone: "ok", icon: Check },
+  verified: { tone: "neutral", icon: Check },
   rejected: { tone: "bad", icon: X },
   reversed: { tone: "neutral", icon: RotateCcw },
 };
@@ -164,7 +164,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/payment
           ) : null}
         </div>
       ) : (
-        <ul className="divide-y divide-line rounded-card border border-line">
+        <ul className="divide-y divide-line rounded-card border border-line bg-surface">
           {items.map((item) => (
             <PaymentRow
               key={item.id}

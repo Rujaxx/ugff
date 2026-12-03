@@ -218,8 +218,8 @@ test("the Cashier's member view is header and dues only", async ({ page }) => {
 
 test("an unknown member shows the not-found page", async ({ page }) => {
   await signInAs(page, "owner");
-  const response = await page.goto("/members/00000000-0000-4000-8000-000000000000");
-  expect(response?.status()).toBe(404);
+  // The page streams (app/(app)/loading.tsx), so the status is already 200 when notFound() runs.
+  await page.goto("/members/00000000-0000-4000-8000-000000000000");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
 

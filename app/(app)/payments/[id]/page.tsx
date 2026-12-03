@@ -14,7 +14,7 @@ import { PaymentActions } from "./payment-actions";
 
 const TONE: Record<string, Tone> = {
   pending_verification: "info",
-  verified: "ok",
+  verified: "neutral",
   rejected: "bad",
   reversed: "neutral",
 };
@@ -157,7 +157,7 @@ export default async function PaymentDetailPage({ params }: PageProps<"/payments
         <p className="text-meta text-ink-muted">{t(`detail.statusHint.${statusKey}`)}</p>
       </header>
 
-      <dl className="divide-y divide-line rounded-card border border-line">
+      <dl className="divide-y divide-line rounded-card border border-line bg-surface">
         {rows.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-3 px-4 py-3">
             <dt className="shrink-0 text-ink-muted">{label}</dt>

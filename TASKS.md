@@ -304,10 +304,14 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 
 ### T5.9 First-slice end-to-end and design check (S)
 **Acceptance:**
-- [ ] E2E (phone): Cashier records → member confirms → receipt JPG downloads (ON); Cashier records → posts at once (OFF); member disputes a verified payment; Owner sees it flagged.
-- [ ] `/ui-score` run on the real screens; any category under the floor is fixed and re-scored to 80 or more; the results are recorded in `docs/decisions/ui-score-slice1.md`.
+- [x] E2E (phone): Cashier records → member confirms → receipt JPG downloads (ON); Cashier records → posts at once (OFF); member disputes a verified payment; Owner sees it flagged.
+- [x] `/ui-score` run on the real screens; any category under the floor is fixed and re-scored to 80 or more; the results are recorded in `docs/decisions/ui-score-slice1.md`.
 **Verify:** `npm run test:e2e`; screenshots reviewed by you.
 **Depends:** T5.8 · **Files:** `tests/e2e/payments.spec.ts`, `docs/decisions/ui-score-slice1.md`.
+
+**Done notes:**
+- `tests/e2e/payments.spec.ts` (3 specs, phone and small-phone): ON (Cashier records, the member opens it from the bell, confirms, the receipt downloads as a real JPG), OFF (posts at once with a receipt number), and a member disputing a verified payment that the Owner then sees flagged in the list and on the detail, with the note.
+- UI score: 79 first pass, 88 after fixes. Fixed: "Verified" and "Paid" are neutral (colour kept for states that need attention); list and key-value cards use the surface tone. Layout (16 px gutter, `space-y-4`) and thin borders are kept because PLAN section 8 asks for them. Details in `docs/decisions/ui-score-slice1.md`; screenshots in `shots/slice1-*.png` (not committed).
 
 ### Checkpoint 5 (end of the first slice)
 - [ ] AT-04, AT-05, AT-06, AT-07 pass in CI; payments work in both confirmation modes; bulk collection works; notifications show.
