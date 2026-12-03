@@ -15,6 +15,10 @@ import { GET as memberGet, PATCH as memberPatch } from "@/app/api/members/[id]/r
 import { GET as membersGet, POST as membersPost } from "@/app/api/members/route";
 import { GET as duesGet } from "@/app/api/dues/route";
 import { POST as paymentsPost } from "@/app/api/payments/route";
+import { POST as paymentConfirm } from "@/app/api/payments/[id]/confirm/route";
+import { POST as paymentDispute } from "@/app/api/payments/[id]/dispute/route";
+import { POST as paymentReject } from "@/app/api/payments/[id]/reject/route";
+import { POST as paymentVerify } from "@/app/api/payments/[id]/verify/route";
 import { GET as duesSummaryGet } from "@/app/api/dues/summary/route";
 import { GET as meGet, PATCH as mePatch } from "@/app/api/me/route";
 import { POST as passwordRoute } from "@/app/api/me/password/route";
@@ -96,6 +100,34 @@ const MATRIX: Row[] = [
     path: "/api/payments",
     handler: paymentsPost as Handler,
     allowed: ["owner", "president", "cashier"],
+  },
+  {
+    file: "payments/[id]/confirm/route.ts",
+    method: "POST",
+    path: `/api/payments/${ANY_UUID}/confirm`,
+    handler: paymentConfirm as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "payments/[id]/dispute/route.ts",
+    method: "POST",
+    path: `/api/payments/${ANY_UUID}/dispute`,
+    handler: paymentDispute as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "payments/[id]/verify/route.ts",
+    method: "POST",
+    path: `/api/payments/${ANY_UUID}/verify`,
+    handler: paymentVerify as Handler,
+    allowed: ["owner", "president"],
+  },
+  {
+    file: "payments/[id]/reject/route.ts",
+    method: "POST",
+    path: `/api/payments/${ANY_UUID}/reject`,
+    handler: paymentReject as Handler,
+    allowed: ["owner", "president"],
   },
   {
     file: "dues/route.ts",

@@ -1,4 +1,4 @@
-import { and, eq, lte } from "drizzle-orm";
+import { and, eq, lte, sql } from "drizzle-orm";
 import { addMonths, currentPeriod, MAX_ADVANCE_MONTHS, monthKey } from "@/lib/dates";
 import type { Tx } from "@/lib/db/client";
 import { cashEntries, dues, members, paymentAllocations, payments } from "@/lib/db/schema";
@@ -18,6 +18,15 @@ export type PaymentRow = typeof payments.$inferSelect;
 /** Cash goes to the cash account; UPI and bank transfers go to the bank account. */
 export const accountFor = (method: string): "cash" | "bank" =>
   method === "cash" ? "cash" : "bank";
+
+/**
+ * One payment decision per member at a time. Without it, two payments for the same member could
+ * be verified at the same moment and both use the same open dues (the database would refuse the
+ * second at commit with an unfriendly error).
+ */
+export async function lockMemberPayments(tx: Tx, memberId: string): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"ugff.payments:" + memberId}))`);
+}
 
 /**
  * The member's dues with what is still owed (amount due minus VERIFIED payments), for the
@@ -116,6 +125,7 @@ export async function recordPayment(
   }
 
   const settings = await getSettings(tx);
+  await lockMemberPayments(tx, data.memberId);
   const open = await openDuesFor(tx, data.memberId, now);
   // Checked now in both modes, so a bad split or too much money is refused before anything is saved.
   const allocations = allocatePayment({
