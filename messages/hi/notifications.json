@@ -1,0 +1,21 @@
+{
+  "title": "सूचनाएँ",
+  "markAllRead": "सब पढ़ी हुई करें",
+  "empty": "अभी कोई सूचना नहीं है।",
+  "unread": "अपठित",
+  "showOlder": "पुरानी दिखाएँ",
+  "errFailed": "अपडेट नहीं हो सका। कृपया दोबारा कोशिश करें।",
+  "groups": {
+    "today": "आज",
+    "yesterday": "कल",
+    "earlier": "पहले"
+  },
+  "types": {
+    "payment_recorded": "आपके नाम {amount} का भुगतान दर्ज हुआ है। कृपया उसकी पुष्टि करें।",
+    "payment_confirmed": "{memberName} ने {amount} के भुगतान की पुष्टि की। रसीद {receiptNo}।",
+    "payment_verified": "{memberName} का {amount} का भुगतान सत्यापित हो गया। रसीद {receiptNo}।",
+    "payment_rejected": "{memberName} का {amount} का भुगतान अस्वीकार किया गया: {reason}",
+    "payment_disputed": "{memberName} ने {amount} के भुगतान पर आपत्ति की है।",
+    "unknown": "आपके लिए एक नई सूचना है।"
+  }
+}

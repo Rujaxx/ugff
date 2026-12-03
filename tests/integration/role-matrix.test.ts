@@ -14,6 +14,8 @@ import { POST as reactivateRoute } from "@/app/api/members/[id]/reactivate/route
 import { GET as memberGet, PATCH as memberPatch } from "@/app/api/members/[id]/route";
 import { GET as membersGet, POST as membersPost } from "@/app/api/members/route";
 import { GET as duesGet } from "@/app/api/dues/route";
+import { GET as notificationsGet } from "@/app/api/notifications/route";
+import { POST as notificationsRead } from "@/app/api/notifications/read/route";
 import { POST as paymentsPost } from "@/app/api/payments/route";
 import { POST as paymentConfirm } from "@/app/api/payments/[id]/confirm/route";
 import { POST as paymentDispute } from "@/app/api/payments/[id]/dispute/route";
@@ -128,6 +130,20 @@ const MATRIX: Row[] = [
     path: `/api/payments/${ANY_UUID}/reject`,
     handler: paymentReject as Handler,
     allowed: ["owner", "president"],
+  },
+  {
+    file: "notifications/route.ts",
+    method: "GET",
+    path: "/api/notifications",
+    handler: notificationsGet as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "notifications/read/route.ts",
+    method: "POST",
+    path: "/api/notifications/read",
+    handler: notificationsRead as Handler,
+    allowed: SIGNED_IN,
   },
   {
     file: "dues/route.ts",

@@ -59,6 +59,15 @@ const unique = (ids: (string | null)[], except: string) => [
 
 const link = (p: PaymentRow) => `/payments/${p.id}`;
 
+/** The member's name, kept in the notification so it reads right without another lookup. */
+async function nameOf(tx: Tx, memberId: string): Promise<string> {
+  const [row] = await tx
+    .select({ name: members.name })
+    .from(members)
+    .where(eq(members.id, memberId));
+  return row?.name ?? "";
+}
+
 /**
  * Turn a pending payment into a verified one: receipt number, allocations (the recorder's plan if
  * it still fits, otherwise oldest first) and the `in` cash entry, all together.
@@ -119,12 +128,17 @@ export async function confirmPayment(tx: Tx, input: Base) {
   }
   pendingOnly(p);
   const result = await verify(tx, p, { actorId: input.actor.id, via: "member", now, ip: input.ip });
+  const memberName = await nameOf(tx, p.memberId);
   await notify(
     tx,
     unique([p.recordedBy], input.actor.id).map((memberId) => ({
       memberId,
       type: "payment_confirmed",
-      params: { amountPaise: p.amountPaise, receiptNo: result.payment.receiptNo },
+      params: {
+        amountPaise: p.amountPaise,
+        receiptNo: result.payment.receiptNo,
+        memberName,
+      },
       link: link(p),
     })),
   );
@@ -145,12 +159,17 @@ export async function verifyPayment(tx: Tx, input: Base) {
     throw new AppError("self_approval", "You cannot verify a payment you recorded yourself.");
   }
   const result = await verify(tx, p, { actorId: input.actor.id, via: "staff", now, ip: input.ip });
+  const memberName = await nameOf(tx, p.memberId);
   await notify(
     tx,
     unique([p.memberId, p.recordedBy], input.actor.id).map((memberId) => ({
       memberId,
       type: "payment_verified",
-      params: { amountPaise: p.amountPaise, receiptNo: result.payment.receiptNo },
+      params: {
+        amountPaise: p.amountPaise,
+        receiptNo: result.payment.receiptNo,
+        memberName,
+      },
       link: link(p),
     })),
   );
@@ -177,12 +196,13 @@ export async function rejectPayment(tx: Tx, input: Base & { reason: string }) {
     after: { status: "rejected", reason: input.reason },
     ip: input.ip,
   });
+  const memberName = await nameOf(tx, p.memberId);
   await notify(
     tx,
     unique([p.memberId, p.recordedBy], input.actor.id).map((memberId) => ({
       memberId,
       type: "payment_rejected",
-      params: { amountPaise: p.amountPaise, reason: input.reason },
+      params: { amountPaise: p.amountPaise, reason: input.reason, memberName },
       link: link(p),
     })),
   );
@@ -218,6 +238,7 @@ export async function disputePayment(tx: Tx, input: Base & { note: string }) {
     after: { memberResponse: "disputed", note: input.note },
     ip: input.ip,
   });
+  const memberName = await nameOf(tx, p.memberId);
   const deciders = await tx
     .select({ id: members.id })
     .from(members)
@@ -227,7 +248,7 @@ export async function disputePayment(tx: Tx, input: Base & { note: string }) {
     unique([...deciders.map((d) => d.id), p.recordedBy], input.actor.id).map((memberId) => ({
       memberId,
       type: "payment_disputed",
-      params: { amountPaise: p.amountPaise, memberId: p.memberId, status: p.status },
+      params: { amountPaise: p.amountPaise, memberName, status: p.status },
       link: link(p),
     })),
   );

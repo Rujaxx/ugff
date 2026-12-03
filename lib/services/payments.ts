@@ -104,7 +104,7 @@ export async function recordPayment(
     });
   }
   const [member] = await tx
-    .select({ id: members.id, status: members.status })
+    .select({ id: members.id, status: members.status, name: members.name })
     .from(members)
     .where(eq(members.id, data.memberId))
     .limit(1);
@@ -187,6 +187,7 @@ export async function recordPayment(
       amountPaise: data.amountPaise,
       method: data.method,
       receiptNo,
+      memberName: member.name,
     },
     link: `/payments/${payment!.id}`,
   });

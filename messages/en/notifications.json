@@ -1,0 +1,21 @@
+{
+  "title": "Notifications",
+  "markAllRead": "Mark all read",
+  "empty": "No notifications yet.",
+  "unread": "Unread",
+  "showOlder": "Show older",
+  "errFailed": "Could not update. Please try again.",
+  "groups": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "earlier": "Earlier"
+  },
+  "types": {
+    "payment_recorded": "A payment of {amount} was recorded for you. Please confirm it.",
+    "payment_confirmed": "{memberName} confirmed the payment of {amount}. Receipt {receiptNo}.",
+    "payment_verified": "The payment of {amount} by {memberName} is verified. Receipt {receiptNo}.",
+    "payment_rejected": "The payment of {amount} by {memberName} was rejected: {reason}",
+    "payment_disputed": "{memberName} disputed a payment of {amount}.",
+    "unknown": "You have a new update."
+  }
+}
