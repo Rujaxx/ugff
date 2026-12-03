@@ -39,7 +39,16 @@ const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 function originMatches(req: Request): boolean {
   const origin = req.headers.get("origin");
   if (!origin || origin === "null") return false;
-  return origin === new URL(req.url).origin;
+  if (origin === new URL(req.url).origin) return true;
+  // The server can see itself as `localhost` while the browser used the machine's address (a phone
+  // on the home Wi-Fi in dev) or a proxy's public name. The browser's own Host header is what it
+  // really connected to. A page on another site always sends its own origin, so it still fails.
+  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host"))?.split(",")[0];
+  try {
+    return host !== undefined && new URL(origin).host === host.trim();
+  } catch {
+    return false;
+  }
 }
 
 function clientIp(req: Request): string | null {

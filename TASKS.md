@@ -315,7 +315,7 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 
 ### Checkpoint 5 (end of the first slice)
 - [ ] AT-04, AT-05, AT-06, AT-07 pass in CI; payments work in both confirmation modes; bulk collection works; notifications show.
-- [ ] **Review with you:** use it on a phone with test data. Then I break down steps 6–10 using what this slice taught us.
+- [x] **Review with you:** use it on a phone with test data. (Passed 2026-12-03: all 9 walkthrough steps worked on a real phone, after four dev-only/nav fixes.) Then I break down steps 6–10 using what this slice taught us.
 
 ---
 

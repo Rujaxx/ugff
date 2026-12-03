@@ -235,6 +235,15 @@ describe.skipIf(!testUrl)("request pipeline", () => {
       },
     );
 
+    it("accepts an Origin that matches the Host the browser used (dev by LAN address)", async () => {
+      const post = (origin: string, host: string) =>
+        handler()(new Request(`${ORIGIN}/api/x`, { method: "POST", headers: { origin, host } }));
+      expect((await post("http://192.168.29.87:3000", "192.168.29.87:3000")).status).toBe(200);
+      // A page on another site still carries its own origin, whatever Host says.
+      expect((await post("https://evil.example", "192.168.29.87:3000")).status).toBe(403);
+      expect((await post("http://192.168.29.87:9999", "192.168.29.87:3000")).status).toBe(403);
+    });
+
     it("refuses a missing Origin and the literal 'null' Origin", async () => {
       expect((await handler()(request("/api/x", { method: "POST", origin: null }))).status).toBe(
         403,

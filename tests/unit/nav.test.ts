@@ -29,6 +29,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
     expect(keys(navFor("owner").more)).toEqual([
       "loans",
       "dues",
+      "payments",
       "expenses",
       "corrections",
       "reports",
@@ -53,6 +54,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "cashbook",
       "loans",
       "dues",
+      "payments",
       "expenses",
       "corrections",
       "reports",

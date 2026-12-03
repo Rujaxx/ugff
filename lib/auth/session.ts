@@ -3,6 +3,7 @@ import type { Db, Tx } from "@/lib/db/client";
 import { members, sessions } from "@/lib/db/schema";
 import { generateToken, hashToken } from "@/lib/auth/tokens";
 import type { Role } from "@/lib/auth/roles";
+import { loadConfig } from "@/lib/config";
 
 type Executor = Db | Tx;
 
@@ -93,19 +94,25 @@ export async function deleteAllSessions(db: Executor, memberId: string): Promise
   return removed.length;
 }
 
-const COOKIE_FLAGS = "Path=/; HttpOnly; Secure; SameSite=Lax";
-
+/**
+ * `Secure` everywhere except `next dev`: a phone that opens the dev server by IP over plain HTTP
+ * would silently drop a Secure cookie, so every login would look expired. Production, tests and
+ * `next start` keep it.
+ */
+function cookieFlags(): string {
+  return `Path=/; HttpOnly; ${loadConfig().NODE_ENV === "development" ? "" : "Secure; "}SameSite=Lax`;
+}
 /** The Set-Cookie value that logs the browser in. */
 export function sessionCookie(token: string, expiresAt: Date): string {
   return (
-    `${SESSION_COOKIE}=${token}; ${COOKIE_FLAGS}; Max-Age=${SESSION_DAYS * 86_400}; ` +
+    `${SESSION_COOKIE}=${token}; ${cookieFlags()}; Max-Age=${SESSION_DAYS * 86_400}; ` +
     `Expires=${expiresAt.toUTCString()}`
   );
 }
 
 /** The Set-Cookie value that logs the browser out. */
 export function clearedSessionCookie(): string {
-  return `${SESSION_COOKIE}=; ${COOKIE_FLAGS}; Max-Age=0; Expires=${new Date(0).toUTCString()}`;
+  return `${SESSION_COOKIE}=; ${cookieFlags()}; Max-Age=0; Expires=${new Date(0).toUTCString()}`;
 }
 
 /** Pull the session token out of a Cookie request header. */

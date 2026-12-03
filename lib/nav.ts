@@ -71,6 +71,7 @@ export function navFor(role: Role): RoleNav {
         more: [
           LOANS,
           DUES,
+          item("payments", "/payments"),
           item("expenses", "/expenses"),
           item("corrections", "/corrections"),
           item("reports", "/reports"),
