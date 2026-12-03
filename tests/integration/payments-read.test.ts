@@ -14,7 +14,7 @@ import {
   rejectPayment,
   type Actor,
 } from "@/lib/services/payment-flow";
-import { getPaymentDetail, listPayments } from "@/lib/services/payment-queries";
+import { getPaymentDetail, listPayments, payableMembers } from "@/lib/services/payment-queries";
 import { recordPayment } from "@/lib/services/payments";
 import type { RecordPaymentInput } from "@/lib/validation/payment.schema";
 import { resetDatabase } from "../helpers/db";
@@ -194,6 +194,25 @@ describe.skipIf(!testUrl)("payment list and detail (MEM-25, S09, S12)", () => {
       expect(ok.status).toBe(200);
       const no = await call(ravi, detailGet, `http://ugff.test/api/payments/${pending}`, pending);
       expect(no.status).toBe(404);
+    });
+  });
+
+  describe("payable members (S10)", () => {
+    it("lists active members with what they still owe, oldest first, up to 3 months ahead", async () => {
+      const list = await payableMembers(handle.db, NOW);
+      const names = list.map((m) => m.name);
+      expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+      const ravi = list.find((m) => m.name === "Ravi")!;
+      expect(ravi.open.map((d) => d.period)).toEqual(["2026-12", "2027-01", "2027-02", "2027-03"]);
+      expect(ravi.open.every((d) => d.outstandingPaise > 0)).toBe(true);
+    });
+
+    it("counts only verified payments: Asha's confirmed one clears December, Ravi's pending one clears nothing", async () => {
+      const list = await payableMembers(handle.db, NOW);
+      const ashaOpen = list.find((m) => m.name === "Asha")!.open;
+      const raviOpen = list.find((m) => m.name === "Ravi")!.open;
+      expect(ashaOpen.map((d) => d.period)).toEqual(["2027-01", "2027-02", "2027-03"]); // December is paid
+      expect(raviOpen[0].period).toBe("2026-12"); // his pending payment counts for nothing yet
     });
   });
 });

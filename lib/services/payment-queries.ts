@@ -1,9 +1,12 @@
-import { and, asc, desc, eq, lt, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, lt, lte, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { addMonths, currentPeriod, MAX_ADVANCE_MONTHS, monthKey } from "@/lib/dates";
 import type { Db, Tx } from "@/lib/db/client";
 import { auditLog, dues, members, paymentAllocations, payments } from "@/lib/db/schema";
 import { AppError } from "@/lib/http/errors";
-import type { Viewer } from "@/lib/services/dues";
+import type { OpenDue } from "@/lib/services/allocation";
+import { ensureDues, type Viewer } from "@/lib/services/dues";
+import { paidByDue } from "@/lib/services/members";
 
 /** What the list chips mean. `awaiting` is pending verification; `disputed` is the member's flag. */
 export const PAYMENT_FILTERS = ["awaiting", "verified", "rejected", "disputed"] as const;
@@ -192,4 +195,51 @@ export async function getPaymentDetail(
       canDecide: viewer.role === "owner" || viewer.role === "president",
     },
   };
+}
+
+export interface PayableMember {
+  id: string;
+  name: string;
+  /** What is still owed, oldest first: the current month and 3 ahead, plus any older arrears. */
+  open: OpenDue[];
+}
+
+/**
+ * Every active member with their open dues, for the record-payment screen (the amount prefill and
+ * the "applied to" preview). Missing dues for the current month and 3 ahead are created first.
+ */
+export async function payableMembers(db: Db | Tx, now: Date): Promise<PayableMember[]> {
+  const here = currentPeriod(now);
+  for (let i = 0; i <= MAX_ADVANCE_MONTHS; i++) {
+    await ensureDues(db, monthKey(addMonths(here, i)), { now });
+  }
+  const last = monthKey(addMonths(here, MAX_ADVANCE_MONTHS));
+  const people = await db
+    .select({ id: members.id, name: members.name })
+    .from(members)
+    .where(eq(members.status, "active"))
+    .orderBy(asc(members.name));
+  const rows = await db
+    .select({
+      id: dues.id,
+      memberId: dues.memberId,
+      period: dues.period,
+      amountDuePaise: dues.amountDuePaise,
+    })
+    .from(dues)
+    .where(lte(dues.period, last))
+    .orderBy(asc(dues.period));
+  const paid = await paidByDue(
+    db,
+    rows.map((r) => r.id),
+  );
+  const byMember = new Map<string, OpenDue[]>();
+  for (const r of rows) {
+    const outstandingPaise = Math.max(0, r.amountDuePaise - (paid.get(r.id) ?? 0));
+    if (outstandingPaise === 0) continue;
+    const list = byMember.get(r.memberId) ?? [];
+    list.push({ dueId: r.id, period: r.period, outstandingPaise });
+    byMember.set(r.memberId, list);
+  }
+  return people.map((p) => ({ id: p.id, name: p.name, open: byMember.get(p.id) ?? [] }));
 }

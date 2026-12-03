@@ -8,6 +8,7 @@ import { getDb } from "@/lib/db/client";
 import { dmy } from "@/lib/format";
 import { formatRupees } from "@/lib/money";
 import {
+  getPaymentDetail,
   listPayments,
   PAYMENT_FILTERS,
   type PaymentFilter,
@@ -53,6 +54,17 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/payment
   });
 
   const staff = session.role !== "member";
+
+  // Just recorded: say what happens next, and highlight the new row.
+  const recordedRaw = first(query.recorded);
+  const recorded =
+    staff && recordedRaw && /^[0-9a-f-]{36}$/i.test(recordedRaw)
+      ? await getPaymentDetail(
+          getDb(),
+          { id: session.memberId, role: session.role },
+          recordedRaw,
+        ).catch(() => null)
+      : null;
   const filtered = Boolean(status || period || method);
   const link = (extra: Record<string, string | undefined>) => {
     const params = new URLSearchParams();
@@ -65,6 +77,18 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/payment
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="font-serif text-title">{t("list.title")}</h1>
+
+      {recorded ? (
+        <p
+          role="status"
+          data-testid="recorded-banner"
+          className="rounded-card border border-ok px-3 py-2 text-body text-ok"
+        >
+          {recorded.status === "verified"
+            ? t("record.recordedPosted")
+            : t("record.recordedPending", { name: recorded.memberName })}
+        </p>
+      ) : null}
 
       <nav aria-label={t("list.chips.label")} className="flex flex-wrap gap-2">
         {(["all", ...PAYMENT_FILTERS] as const).map((key) => {
@@ -142,7 +166,13 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/payment
       ) : (
         <ul className="divide-y divide-line rounded-card border border-line">
           {items.map((item) => (
-            <PaymentRow key={item.id} item={item} staff={staff} t={t} />
+            <PaymentRow
+              key={item.id}
+              item={item}
+              staff={staff}
+              highlight={item.id === recorded?.id}
+              t={t}
+            />
           ))}
         </ul>
       )}
@@ -162,16 +192,18 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/payment
 function PaymentRow({
   item,
   staff,
+  highlight,
   t,
 }: {
   item: PaymentListItem;
   staff: boolean;
+  highlight: boolean;
   t: Awaited<ReturnType<typeof getTranslations<"payments">>>;
 }) {
   const look = STATUS_LOOK[item.status] ?? STATUS_LOOK.pending_verification!;
   const statusKey = item.status as "pending_verification" | "verified" | "rejected" | "reversed";
   return (
-    <li data-testid="payment-row">
+    <li data-testid="payment-row" className={highlight ? "bg-accent-soft" : undefined}>
       <Link
         href={`/payments/${item.id}`}
         className="flex min-h-14 items-start justify-between gap-3 px-4 py-3"
