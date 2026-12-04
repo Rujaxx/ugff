@@ -16,6 +16,7 @@
     "payment_verified": "The payment of {amount} by {memberName} is verified. Receipt {receiptNo}.",
     "payment_rejected": "The payment of {amount} by {memberName} was rejected: {reason}",
     "payment_disputed": "{memberName} disputed a payment of {amount}.",
+    "payment_dispute_cleared": "The dispute on {memberName}'s payment of {amount} was cleared: {reason}",
     "unknown": "You have a new update."
   }
 }

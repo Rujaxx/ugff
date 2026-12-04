@@ -24,6 +24,7 @@ import { POST as bulkReject } from "@/app/api/payments/bulk/reject/route";
 import { POST as bulkConfirm } from "@/app/api/payments/bulk/confirm/route";
 import { POST as paymentConfirm } from "@/app/api/payments/[id]/confirm/route";
 import { POST as paymentDispute } from "@/app/api/payments/[id]/dispute/route";
+import { POST as paymentClearDispute } from "@/app/api/payments/[id]/clear-dispute/route";
 import { POST as paymentReject } from "@/app/api/payments/[id]/reject/route";
 import { POST as paymentVerify } from "@/app/api/payments/[id]/verify/route";
 import { GET as duesSummaryGet } from "@/app/api/dues/summary/route";
@@ -156,6 +157,13 @@ const MATRIX: Row[] = [
     path: `/api/payments/${ANY_UUID}/confirm`,
     handler: paymentConfirm as Handler,
     allowed: SIGNED_IN,
+  },
+  {
+    file: "payments/[id]/clear-dispute/route.ts",
+    method: "POST",
+    path: `/api/payments/${ANY_UUID}/clear-dispute`,
+    handler: paymentClearDispute as Handler,
+    allowed: ["president", "owner"],
   },
   {
     file: "payments/[id]/dispute/route.ts",

@@ -19,7 +19,9 @@ import {
   payments,
 } from "@/lib/db/schema";
 import { AppError } from "@/lib/http/errors";
+import { getPaymentDetail } from "@/lib/services/payment-queries";
 import {
+  clearDispute,
   confirmPayment,
   disputePayment,
   rejectPayment,
@@ -367,6 +369,59 @@ describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
     it("an unknown payment is 404", async () => {
       const e = await fail(dispute("00000000-0000-4000-8000-000000000000", owner));
       expect(e.code).toBe("not_found");
+    });
+  });
+
+  describe("clearing a dispute", () => {
+    const clear = (paymentId: string, actor: Actor, note = "Checked the bank statement") =>
+      tx((t) => clearDispute(t, { paymentId, actor, note, now: NOW }));
+
+    it("keeps the money counted, tells the member, audits it, and allows a new dispute", async () => {
+      const una = await add("Una");
+      const p = await record(una.id);
+      await confirm(p.id, una);
+      await dispute(p.id, una);
+      await clear(p.id, president);
+
+      expect(await row(p.id)).toMatchObject({
+        status: "verified",
+        memberResponse: "confirmed",
+        disputeNote: null,
+      });
+      expect(await entriesOf(p.id)).toHaveLength(1);
+      expect(await notesFor(una.id, "payment_dispute_cleared")).toHaveLength(1);
+      const entries = await handle.db
+        .select()
+        .from(auditLog)
+        .where(and(eq(auditLog.entityId, p.id), eq(auditLog.action, "payment.clear_dispute")));
+      expect(entries[0]!.after).toMatchObject({ note: "Checked the bank statement" });
+
+      const detail = await getPaymentDetail(handle.db, una, p.id);
+      expect(detail.disputeCleared).toMatchObject({ by: "Pres" });
+      await dispute(p.id, una, "Still wrong");
+      expect((await getPaymentDetail(handle.db, una, p.id)).disputeCleared).toBeNull();
+    });
+
+    it("needs a verified, disputed payment and a decider who did not record it", async () => {
+      const vic = await add("Vic");
+      const pending = await record(vic.id);
+      await dispute(pending.id, vic);
+      expect((await fail(clear(pending.id, owner))).code).toBe("wrong_state");
+
+      const own = await record(vic.id, {}, president);
+      await verify(own.id, owner);
+      await dispute(own.id, vic);
+      expect((await fail(clear(own.id, cashier))).code).toBe("forbidden");
+      expect((await fail(clear(own.id, president))).code).toBe("self_approval");
+      await clear(own.id, owner);
+      expect((await fail(clear(own.id, owner))).code).toBe("wrong_state");
+    });
+
+    it("a rejected payment carries its reason", async () => {
+      const wes = await add("Wes");
+      const p = await record(wes.id);
+      await reject(p.id, owner, "Wrong amount");
+      expect((await getPaymentDetail(handle.db, wes, p.id)).rejectReason).toBe("Wrong amount");
     });
   });
 

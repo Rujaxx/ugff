@@ -8,7 +8,9 @@ import { Field, inputClass } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { buttonClass } from "@/components/ui/state-panel";
 
-type Action = "confirm" | "dispute" | "verify" | "reject";
+type Action = "confirm" | "dispute" | "verify" | "reject" | "clear-dispute";
+/** The actions that ask for a few words before they are sent. */
+type NoteAction = "dispute" | "reject" | "clear-dispute";
 
 export interface ActionLabels {
   confirm: string;
@@ -29,6 +31,11 @@ export interface ActionLabels {
   rejectBody: string;
   rejectReason: string;
   rejectSubmit: string;
+  "clear-dispute": string;
+  clearTitle: string;
+  clearBody: string;
+  clearNote: string;
+  clearSubmit: string;
   errNote: string;
   errWrongState: string;
   errFailed: string;
@@ -94,26 +101,30 @@ export function PaymentActions({
     }
   }
 
-  function submitNote(event: FormEvent<HTMLFormElement>, action: "dispute" | "reject") {
+  function submitNote(event: FormEvent<HTMLFormElement>, action: NoteAction) {
     event.preventDefault();
     const text = note.trim();
     if (text.length === 0 || text.length > 300) {
       setNoteError(labels.errNote);
       return;
     }
-    void run(action, action === "dispute" ? { note: text } : { reason: text });
+    void run(action, action === "reject" ? { reason: text } : { note: text });
   }
 
-  const noteForm = (action: "dispute" | "reject") => (
+  const noteTexts: Record<NoteAction, { body: string; field: string; submit: string }> = {
+    dispute: { body: labels.disputeBody, field: labels.disputeNote, submit: labels.disputeSubmit },
+    reject: { body: labels.rejectBody, field: labels.rejectReason, submit: labels.rejectSubmit },
+    "clear-dispute": {
+      body: labels.clearBody,
+      field: labels.clearNote,
+      submit: labels.clearSubmit,
+    },
+  };
+
+  const noteForm = (action: NoteAction) => (
     <form onSubmit={(event) => submitNote(event, action)} className="space-y-3" noValidate>
-      <p className="text-body text-ink-muted">
-        {action === "dispute" ? labels.disputeBody : labels.rejectBody}
-      </p>
-      <Field
-        id={`${action}-note`}
-        label={action === "dispute" ? labels.disputeNote : labels.rejectReason}
-        error={noteError}
-      >
+      <p className="text-body text-ink-muted">{noteTexts[action].body}</p>
+      <Field id={`${action}-note`} label={noteTexts[action].field} error={noteError}>
         <textarea
           id={`${action}-note`}
           value={note}
@@ -130,10 +141,8 @@ export function PaymentActions({
             <Loader2 size={18} className="mr-2 animate-spin" aria-hidden="true" />
             {labels.working}
           </>
-        ) : action === "dispute" ? (
-          labels.disputeSubmit
         ) : (
-          labels.rejectSubmit
+          noteTexts[action].submit
         )}
       </button>
       <button type="button" onClick={() => setOpen(null)} disabled={busy} className={secondary}>
@@ -197,6 +206,14 @@ export function PaymentActions({
         busy={busy}
       >
         {noteForm("reject")}
+      </Sheet>
+      <Sheet
+        open={open === "clear-dispute"}
+        title={labels.clearTitle}
+        onClose={() => setOpen(null)}
+        busy={busy}
+      >
+        {noteForm("clear-dispute")}
       </Sheet>
     </div>
   );

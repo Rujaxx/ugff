@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { MethodSegmented } from "@/components/payments/method-segmented";
 import { AmountField } from "@/components/ui/amount-field";
 import { ConfirmSheet } from "@/components/ui/confirm-sheet";
@@ -46,6 +46,11 @@ interface Labels {
   errLimit: string;
   errInactive: string;
   errFailed: string;
+  split: string;
+  splitAuto: string;
+  splitTotal: string;
+  splitFor: string;
+  errSplit: string;
 }
 
 const fill = (template: string, values: Record<string, string>) =>
@@ -98,9 +103,36 @@ export function RecordForm({
 
   const member = members.find((m) => m.id === memberId) ?? null;
   const paise = parseRupees(amount);
+  /** The recorder's own split, as typed per due id. Null: oldest first. */
+  const [split, setSplit] = useState<Record<string, string> | null>(null);
+
+  const splitLines = (member?.open ?? []).map((due) => {
+    const typed = (split?.[due.dueId] ?? "").trim();
+    return { due, typed, paise: typed === "" ? 0 : parseRupees(typed) };
+  });
+  const splitSum = splitLines.reduce((sum, line) => sum + (line.paise ?? 0), 0);
+  const splitValid =
+    splitSum === paise &&
+    splitLines.every((l) => l.paise !== null && l.paise >= 0 && l.paise <= l.due.outstandingPaise);
+  const chosenSplit = splitLines
+    .filter((l) => (l.paise ?? 0) > 0)
+    .map((l) => ({ dueId: l.due.dueId, amountPaise: l.paise! }));
+
+  /** Start the split from what would happen automatically. */
+  function startSplit() {
+    if (!member) return;
+    let left = paise ?? 0;
+    const start: Record<string, string> = {};
+    for (const due of member.open) {
+      const take = Math.min(left, due.outstandingPaise);
+      start[due.dueId] = take > 0 ? plain(take) : "";
+      left -= take;
+    }
+    setSplit(start);
+  }
 
   // The "applied to" preview uses the same rules as the server, so what you see is what happens.
-  const preview = useMemo(() => {
+  const preview = (() => {
     if (!member || paise === null || paise <= 0) return null;
     try {
       return {
@@ -120,7 +152,7 @@ export function RecordForm({
         error: error instanceof AppError ? labels.errLimit : labels.errFailed,
       };
     }
-  }, [member, paise, locale, labels.errLimit, labels.errFailed]);
+  })();
 
   const firstOpen = member?.open[0];
   const advanceNote =
@@ -132,6 +164,7 @@ export function RecordForm({
 
   function pickMember(id: string) {
     setMemberId(id);
+    setSplit(null);
     setAmount(prefill(id));
     setErrors((e) => ({ ...e, member: undefined, amount: undefined }));
   }
@@ -141,6 +174,7 @@ export function RecordForm({
     if (!member) found.member = labels.errMember;
     if (paise === null || paise <= 0) found.amount = labels.errAmount;
     else if (preview?.error) found.amount = preview.error;
+    else if (split && !splitValid) found.amount = labels.errSplit;
     if (method !== "cash" && reference.trim() === "") found.reference = labels.errReference;
     if (!paidOn || paidOn > today) found.paidOn = labels.errDate;
     setErrors(found);
@@ -177,6 +211,7 @@ export function RecordForm({
           method,
           reference: method === "cash" ? null : reference.trim(),
           paidOn,
+          ...(split ? { allocations: chosenSplit } : {}),
         }),
       });
       if (response.ok) {
@@ -300,12 +335,49 @@ export function RecordForm({
           <div className="space-y-1 px-4 pb-3 text-body">
             {advanceNote ? <p className="text-ink-muted">{advanceNote}</p> : null}
             {preview?.error ? <p className="text-bad">{preview.error}</p> : null}
-            {preview && preview.lines.length > 0 ? (
+            {!split && preview && preview.lines.length > 0 ? (
               <ul data-testid="applied-to">
                 {preview.lines.map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
+            ) : null}
+            {split ? (
+              <div className="space-y-3 pt-1">
+                {splitLines.map(({ due }) => (
+                  <AmountField
+                    key={due.dueId}
+                    id={`split-${due.dueId}`}
+                    label={fill(labels.splitFor, {
+                      month: monthLabel(due.period, locale),
+                      owed: formatRupees(due.outstandingPaise),
+                    })}
+                    value={split[due.dueId] ?? ""}
+                    onChange={(value) => {
+                      setSplit({ ...split, [due.dueId]: value });
+                      setErrors((e) => ({ ...e, amount: undefined }));
+                    }}
+                  />
+                ))}
+                <p
+                  data-testid="split-total"
+                  className={`text-body ${splitValid ? "text-ok" : "text-warn"}`}
+                >
+                  {fill(labels.splitTotal, {
+                    sum: formatRupees(splitSum),
+                    total: formatRupees(paise ?? 0),
+                  })}
+                </p>
+              </div>
+            ) : null}
+            {member.open.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => (split ? setSplit(null) : startSplit())}
+                className="min-h-11 text-body text-accent"
+              >
+                {split ? labels.splitAuto : labels.split}
+              </button>
             ) : null}
           </div>
         </details>

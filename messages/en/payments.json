@@ -87,7 +87,16 @@
       "autoVerified": "Posted on entry",
       "verified": "Verified",
       "rejected": "Rejected",
-      "disputed": "Disputed"
+      "disputed": "Disputed",
+      "disputeCleared": "Dispute cleared"
+    },
+    "rejectReason": "Why it was rejected",
+    "clearedTitle": "Dispute looked into and cleared",
+    "clearSheet": {
+      "title": "Clear this dispute?",
+      "body": "{amount} by {name} stays counted. The member is told what you write here.",
+      "noteLabel": "What did you find?",
+      "submit": "Clear dispute"
     },
     "by": "{name}",
     "disputeNote": "Dispute note",
@@ -104,6 +113,7 @@
       "dispute": "Dispute",
       "verify": "Verify",
       "reject": "Reject…",
+      "clearDispute": "Clear dispute…",
       "download": "Download receipt (JPG)",
       "preparing": "Preparing…",
       "saved": "Receipt saved.",
@@ -148,7 +158,24 @@
     "verifiedBy": "Verified by",
     "footer": "Thank you"
   },
+  "confirmAll": {
+    "waiting": "{count, plural, one {# payment is} other {# payments are}} waiting for your confirmation.",
+    "button": "Confirm all",
+    "title": "Confirm your payments",
+    "body": "Tick the ones you paid. Anything that looks wrong, leave unticked and dispute it.",
+    "item": "{date} · {method}",
+    "submit": "Confirm {count} · {total}",
+    "cancel": "Cancel",
+    "working": "Working…",
+    "result": "{ok} confirmed, {failed} not changed.",
+    "errFailed": "Could not confirm. Please try again."
+  },
   "record": {
+    "split": "Change the split",
+    "splitAuto": "Back to automatic",
+    "splitTotal": "{sum} of {total}",
+    "splitFor": "Amount for {month} (owes {owed})",
+    "errSplit": "The months must add up to the amount, and none may be more than is owed.",
     "title": "Record a payment",
     "member": "Member",
     "memberSearch": "Search members",

@@ -30,7 +30,7 @@ export const recordPaymentSchema = z
           amountPaise: z.number().int("Whole paise only."),
         }),
       )
-      .max(5, "Too many months in one payment.")
+      .max(36, "Too many months in one payment.")
       .optional(),
   })
   .superRefine((v, ctx) => {

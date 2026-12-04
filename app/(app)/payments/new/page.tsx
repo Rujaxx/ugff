@@ -55,6 +55,11 @@ export default async function NewPaymentPage({ searchParams }: PageProps<"/payme
     "errLimit",
     "errInactive",
     "errFailed",
+    "split",
+    "splitAuto",
+    "splitTotal",
+    "splitFor",
+    "errSplit",
   ] as const;
   const labels = Object.fromEntries(
     keys.map((key) => [

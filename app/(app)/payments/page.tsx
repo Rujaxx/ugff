@@ -1,6 +1,7 @@
 import { Check, CircleDashed, Flag, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { ConfirmAllSection } from "@/components/payments/confirm-all-section";
 import { Badge, type Tone } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/state-panel";
 import { requireSession } from "@/lib/auth/server-session";
@@ -89,6 +90,8 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/payment
             : t("record.recordedPending", { name: recorded.memberName })}
         </p>
       ) : null}
+
+      <ConfirmAllSection memberId={session.memberId} />
 
       <nav aria-label={t("list.chips.label")} className="flex flex-wrap gap-2">
         {(["all", ...PAYMENT_FILTERS] as const).map((key) => {

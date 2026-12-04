@@ -99,6 +99,10 @@ export interface PaymentDetail {
   disputeNote: string | null;
   /** When the member disputed it, from the audit log. */
   disputedAt: Date | null;
+  /** Why it was rejected, from the audit log. */
+  rejectReason: string | null;
+  /** A dispute that was looked into and closed, from the audit log. */
+  disputeCleared: { at: Date; by: string; note: string } | null;
   receiptNo: string | null;
   recordedAt: Date;
   recordedBy: { id: string; name: string; role: string };
@@ -152,22 +156,34 @@ export async function getPaymentDetail(
     .where(eq(paymentAllocations.paymentId, p.id))
     .orderBy(asc(dues.period));
 
-  let disputedAt: Date | null = null;
-  if (p.memberResponse === "disputed") {
+  /** The newest audit row of one action on this payment, with who did it. */
+  const lastEntry = async (action: string) => {
     const [entry] = await db
-      .select({ at: auditLog.at })
+      .select({ at: auditLog.at, after: auditLog.after, by: members.name })
       .from(auditLog)
+      .leftJoin(members, eq(members.id, auditLog.actorId))
       .where(
         and(
           eq(auditLog.entityType, "payments"),
           eq(auditLog.entityId, p.id),
-          eq(auditLog.action, "payment.dispute"),
+          eq(auditLog.action, action),
         ),
       )
       .orderBy(desc(auditLog.at))
       .limit(1);
-    disputedAt = entry?.at ?? null;
-  }
+    return entry;
+  };
+  const textIn = (value: unknown, key: string) => {
+    const found = (value as Record<string, unknown> | null | undefined)?.[key];
+    return typeof found === "string" ? found : null;
+  };
+
+  const disputedAt =
+    p.memberResponse === "disputed" ? ((await lastEntry("payment.dispute"))?.at ?? null) : null;
+  const rejectReason =
+    p.status === "rejected" ? textIn((await lastEntry("payment.reject"))?.after, "reason") : null;
+  const cleared =
+    p.memberResponse === "disputed" ? undefined : await lastEntry("payment.clear_dispute");
 
   return {
     id: p.id,
@@ -181,6 +197,10 @@ export async function getPaymentDetail(
     memberResponse: p.memberResponse,
     disputeNote: p.disputeNote,
     disputedAt,
+    rejectReason,
+    disputeCleared: cleared
+      ? { at: cleared.at, by: cleared.by ?? "", note: textIn(cleared.after, "note") ?? "" }
+      : null,
     receiptNo: p.receiptNo,
     recordedAt: p.recordedAt,
     recordedBy: { id: p.recordedBy, name: row.recorderName, role: row.recorderRole },
@@ -244,12 +264,40 @@ export async function payableMembers(db: Db | Tx, now: Date): Promise<PayableMem
   return people.map((p) => ({ id: p.id, name: p.name, open: byMember.get(p.id) ?? [] }));
 }
 
+/** A member's own pending payments that they can still confirm in one go (disputed ones apart). */
+export async function ownConfirmable(db: Db | Tx, memberId: string) {
+  return db
+    .select({
+      id: payments.id,
+      amountPaise: payments.amountPaise,
+      method: payments.method,
+      paidOn: payments.paidOn,
+    })
+    .from(payments)
+    .where(
+      and(
+        eq(payments.memberId, memberId),
+        eq(payments.status, "pending_verification"),
+        eq(payments.memberResponse, "none"),
+      ),
+    )
+    .orderBy(desc(payments.recordedAt))
+    .limit(MAX_PENDING_IDS);
+}
+
 /** The ids of a member's own payments that are waiting for them (newest first, at most 50). */
 export async function listPendingIdsOf(db: Db | Tx, memberId: string): Promise<string[]> {
   const rows = await db
     .select({ id: payments.id })
     .from(payments)
-    .where(and(eq(payments.memberId, memberId), eq(payments.status, "pending_verification")))
+    .where(
+      and(
+        eq(payments.memberId, memberId),
+        eq(payments.status, "pending_verification"),
+        // "Confirm all" never confirms an entry the member has said is wrong.
+        eq(payments.memberResponse, "none"),
+      ),
+    )
     .orderBy(desc(payments.recordedAt))
     .limit(MAX_PENDING_IDS);
   return rows.map((r) => r.id);

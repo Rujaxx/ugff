@@ -255,6 +255,49 @@ export async function disputePayment(tx: Tx, input: Base & { note: string }) {
   return { payment: updated! };
 }
 
+/**
+ * Owner or President closes a dispute on a verified payment that turned out to be right. The
+ * payment stays as it was (it never stopped counting); the member is told why. A wrong payment
+ * is not cleared but corrected. While confirmation is ON the recorder cannot clear it (ROLE-04).
+ */
+export async function clearDispute(tx: Tx, input: Base & { note: string }) {
+  requireDecider(input.actor);
+  const p = await lockPayment(tx, input.paymentId);
+  if (p.status !== "verified" || p.memberResponse !== "disputed") {
+    throw new AppError("wrong_state", "This payment has no dispute to clear.");
+  }
+  const settings = await getSettings(tx);
+  if (settings.requireMemberConfirmation && p.recordedBy === input.actor.id) {
+    throw new AppError("self_approval", "You cannot clear a dispute on a payment you recorded.");
+  }
+  const memberResponse = p.verifiedVia === "member" ? "confirmed" : "none";
+  const [updated] = await tx
+    .update(payments)
+    .set({ memberResponse, disputeNote: null })
+    .where(eq(payments.id, p.id))
+    .returning();
+  await audit.log(tx, {
+    actorId: input.actor.id,
+    action: "payment.clear_dispute",
+    entityType: "payments",
+    entityId: p.id,
+    before: { memberResponse: p.memberResponse, disputeNote: p.disputeNote },
+    after: { memberResponse, note: input.note },
+    ip: input.ip,
+  });
+  const memberName = await nameOf(tx, p.memberId);
+  await notify(
+    tx,
+    unique([p.memberId, p.recordedBy], input.actor.id).map((memberId) => ({
+      memberId,
+      type: "payment_dispute_cleared",
+      params: { amountPaise: p.amountPaise, reason: input.note, memberName },
+      link: link(p),
+    })),
+  );
+  return { payment: updated! };
+}
+
 function requireDecider(actor: Actor): void {
   if (actor.role !== "owner" && actor.role !== "president") {
     throw new AppError("forbidden", "Only the Owner or President can do this.");

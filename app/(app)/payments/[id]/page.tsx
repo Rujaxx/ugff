@@ -51,9 +51,10 @@ export default async function PaymentDetailPage({ params }: PageProps<"/payments
 
   // What this viewer can do. The recorder cannot verify their own entry while confirmation is ON.
   const selfBlocked = settings.requireMemberConfirmation && p.viewer.isRecorder;
-  const actions: ("confirm" | "dispute" | "verify" | "reject")[] = [];
+  const actions: ("confirm" | "dispute" | "verify" | "reject" | "clear-dispute")[] = [];
   if (p.viewer.isOwnPayment && pending) actions.push("confirm");
   if (p.viewer.canDecide && pending && !selfBlocked) actions.push("verify", "reject");
+  if (p.viewer.canDecide && verified && disputed && !selfBlocked) actions.push("clear-dispute");
   if (p.viewer.isOwnPayment && (pending || verified) && !disputed) actions.push("dispute");
   const showWaiting = pending && !actions.includes("verify") && !p.viewer.isOwnPayment;
   const canDownload = verified && p.receiptNo !== null;
@@ -87,6 +88,14 @@ export default async function PaymentDetailPage({ params }: PageProps<"/payments
       label: t("detail.events.rejected"),
       who: p.verifiedBy?.name ?? null,
       at: p.verifiedAt,
+    });
+  }
+  if (p.disputeCleared) {
+    events.push({
+      key: "cleared",
+      label: t("detail.events.disputeCleared"),
+      who: p.disputeCleared.by,
+      at: p.disputeCleared.at,
     });
   }
   if (disputed) {
@@ -135,6 +144,11 @@ export default async function PaymentDetailPage({ params }: PageProps<"/payments
     rejectBody: t("detail.rejectSheet.body"),
     rejectReason: t("detail.rejectSheet.reasonLabel"),
     rejectSubmit: t("detail.rejectSheet.submit"),
+    "clear-dispute": t("detail.actions.clearDispute"),
+    clearTitle: t("detail.clearSheet.title"),
+    clearBody: t("detail.clearSheet.body", { name: p.memberName, amount }),
+    clearNote: t("detail.clearSheet.noteLabel"),
+    clearSubmit: t("detail.clearSheet.submit"),
     errNote: t("detail.errNote"),
     errWrongState: t("detail.errWrongState"),
     errFailed: t("detail.errFailed"),
@@ -165,6 +179,27 @@ export default async function PaymentDetailPage({ params }: PageProps<"/payments
           </div>
         ))}
       </dl>
+
+      {p.status === "rejected" && p.rejectReason ? (
+        <section
+          aria-label={t("detail.rejectReason")}
+          data-testid="reject-reason"
+          className="space-y-1 rounded-card border border-bad px-4 py-3"
+        >
+          <p className="text-body font-medium text-bad">{t("detail.rejectReason")}</p>
+          <p className="text-body">{p.rejectReason}</p>
+        </section>
+      ) : null}
+
+      {p.disputeCleared ? (
+        <section
+          aria-label={t("detail.clearedTitle")}
+          className="space-y-1 rounded-card border border-line px-4 py-3"
+        >
+          <p className="text-body font-medium">{t("detail.clearedTitle")}</p>
+          <p className="text-body">{p.disputeCleared.note}</p>
+        </section>
+      ) : null}
 
       {disputed ? (
         <section

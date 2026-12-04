@@ -382,9 +382,10 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 **Done 2026-12-05:** `/approvals` (menu entry back) lists payments waiting for the Owner or President, with checkboxes, "Verify n · ₹total" and one shared reject reason over the T5.8 bulk APIs. Own recordings are shown but cannot be ticked while confirmation is ON; disputed verified payments are listed apart; an item someone else handled is reported with their name. `lib/services/approvals.ts` has one item shape for the later types. 146 unit, 605 integration, 90 phone browser tests pass.
 
 ### T6.3 Payment loose ends (M)
-**Acceptance:** [ ] member "Confirm all" (MEM-60, only while confirmation is ON); Owner or President can clear a dispute on a verified payment (audited, member told); a rejected payment shows its reason; manual split ("Edit") on the record screen.
+**Acceptance:** [x] member "Confirm all" (MEM-60, only while confirmation is ON); Owner or President can clear a dispute on a verified payment (audited, member told); a rejected payment shows its reason; manual split ("Edit") on the record screen.
 **Verify:** `npm run test:int -- payments-flow`; Playwright.
 **Depends:** T6.2 · **Files:** `lib/services/payment-flow.ts`, payment screens.
+**Done 2026-12-05:** "Confirm all" on the Payments screen for your own pending entries (confirmation ON; disputed ones are left out, also in the API's `all`). New `POST /api/payments/:id/clear-dispute` (Owner or President, note required, audited, member and recorder told; not the recorder while confirmation is ON). Rejected payments show the reason. The record screen has "Change the split"; the split limit went from 5 to 36 months so old arrears fit. 146 unit, 613 integration, 93 phone browser tests pass.
 
 ### T6.4 Cash book and fund (M)
 **Acceptance:** [ ] `GET /api/cashbook` with running balance per account and `GET /api/fund` (member gets the total only, AT-14); S22 screen with account tabs and date filter; the balance equals opening + in − out.
