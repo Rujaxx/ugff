@@ -37,6 +37,26 @@ export const loanRequestSchema = z.strictObject({
 });
 export type LoanRequestInput = z.output<typeof loanRequestSchema>;
 
+const note = z.string().trim().max(300, "Keep the note under 300 characters.");
+
+/** `POST /api/loans/:id/decision`. Whether the schedule adds up is the service's check (422). */
+export const loanDecisionSchema = z.discriminatedUnion("decision", [
+  z.strictObject({
+    decision: z.literal("approve"),
+    approvedPaise: money,
+    note: note.optional(),
+    installments: z
+      .array(z.strictObject({ dueDate: z.iso.date("Enter a due date."), amountPaise: money }))
+      .min(1, "Add at least one installment.")
+      .max(60, "At most 60 installments."),
+  }),
+  z.strictObject({
+    decision: z.literal("reject"),
+    note: note.min(1, "Write why it is rejected."),
+  }),
+]);
+export type LoanDecisionInput = z.output<typeof loanDecisionSchema>;
+
 /** `GET /api/loans`. A member's `memberId` is ignored by the server. */
 export const loansQuerySchema = z.object({
   status: z.enum(LOAN_STATUSES).optional(),

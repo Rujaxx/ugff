@@ -21,6 +21,9 @@
     "dues_overdue": "{amount} that was due on {dueDate} is overdue.",
     "dues_reminder": "Reminder: {amount} is overdue. Please pay your Cashier.",
     "loan_requested": "{memberName} asked for a loan of {amount}.",
+    "loan_approved": "Your loan of {amount} is approved.",
+    "loan_rejected": "Your loan request of {amount} was not approved: {reason}",
+    "loan_to_disburse": "A loan of {amount} for {memberName} is approved. Record it when you hand it over.",
     "unknown": "You have a new update."
   }
 }

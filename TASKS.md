@@ -429,8 +429,9 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 **Done 2026-12-05:** `POST/GET /api/loans`, `GET /api/loans/:id`, `POST /api/loans/:id/cancel`. One active loan per member (a race is stopped by the unique index and reported the same way); the Owner's caps apply only when set; a member sees only their own; the ROLE-03 approver is notified. The optional "block a new loan while an installment is overdue" setting from the FRD does not exist yet. 159 unit, 678 integration, 102 phone browser tests pass.
 
 ### T7.3 Decide a loan (M) — **TF**
-**Acceptance:** [ ] AT-08: installments must sum exactly (422), no self-approval (403), amount within the balance under the fund lock; lower amount or keep pending allowed.
+**Acceptance:** [x] AT-08: installments must sum exactly (422), no self-approval (403), amount within the balance under the fund lock; lower amount or keep pending allowed.
 **Depends:** T7.2, T6.4.
+**Done 2026-12-05:** `POST /api/loans/:id/decision`: only the ROLE-03 approver, never your own (403); approve up to the asked amount with dated installments that must add up exactly (new 422 code `installments_mismatch`), dates from today and increasing, the Owner's installment cap applied; the fund is locked while the balance is checked (422 `insufficient_funds`). Reject needs a note. Waiting is simply not deciding. Approved but undisbursed loans do not reserve money (FRD checks the balance only); the check repeats at disbursement. 159 unit, 688 integration, 102 phone browser tests pass.
 
 ### T7.4 Disburse (S) — **TF**
 **Acceptance:** [ ] approved only; balance re-checked under the same lock; one `loan_out` entry; two parallel disbursements cannot overspend.

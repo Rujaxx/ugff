@@ -8,12 +8,13 @@ import { fundBalance } from "@/lib/fund";
 import { AppError } from "@/lib/http/errors";
 import { scheduleState, type InstallmentState } from "@/lib/loan-schedule";
 import { audit } from "@/lib/services/audit";
+import { lockFund } from "@/lib/services/cashbook";
 import { istDate, type Viewer } from "@/lib/services/dues";
 import { notify } from "@/lib/services/notifications";
 import { nameOf } from "@/lib/services/posted-money";
 import { violatedConstraint } from "@/lib/services/setup-owner";
 import { getSettings } from "@/lib/services/settings";
-import type { LoanRequestInput, LoanStatus } from "@/lib/validation/loan.schema";
+import type { LoanDecisionInput, LoanRequestInput, LoanStatus } from "@/lib/validation/loan.schema";
 
 /**
  * Interest-free loans (FRD 5.4): requested, then approved or rejected, then disbursed, then
@@ -153,6 +154,141 @@ export async function cancelLoan(
     after: { status: "cancelled" },
     ip: input.ip,
   });
+  return updated!;
+}
+
+/** The schedule the approver sets: dates from today on, each later than the one before. */
+function checkSchedule(
+  installments: { dueDate: string; amountPaise: number }[],
+  approvedPaise: number,
+  today: string,
+): void {
+  const ordered = installments.every(
+    (item, i) => item.dueDate >= today && (i === 0 || item.dueDate > installments[i - 1]!.dueDate),
+  );
+  if (!ordered) {
+    throw new AppError(
+      "invalid_input",
+      "Each due date must be after the one before, and not in the past.",
+      { field: "installments" },
+    );
+  }
+  const total = installments.reduce((sum, item) => sum + item.amountPaise, 0);
+  if (total !== approvedPaise) {
+    throw new AppError(
+      "installments_mismatch",
+      "The installments must add up exactly to the approved amount.",
+      { field: "installments" },
+    );
+  }
+}
+
+/**
+ * Approve (the asked amount or less, with a schedule) or reject. The fund is locked while the
+ * balance is checked, so two approvals cannot both count the same money. Leaving a request
+ * undecided is allowed: it simply stays `requested`.
+ */
+export async function decideLoan(
+  tx: Tx,
+  input: { actor: Viewer; loanId: string; data: LoanDecisionInput; now?: Date; ip?: string | null },
+): Promise<LoanRow> {
+  const now = input.now ?? new Date();
+  const { actor, data } = input;
+  await lockFund(tx);
+  const loan = await lockLoan(tx, input.loanId);
+  const [borrower] = await tx
+    .select({ role: members.role, name: members.name, status: members.status })
+    .from(members)
+    .where(eq(members.id, loan.memberId));
+  if (loan.memberId === actor.id) {
+    throw new AppError("forbidden", "You cannot decide your own loan request.");
+  }
+  if (!mayDecide(actor, { id: loan.memberId, role: borrower!.role as Role })) {
+    throw new AppError(
+      "forbidden",
+      `This request is for the ${approverRoleFor(borrower!.role as Role)} to decide.`,
+    );
+  }
+  if (loan.status !== "requested") {
+    throw new AppError("wrong_state", "This request is no longer waiting for a decision.");
+  }
+
+  if (data.decision === "approve") {
+    if (borrower!.status !== "active") {
+      throw new AppError("wrong_state", "A loan cannot be approved for an inactive member.");
+    }
+    if (data.approvedPaise > loan.requestedPaise) {
+      throw new AppError("limit_exceeded", "You cannot approve more than was asked for.", {
+        field: "approvedPaise",
+      });
+    }
+    const settings = await getSettings(tx);
+    if (
+      settings.loanMaxInstallments !== null &&
+      data.installments.length > settings.loanMaxInstallments
+    ) {
+      throw new AppError("limit_exceeded", "That is more installments than allowed.", {
+        field: "installments",
+      });
+    }
+    checkSchedule(data.installments, data.approvedPaise, istDate(now));
+    if (data.approvedPaise > (await fundBalance(tx))) {
+      throw new AppError("insufficient_funds", "The fund does not hold that much today.", {
+        field: "approvedPaise",
+      });
+    }
+    await tx
+      .insert(loanInstallments)
+      .values(data.installments.map((item, i) => ({ loanId: loan.id, seq: i + 1, ...item })));
+  }
+
+  const approved = data.decision === "approve";
+  const [updated] = await tx
+    .update(loans)
+    .set({
+      status: approved ? "approved" : "rejected",
+      approvedPaise: approved ? data.approvedPaise : null,
+      decidedBy: actor.id,
+      decidedAt: now,
+      decisionNote: data.note || null,
+    })
+    .where(eq(loans.id, loan.id))
+    .returning();
+  await audit.log(tx, {
+    actorId: actor.id,
+    action: approved ? "loan.approve" : "loan.reject",
+    entityType: "loans",
+    entityId: loan.id,
+    before: { status: loan.status },
+    after: approved
+      ? { status: "approved", approvedPaise: data.approvedPaise, installments: data.installments }
+      : { status: "rejected", note: data.note },
+    ip: input.ip,
+  });
+
+  const link = loanLink(loan.id);
+  await notify(tx, {
+    memberId: loan.memberId,
+    type: approved ? "loan_approved" : "loan_rejected",
+    params: approved
+      ? { amountPaise: data.approvedPaise }
+      : { amountPaise: loan.requestedPaise, reason: data.note ?? "" },
+    link,
+  });
+  if (approved) {
+    const cashiers = (await holdersOf(tx, "cashier")).filter(
+      (id) => id !== actor.id && id !== loan.memberId,
+    );
+    await notify(
+      tx,
+      cashiers.map((memberId) => ({
+        memberId,
+        type: "loan_to_disburse",
+        params: { amountPaise: data.approvedPaise, memberName: borrower!.name },
+        link,
+      })),
+    );
+  }
   return updated!;
 }
 

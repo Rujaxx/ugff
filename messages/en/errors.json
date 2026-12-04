@@ -18,6 +18,7 @@
   "self_approval": "You cannot approve your own request.",
   "last_owner": "The group must always have an Owner.",
   "last_role": "The group must always keep an active President and Cashier.",
+  "installments_mismatch": "The installments must add up exactly to the approved amount.",
   "batch_too_large": "That is too many at once. Split it into smaller batches.",
   "internal_error": "Something went wrong. Please try again.",
   "db_unavailable": "The service is busy. Please try again in a moment."
