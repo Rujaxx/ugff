@@ -16,6 +16,7 @@ export const MODULES = [
   "members",
   "notifications",
   "payments",
+  "approvals",
 ] as const;
 export type MessageModule = (typeof MODULES)[number];
 
@@ -61,6 +62,7 @@ const LOADERS: Record<Locale, { [M in MessageModule]: () => Promise<{ default: M
     members: () => import("@/messages/en/members.json"),
     notifications: () => import("@/messages/en/notifications.json"),
     payments: () => import("@/messages/en/payments.json"),
+    approvals: () => import("@/messages/en/approvals.json"),
   },
   hi: {
     common: () => import("@/messages/hi/common.json"),
@@ -70,20 +72,23 @@ const LOADERS: Record<Locale, { [M in MessageModule]: () => Promise<{ default: M
     members: () => import("@/messages/hi/members.json"),
     notifications: () => import("@/messages/hi/notifications.json"),
     payments: () => import("@/messages/hi/payments.json"),
+    approvals: () => import("@/messages/hi/approvals.json"),
   },
 };
 
 /** Load every module for a locale as one object keyed by module name. */
 export async function loadMessages(locale: Locale): Promise<Messages> {
-  const [common, auth, errors, settings, members, notifications, payments] = await Promise.all([
-    LOADERS[locale].common(),
-    LOADERS[locale].auth(),
-    LOADERS[locale].errors(),
-    LOADERS[locale].settings(),
-    LOADERS[locale].members(),
-    LOADERS[locale].notifications(),
-    LOADERS[locale].payments(),
-  ]);
+  const [common, auth, errors, settings, members, notifications, payments, approvals] =
+    await Promise.all([
+      LOADERS[locale].common(),
+      LOADERS[locale].auth(),
+      LOADERS[locale].errors(),
+      LOADERS[locale].settings(),
+      LOADERS[locale].members(),
+      LOADERS[locale].notifications(),
+      LOADERS[locale].payments(),
+      LOADERS[locale].approvals(),
+    ]);
   return {
     common: common.default,
     auth: auth.default,
@@ -92,10 +97,12 @@ export async function loadMessages(locale: Locale): Promise<Messages> {
     members: members.default,
     notifications: notifications.default,
     payments: payments.default,
+    approvals: approvals.default,
   };
 }
 
 export type Messages = {
+  approvals: typeof import("@/messages/en/approvals.json");
   common: typeof import("@/messages/en/common.json");
   auth: typeof import("@/messages/en/auth.json");
   errors: typeof import("@/messages/en/errors.json");

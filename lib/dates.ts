@@ -80,3 +80,8 @@ export function formatIst(date: Date): string {
   const minute = String(p.minute).padStart(2, "0");
   return `${p.day} ${MONTHS[p.month - 1]} ${p.year}, ${hour12}:${minute} ${suffix}`;
 }
+
+/** Whole calendar days from one YYYY-MM-DD date to another (negative if `to` is earlier). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+}

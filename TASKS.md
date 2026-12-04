@@ -376,9 +376,10 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 **Done 2026-12-05:** Owner's member menu has "Reset password" for an active member (not the Owner). Same one-time 7-day link as an invite; the invite page says it is a reset. Using it ends the other sessions and clears a lockout; a newer link, the member's own password change or deactivation cancels it. 142 unit, 602 integration, 87 phone browser tests pass.
 
 ### T6.2 Approvals queue: payments (M)
-**Acceptance:** [ ] S07 lists pending payments the viewer may decide; checkboxes, "Verify n · ₹total" and one shared reject reason, using the T5.8 bulk APIs; own recordings are not selectable ("You recorded this"); disputed payments are listed; an item already handled is reported by name. Built so loans, expenses and corrections add a chip later.
+**Acceptance:** [x] S07 lists pending payments the viewer may decide; checkboxes, "Verify n · ₹total" and one shared reject reason, using the T5.8 bulk APIs; own recordings are not selectable ("You recorded this"); disputed payments are listed; an item already handled is reported by name. Built so loans, expenses and corrections add a chip later.
 **Verify:** Playwright `approvals`.
 **Depends:** T6.0 · **Files:** `app/(app)/approvals/*`, `lib/services/payment-queries.ts`.
+**Done 2026-12-05:** `/approvals` (menu entry back) lists payments waiting for the Owner or President, with checkboxes, "Verify n · ₹total" and one shared reject reason over the T5.8 bulk APIs. Own recordings are shown but cannot be ticked while confirmation is ON; disputed verified payments are listed apart; an item someone else handled is reported with their name. `lib/services/approvals.ts` has one item shape for the later types. 146 unit, 605 integration, 90 phone browser tests pass.
 
 ### T6.3 Payment loose ends (M)
 **Acceptance:** [ ] member "Confirm all" (MEM-60, only while confirmation is ON); Owner or President can clear a dispute on a verified payment (audited, member told); a rejected payment shows its reason; manual split ("Edit") on the record screen.

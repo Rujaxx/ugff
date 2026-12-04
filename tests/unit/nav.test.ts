@@ -26,7 +26,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
 
   it("gives the President and Owner the same bar, ending in More", () => {
     for (const role of ["president", "owner"] as const) {
-      expect(keys(navFor(role).primary)).toEqual(["home", "members", "more"]);
+      expect(keys(navFor(role).primary)).toEqual(["home", "approvals", "members", "more"]);
     }
   });
 
@@ -44,6 +44,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
   it("lists every destination directly on the wide rail, without More", () => {
     expect(keys(railItems(navFor("owner")))).toEqual([
       "home",
+      "approvals",
       "members",
       "dues",
       "payments",

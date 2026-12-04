@@ -1,0 +1,51 @@
+{
+  "title": "Approvals",
+  "chips": {
+    "label": "Filter by type",
+    "all": "All",
+    "payment": "Payments"
+  },
+  "empty": "Nothing is waiting for you.",
+  "waiting": "Waiting for a decision",
+  "disputed": "Disputed, already counted",
+  "item": {
+    "payment": "Payment · {name}"
+  },
+  "recordedBy": "Recorded by {name}",
+  "age": "{days, plural, =0 {Today} one {# day ago} other {# days ago}}",
+  "youRecorded": "You recorded this",
+  "awaiting": "Awaiting",
+  "disputedBadge": "Disputed",
+  "select": "Select {amount} from {name}",
+  "selectAll": "Select all",
+  "bar": {
+    "selected": "{count} selected · {total}",
+    "verify": "Verify {count} · {total}",
+    "reject": "Reject…"
+  },
+  "verifySheet": {
+    "title": "Verify {count, plural, one {# payment} other {# payments}}?",
+    "body": "{total} will be added to the cash book and applied to dues.",
+    "confirm": "Verify"
+  },
+  "rejectSheet": {
+    "title": "Reject selected payments",
+    "body": "{total} in {count, plural, one {# payment} other {# payments}}. Nothing changes in dues or the cash book.",
+    "reason": "Reason (used for all of them)",
+    "submit": "Reject payments"
+  },
+  "cancel": "Cancel",
+  "working": "Working…",
+  "result": {
+    "verified": "{ok} verified, {failed} not changed.",
+    "rejected": "{ok} rejected, {failed} not changed.",
+    "alreadyVerified": "Already verified by {name}",
+    "alreadyRejected": "Already rejected by {name}",
+    "alreadyDecided": "Already decided",
+    "own": "You recorded this",
+    "failed": "Could not do this one.",
+    "dismiss": "Close"
+  },
+  "errReason": "Please write a few words (up to 300 characters).",
+  "errAll": "Could not do that. Please try again."
+}

@@ -1,0 +1,51 @@
+{
+  "title": "स्वीकृतियाँ",
+  "chips": {
+    "label": "प्रकार के अनुसार छाँटें",
+    "all": "सभी",
+    "payment": "भुगतान"
+  },
+  "empty": "आपके लिए कुछ भी बाकी नहीं है।",
+  "waiting": "निर्णय बाकी",
+  "disputed": "आपत्ति दर्ज, पहले से गिने गए",
+  "item": {
+    "payment": "भुगतान · {name}"
+  },
+  "recordedBy": "{name} ने दर्ज किया",
+  "age": "{days, plural, =0 {आज} one {# दिन पहले} other {# दिन पहले}}",
+  "youRecorded": "यह आपने दर्ज किया है",
+  "awaiting": "प्रतीक्षा में",
+  "disputedBadge": "आपत्ति",
+  "select": "{name} का {amount} चुनें",
+  "selectAll": "सभी चुनें",
+  "bar": {
+    "selected": "{count} चुने गए · {total}",
+    "verify": "{count} सत्यापित करें · {total}",
+    "reject": "अस्वीकार करें…"
+  },
+  "verifySheet": {
+    "title": "{count, plural, one {# भुगतान} other {# भुगतान}} सत्यापित करें?",
+    "body": "{total} कैश बुक में जुड़ेगा और देय राशि में लगाया जाएगा।",
+    "confirm": "सत्यापित करें"
+  },
+  "rejectSheet": {
+    "title": "चुने गए भुगतान अस्वीकार करें",
+    "body": "{count, plural, one {# भुगतान} other {# भुगतान}} में {total}। देय राशि या कैश बुक में कुछ नहीं बदलेगा।",
+    "reason": "कारण (सभी के लिए)",
+    "submit": "भुगतान अस्वीकार करें"
+  },
+  "cancel": "रद्द करें",
+  "working": "हो रहा है…",
+  "result": {
+    "verified": "{ok} सत्यापित, {failed} में बदलाव नहीं।",
+    "rejected": "{ok} अस्वीकार, {failed} में बदलाव नहीं।",
+    "alreadyVerified": "{name} पहले ही सत्यापित कर चुके हैं",
+    "alreadyRejected": "{name} पहले ही अस्वीकार कर चुके हैं",
+    "alreadyDecided": "निर्णय पहले ही हो चुका है",
+    "own": "यह आपने दर्ज किया है",
+    "failed": "यह नहीं हो सका।",
+    "dismiss": "बंद करें"
+  },
+  "errReason": "कृपया कुछ शब्द लिखें (अधिकतम 300 अक्षर)।",
+  "errAll": "यह नहीं हो सका। फिर कोशिश करें।"
+}
