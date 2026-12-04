@@ -419,8 +419,9 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 ## Step 7: Loans
 
 ### T7.1 Shared posted-money helper (S) — **TF**
-**Acceptance:** [ ] lock, state checks, receipt number, cash entry, audit and notify shared by payments and repayments; no payment behaviour changes (existing tests untouched and passing).
+**Acceptance:** [x] lock, state checks, receipt number, cash entry, audit and notify shared by payments and repayments; no payment behaviour changes (existing tests untouched and passing).
 **Depends:** Checkpoint 6.
+**Done 2026-12-05:** `lib/services/posted-money.ts` holds the shared steps (confirm, verify, reject, dispute, clear dispute: row lock, state checks, receipt number, cash entry, audit, notifications), described per kind by a `MoneyKind`; `payment-flow.ts` is now the payment kind. No behaviour or test changed. 156 unit, 653 integration, 102 phone browser tests pass.
 
 ### T7.2 Request, cancel and list loans (M)
 **Acceptance:** [ ] one active loan per member (second request and a race are refused); optional caps; member sees own only; approver notified per ROLE-03.

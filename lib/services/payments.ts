@@ -1,23 +1,20 @@
 import { and, eq, lte, sql } from "drizzle-orm";
 import { addMonths, currentPeriod, MAX_ADVANCE_MONTHS, monthKey } from "@/lib/dates";
 import type { Tx } from "@/lib/db/client";
-import { cashEntries, dues, members, paymentAllocations, payments } from "@/lib/db/schema";
+import { dues, members, paymentAllocations, payments } from "@/lib/db/schema";
 import { AppError } from "@/lib/http/errors";
 import { allocatePayment, type Allocation, type OpenDue } from "@/lib/services/allocation";
 import { audit } from "@/lib/services/audit";
 import { ensureDues, istDate } from "@/lib/services/dues";
 import { paidByDue } from "@/lib/services/members";
 import { notify } from "@/lib/services/notifications";
+import { accountFor, postCash } from "@/lib/services/posted-money";
 import { nextReceiptNo } from "@/lib/services/receipts";
 import { violatedConstraint } from "@/lib/services/setup-owner";
 import { getSettings } from "@/lib/services/settings";
 import type { RecordPaymentInput } from "@/lib/validation/payment.schema";
 
 export type PaymentRow = typeof payments.$inferSelect;
-
-/** Cash goes to the cash account; UPI and bank transfers go to the bank account. */
-export const accountFor = (method: string): "cash" | "bank" =>
-  method === "cash" ? "cash" : "bank";
 
 /**
  * One payment decision per member at a time. Without it, two payments for the same member could
@@ -70,7 +67,7 @@ export async function postPayment(
   await tx
     .insert(paymentAllocations)
     .values(allocations.map((a) => ({ paymentId: payment.id, ...a })));
-  await tx.insert(cashEntries).values({
+  await postCash(tx, {
     account: accountFor(payment.method),
     direction: "in",
     amountPaise: payment.amountPaise,
