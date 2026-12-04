@@ -363,9 +363,10 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 ## Step 6: Close the gaps, homes and cash book
 
 ### T6.0 Menu shows only what exists (XS)
-**Acceptance:** [ ] no menu or rail entry leads to "not found" for any role; each later task adds its own entry back.
+**Acceptance:** [x] no menu or rail entry leads to "not found" for any role; each later task adds its own entry back.
 **Verify:** unit `nav`; Playwright: every menu entry of every role opens a real screen.
 **Depends:** none · **Files:** `lib/nav.ts`, tests.
+**Done 2026-12-04:** Loans, Approvals, Cash book, Expenses, Corrections, Reports and Audit are listed in `NOT_BUILT` (`lib/nav.ts`) and hidden; the task that adds a page deletes its key (a unit test fails until it does). 142 unit, 597 integration, 86 phone browser tests pass.
 
 ### T6.1 Forgotten password (S)
 **Acceptance:** [ ] the Owner can issue a reset link for an active member; the old password works until the link is used; using it sets the new password and ends the member's other sessions; older links stop working; audited; the Owner's own reset stays with `setup:owner`.

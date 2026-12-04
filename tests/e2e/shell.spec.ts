@@ -1,5 +1,5 @@
 import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { createDb } from "@/lib/db/client";
@@ -12,19 +12,10 @@ const testUrl = loadConfig().TEST_DATABASE_URL;
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
 const ROLES = {
-  member: { phone: "+919800000001", links: ["Home", "Dues", "Loans", "Alerts", "Me"] },
-  cashier: {
-    phone: "+919800000002",
-    links: ["Home", "Collect", "Payments", "Dues", "Me"],
-  },
-  president: {
-    phone: "+919800000003",
-    links: ["Home", "Approvals", "Members", "Cash book", "More"],
-  },
-  owner: {
-    phone: "+919800000004",
-    links: ["Home", "Approvals", "Members", "Cash book", "More"],
-  },
+  member: { phone: "+919800000001", links: ["Home", "Dues", "Alerts", "Me"] },
+  cashier: { phone: "+919800000002", links: ["Home", "Collect", "Payments", "Dues", "Me"] },
+  president: { phone: "+919800000003", links: ["Home", "Members", "More"] },
+  owner: { phone: "+919800000004", links: ["Home", "Members", "More"] },
 } as const;
 type RoleName = keyof typeof ROLES;
 
@@ -118,7 +109,7 @@ test("the Owner's More tab opens the rest of the menu, with Settings", async ({ 
   await page.goto("/dashboard");
   await nav(page).getByRole("link", { name: "More" }).click();
   await expect(page).toHaveURL(/\/more$/);
-  for (const label of ["Loans", "Dues", "Expenses", "Corrections", "Reports", "Audit log"]) {
+  for (const label of ["Dues", "Payments", "Profile"]) {
     await expect(page.getByRole("link", { name: label })).toBeVisible();
   }
   await expect(page.getByRole("link", { name: "Settings" })).toBeVisible();
@@ -129,9 +120,32 @@ test("the President's More tab has no Settings", async ({ page }) => {
   test.skip(isWide(page), "the wide rail has no More step");
   await signInAs(page, "president");
   await page.goto("/more");
-  await expect(page.getByRole("link", { name: "Audit log" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Payments" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(0);
 });
+
+for (const role of Object.keys(ROLES) as RoleName[]) {
+  test(`${role}: every menu entry opens a real screen`, async ({ page }) => {
+    await signInAs(page, role);
+    await page.goto("/dashboard");
+
+    const hrefsIn = (links: Locator) =>
+      links.evaluateAll((els) => els.map((el) => el.getAttribute("href")!));
+    const hrefs = await hrefsIn(nav(page).getByRole("link"));
+    if (hrefs.includes("/more")) {
+      await page.goto("/more");
+      hrefs.push(...(await hrefsIn(page.getByRole("main").getByRole("link"))));
+    }
+    expect(hrefs.length).toBeGreaterThanOrEqual(4);
+
+    for (const href of hrefs) {
+      const response = await page.goto(href);
+      expect(response?.status(), href).toBe(200);
+      expect(new URL(page.url()).pathname).toBe(href);
+      await expect(page.getByRole("heading", { name: "Page not found" }), href).toHaveCount(0);
+    }
+  });
+}
 
 test("an unknown page shows the not-found page with a way home", async ({ page }) => {
   await signInAs(page, "member");

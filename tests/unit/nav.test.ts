@@ -1,11 +1,22 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { activeKey, isActive, isDetailPath, navFor, railItems, titleKeyFor } from "@/lib/nav";
+import {
+  activeKey,
+  isActive,
+  isDetailPath,
+  NOT_BUILT,
+  navFor,
+  railItems,
+  titleKeyFor,
+} from "@/lib/nav";
+
+const hasPage = (href: string) => existsSync(`app/(app)${href}/page.tsx`);
 
 const keys = (items: { key: string }[]) => items.map((item) => item.key);
 
 describe("navFor (USER_STORIES 9.2)", () => {
-  it("gives a member Home, Dues, Loans, Alerts, Me", () => {
-    expect(keys(navFor("member").primary)).toEqual(["home", "dues", "loans", "alerts", "me"]);
+  it("gives a member Home, Dues, Alerts, Me (Loans once built)", () => {
+    expect(keys(navFor("member").primary)).toEqual(["home", "dues", "alerts", "me"]);
     expect(navFor("member").more).toEqual([]);
   });
 
@@ -15,28 +26,12 @@ describe("navFor (USER_STORIES 9.2)", () => {
 
   it("gives the President and Owner the same bar, ending in More", () => {
     for (const role of ["president", "owner"] as const) {
-      expect(keys(navFor(role).primary)).toEqual([
-        "home",
-        "approvals",
-        "members",
-        "cashbook",
-        "more",
-      ]);
+      expect(keys(navFor(role).primary)).toEqual(["home", "members", "more"]);
     }
   });
 
   it("puts Settings in More for the Owner only", () => {
-    expect(keys(navFor("owner").more)).toEqual([
-      "loans",
-      "dues",
-      "payments",
-      "expenses",
-      "corrections",
-      "reports",
-      "audit",
-      "settings",
-      "profile",
-    ]);
+    expect(keys(navFor("owner").more)).toEqual(["dues", "payments", "settings", "profile"]);
     expect(keys(navFor("president").more)).not.toContain("settings");
   });
 
@@ -49,27 +44,26 @@ describe("navFor (USER_STORIES 9.2)", () => {
   it("lists every destination directly on the wide rail, without More", () => {
     expect(keys(railItems(navFor("owner")))).toEqual([
       "home",
-      "approvals",
       "members",
-      "cashbook",
-      "loans",
       "dues",
       "payments",
-      "expenses",
-      "corrections",
-      "reports",
-      "audit",
       "settings",
       "profile",
     ]);
-    expect(keys(railItems(navFor("member")))).toEqual(["home", "dues", "loans", "alerts", "me"]);
+    expect(keys(railItems(navFor("member")))).toEqual(["home", "dues", "alerts", "me"]);
   });
 
-  it("links to real, unique paths", () => {
+  it("links to real, unique paths that have a page", () => {
     for (const role of ["owner", "president", "cashier", "member"] as const) {
       const hrefs = railItems(navFor(role)).map((item) => item.href);
       expect(new Set(hrefs).size).toBe(hrefs.length);
-      for (const href of hrefs) expect(href).toMatch(/^\/[a-z/]+$/);
+      for (const href of hrefs) expect(hasPage(href), `${href} has a page`).toBe(true);
+    }
+  });
+
+  it("hides a destination only while its page is missing", () => {
+    for (const key of NOT_BUILT) {
+      expect(hasPage(`/${key}`), `remove "${key}" from NOT_BUILT`).toBe(false);
     }
   });
 });
@@ -83,7 +77,7 @@ describe("active item", () => {
 
   it("lights More for pages inside it", () => {
     const owner = navFor("owner");
-    expect(activeKey(owner, "/expenses/new")).toBe("more");
+    expect(activeKey(owner, "/payments/new")).toBe("more");
     expect(activeKey(owner, "/more")).toBe("more");
     expect(activeKey(owner, "/members/123")).toBe("members");
     expect(activeKey(owner, "/dashboard")).toBe("home");

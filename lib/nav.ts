@@ -39,8 +39,31 @@ export interface RoleNav {
   more: NavItem[];
 }
 
-/** USER_STORIES 9.2: nav items per role. */
+/**
+ * Destinations whose screen is not built yet. They keep their place in the role lists below but are
+ * not shown, because a menu entry that leads to "not found" reads as a broken app. The task that
+ * adds a page deletes its key here (tests/unit/nav.test.ts fails until it does).
+ */
+export const NOT_BUILT: readonly NavKey[] = [
+  "loans",
+  "approvals",
+  "cashbook",
+  "expenses",
+  "corrections",
+  "reports",
+  "audit",
+];
+
+const built = (items: NavItem[]) => items.filter((entry) => !NOT_BUILT.includes(entry.key));
+
+/** The nav a role sees today. */
 export function navFor(role: Role): RoleNav {
+  const { primary, more } = plannedNav(role);
+  return { primary: built(primary), more: built(more) };
+}
+
+/** USER_STORIES 9.2: nav items per role, as designed. */
+function plannedNav(role: Role): RoleNav {
   switch (role) {
     case "member":
       return {
