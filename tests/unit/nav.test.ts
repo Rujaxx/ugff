@@ -15,8 +15,8 @@ const hasPage = (href: string) => existsSync(`app/(app)${href}/page.tsx`);
 const keys = (items: { key: string }[]) => items.map((item) => item.key);
 
 describe("navFor (USER_STORIES 9.2)", () => {
-  it("gives a member Home, Dues, Alerts, Me (Loans once built)", () => {
-    expect(keys(navFor("member").primary)).toEqual(["home", "dues", "alerts", "me"]);
+  it("gives a member Home, Dues, Loans, Alerts, Me", () => {
+    expect(keys(navFor("member").primary)).toEqual(["home", "dues", "loans", "alerts", "me"]);
     expect(navFor("member").more).toEqual([]);
   });
 
@@ -37,7 +37,13 @@ describe("navFor (USER_STORIES 9.2)", () => {
   });
 
   it("puts Settings in More for the Owner only", () => {
-    expect(keys(navFor("owner").more)).toEqual(["dues", "payments", "settings", "profile"]);
+    expect(keys(navFor("owner").more)).toEqual([
+      "loans",
+      "dues",
+      "payments",
+      "settings",
+      "profile",
+    ]);
     expect(keys(navFor("president").more)).not.toContain("settings");
   });
 
@@ -53,12 +59,13 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "approvals",
       "members",
       "cashbook",
+      "loans",
       "dues",
       "payments",
       "settings",
       "profile",
     ]);
-    expect(keys(railItems(navFor("member")))).toEqual(["home", "dues", "alerts", "me"]);
+    expect(keys(railItems(navFor("member")))).toEqual(["home", "dues", "loans", "alerts", "me"]);
   });
 
   it("links to real, unique paths that have a page", () => {

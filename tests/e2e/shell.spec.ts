@@ -12,7 +12,7 @@ const testUrl = loadConfig().TEST_DATABASE_URL;
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
 const ROLES = {
-  member: { phone: "+919800000001", links: ["Home", "Dues", "Alerts", "Me"] },
+  member: { phone: "+919800000001", links: ["Home", "Dues", "Loans", "Alerts", "Me"] },
   cashier: { phone: "+919800000002", links: ["Home", "Collect", "Payments", "Dues", "Me"] },
   president: {
     phone: "+919800000003",

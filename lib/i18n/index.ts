@@ -19,6 +19,7 @@ export const MODULES = [
   "approvals",
   "cashbook",
   "home",
+  "loans",
 ] as const;
 export type MessageModule = (typeof MODULES)[number];
 
@@ -67,6 +68,7 @@ const LOADERS: Record<Locale, { [M in MessageModule]: () => Promise<{ default: M
     approvals: () => import("@/messages/en/approvals.json"),
     cashbook: () => import("@/messages/en/cashbook.json"),
     home: () => import("@/messages/en/home.json"),
+    loans: () => import("@/messages/en/loans.json"),
   },
   hi: {
     common: () => import("@/messages/hi/common.json"),
@@ -79,6 +81,7 @@ const LOADERS: Record<Locale, { [M in MessageModule]: () => Promise<{ default: M
     approvals: () => import("@/messages/hi/approvals.json"),
     cashbook: () => import("@/messages/hi/cashbook.json"),
     home: () => import("@/messages/hi/home.json"),
+    loans: () => import("@/messages/hi/loans.json"),
   },
 };
 
@@ -95,6 +98,7 @@ export async function loadMessages(locale: Locale): Promise<Messages> {
     approvals,
     cashbook,
     home,
+    loans,
   ] = await Promise.all([
     LOADERS[locale].common(),
     LOADERS[locale].auth(),
@@ -106,6 +110,7 @@ export async function loadMessages(locale: Locale): Promise<Messages> {
     LOADERS[locale].approvals(),
     LOADERS[locale].cashbook(),
     LOADERS[locale].home(),
+    LOADERS[locale].loans(),
   ]);
   return {
     common: common.default,
@@ -118,10 +123,12 @@ export async function loadMessages(locale: Locale): Promise<Messages> {
     approvals: approvals.default,
     cashbook: cashbook.default,
     home: home.default,
+    loans: loans.default,
   };
 }
 
 export type Messages = {
+  loans: typeof import("@/messages/en/loans.json");
   home: typeof import("@/messages/en/home.json");
   cashbook: typeof import("@/messages/en/cashbook.json");
   approvals: typeof import("@/messages/en/approvals.json");

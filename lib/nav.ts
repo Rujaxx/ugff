@@ -44,13 +44,7 @@ export interface RoleNav {
  * not shown, because a menu entry that leads to "not found" reads as a broken app. The task that
  * adds a page deletes its key here (tests/unit/nav.test.ts fails until it does).
  */
-export const NOT_BUILT: readonly NavKey[] = [
-  "loans",
-  "expenses",
-  "corrections",
-  "reports",
-  "audit",
-];
+export const NOT_BUILT: readonly NavKey[] = ["expenses", "corrections", "reports", "audit"];
 
 const built = (items: NavItem[]) => items.filter((entry) => !NOT_BUILT.includes(entry.key));
 
