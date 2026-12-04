@@ -71,6 +71,8 @@ export async function setContributionRule(
     amountPaise: number;
     effectiveFrom: string;
     actorId: string;
+    /** Set when the change is one of a bulk change. */
+    batchId?: string;
     now?: Date;
     ip?: string | null;
   },
@@ -129,7 +131,11 @@ export async function setContributionRule(
     entityType: "members",
     entityId: member.id,
     before: existing ? { amountPaise: existing.amountPaise } : null,
-    after: { amountPaise: input.amountPaise, effectiveFrom: input.effectiveFrom },
+    after: {
+      amountPaise: input.amountPaise,
+      effectiveFrom: input.effectiveFrom,
+      ...(input.batchId ? { batchId: input.batchId } : {}),
+    },
     ip: input.ip,
   });
 }

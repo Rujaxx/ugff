@@ -13,6 +13,8 @@ import { POST as deactivateRoute } from "@/app/api/members/[id]/deactivate/route
 import { POST as reactivateRoute } from "@/app/api/members/[id]/reactivate/route";
 import { GET as memberGet, PATCH as memberPatch } from "@/app/api/members/[id]/route";
 import { GET as membersGet, POST as membersPost } from "@/app/api/members/route";
+import { POST as membersBulk } from "@/app/api/members/bulk/route";
+import { POST as bulkContributions } from "@/app/api/members/bulk-contribution-rules/route";
 import { GET as duesGet } from "@/app/api/dues/route";
 import { GET as cashbookGet } from "@/app/api/cashbook/route";
 import { GET as fundGet } from "@/app/api/fund/route";
@@ -307,6 +309,20 @@ const MATRIX: Row[] = [
     path: `/api/members/${ANY_UUID}`,
     handler: memberGet as Handler,
     allowed: STAFF,
+  },
+  {
+    file: "members/bulk/route.ts",
+    method: "POST",
+    path: "/api/members/bulk",
+    handler: membersBulk as Handler,
+    allowed: ["owner"],
+  },
+  {
+    file: "members/bulk-contribution-rules/route.ts",
+    method: "POST",
+    path: "/api/members/bulk-contribution-rules",
+    handler: bulkContributions as Handler,
+    allowed: ["owner"],
   },
   {
     file: "members/route.ts",

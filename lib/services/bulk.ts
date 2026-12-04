@@ -47,7 +47,7 @@ class Undo extends Error {
   }
 }
 
-function tooMany(count: number): void {
+export function tooMany(count: number): void {
   if (count > MAX_BATCH) {
     throw new AppError("batch_too_large", `At most ${MAX_BATCH} items can go in one batch.`);
   }
@@ -66,7 +66,7 @@ function failure(index: number, error: unknown): BulkResult {
  * Run `work` once per item, each in its own transaction. In a dry run the item is carried out in
  * full and then undone, so the answer is exactly what a real run would have said.
  */
-async function runEach<I>(
+export async function runEach<I>(
   db: Db,
   items: I[],
   dryRun: boolean,

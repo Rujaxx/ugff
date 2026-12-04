@@ -112,7 +112,14 @@ export interface CreatedMember {
  */
 export async function createMember(
   tx: Tx,
-  input: { actorId: string; data: CreateMemberInput; now?: Date; ip?: string | null },
+  input: {
+    actorId: string;
+    data: CreateMemberInput;
+    /** Set when the member is one row of an import. */
+    batchId?: string;
+    now?: Date;
+    ip?: string | null;
+  },
 ): Promise<CreatedMember> {
   const now = input.now ?? new Date();
   const { data } = input;
@@ -138,6 +145,7 @@ export async function createMember(
         email: data.email,
         role: data.role,
         status: "invited",
+        batchId: input.batchId,
       })
       .returning({ id: members.id });
   } catch (error) {
@@ -165,6 +173,7 @@ export async function createMember(
       role: data.role,
       contributionPaise: data.contributionPaise ?? null,
       effectiveFrom: data.contributionPaise === undefined ? null : effectiveFrom,
+      ...(input.batchId ? { batchId: input.batchId } : {}),
     },
     ip: input.ip,
   });

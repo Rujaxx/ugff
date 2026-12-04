@@ -406,9 +406,10 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 **Done 2026-12-05:** `ensureReminders()` sends one "due soon" reminder from 3 days before the due date and one "overdue" reminder after it, per due, by dedupe key; it runs when a home or Alerts is opened (the daily job is step 11). `POST /api/notifications/bulk-remind` (Cashier, President, Owner) reminds some or all overdue members, once per member per day, audited. Remind and Remind all buttons on the Cashier home. A pending payment does not stop a reminder: only verified money counts. Loan installment reminders come with step 7. Two older browser specs now mark dues reminders read first, so they no longer depend on the date. 154 unit, 639 integration, 100 phone browser tests pass.
 
 ### T6.7 Add many members and change many contributions (M)
-**Acceptance:** [ ] paste or CSV import with a review table, "skip invalid", at most 50 rows, one `batch_id`, "Copy all links" (OWN-21); bulk contribution change from a chosen month (OWN-22); every row audited.
+**Acceptance:** [x] paste or CSV import with a review table, "skip invalid", at most 50 rows, one `batch_id`, "Copy all links" (OWN-21); bulk contribution change from a chosen month (OWN-22); every row audited.
 **Verify:** `npm run test:int -- members-bulk`; Playwright import of 11 rows with one duplicate phone.
 **Depends:** none · **Files:** `lib/services/member-bulk.ts`, `/members/import`, routes.
+**Done 2026-12-05:** `/members/import` takes a pasted list or CSV file, shows a review row by row, creates nothing while a row is bad unless "Skip invalid rows" is ticked, and ends with every invite link and "Copy all links". `/members/contributions` sets one amount from a chosen month for many members. `POST /api/members/bulk` and `/api/members/bulk-contribution-rules` (Owner, at most 50, `dryRun`). Each row goes through the single-member service, so each is audited; a batch id ties them. Both are reached from two buttons on the Members page. 156 unit, 653 integration, 102 phone browser tests pass.
 
 ### Checkpoint 6 (the group can use payments for real)
 - [ ] Every menu entry works; AT-13 (payments only) and AT-14 pass.

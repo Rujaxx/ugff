@@ -52,9 +52,22 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
   return (
     <div className="space-y-4">
       {session.role === "owner" ? (
-        <Link href="/members/new" className={`${buttonClass} w-full md:w-auto`}>
-          {t("list.add")}
-        </Link>
+        <div className="flex flex-col gap-2 md:flex-row md:items-center">
+          <Link href="/members/new" className={`${buttonClass} w-full md:w-auto`}>
+            {t("list.add")}
+          </Link>
+          <div className="grid grid-cols-2 gap-2 md:flex">
+            {(["import", "contributions"] as const).map((key) => (
+              <Link
+                key={key}
+                href={`/members/${key}`}
+                className="inline-flex min-h-12 items-center justify-center rounded-card border border-line px-4 text-center text-body"
+              >
+                {t(key === "import" ? "import.open" : "bulk.open")}
+              </Link>
+            ))}
+          </div>
+        </div>
       ) : null}
       <form action="/members" method="get" role="search" className="flex gap-2">
         {role ? <input type="hidden" name="role" value={role} /> : null}
