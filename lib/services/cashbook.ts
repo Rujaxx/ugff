@@ -1,7 +1,7 @@
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { istParts } from "@/lib/dates";
 import type { Db, Tx } from "@/lib/db/client";
-import { cashEntries, members, payments } from "@/lib/db/schema";
+import { cashEntries, loanRepayments, loans, members, payments } from "@/lib/db/schema";
 import { checkFund } from "@/lib/fund";
 import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/services/audit";
@@ -30,6 +30,8 @@ export interface CashbookEntry {
   memberName: string | null;
   sourceType: string | null;
   sourceId: string | null;
+  /** The loan behind a payout or repayment, for the link. */
+  loanId: string | null;
   /** Set on a reversing entry. */
   reversesEntryId: string | null;
   /** True when a later entry reverses this one. */
@@ -107,6 +109,7 @@ export async function listCashbook(
       memberName: null,
       sourceType: row.sourceType,
       sourceId: row.sourceId,
+      loanId: null,
       reversesEntryId: row.reversesEntryId,
       reversed: reversedIds.has(row.id),
     });
@@ -116,18 +119,40 @@ export async function listCashbook(
   return book;
 }
 
-/** Fill in whose money each entry was. */
+/** Fill in whose money each entry was, and the loan behind it. */
 async function nameSources(db: Executor, entries: CashbookEntry[]): Promise<void> {
-  const ids = entries.filter((e) => e.sourceType === "payment").map((e) => e.sourceId!);
-  if (ids.length === 0) return;
-  const rows = await db
-    .select({ id: payments.id, name: members.name })
-    .from(payments)
-    .innerJoin(members, eq(members.id, payments.memberId))
-    .where(inArray(payments.id, ids));
-  const names = new Map(rows.map((r) => [r.id, r.name]));
+  const of = (type: string) => entries.filter((x) => x.sourceType === type).map((x) => x.sourceId!);
+  const found = new Map<string, { name: string; loanId: string | null }>();
+  const [paid, lent, repaid] = [of("payment"), of("loan"), of("loan_repayment")];
+  if (paid.length > 0) {
+    const rows = await db
+      .select({ id: payments.id, name: members.name })
+      .from(payments)
+      .innerJoin(members, eq(members.id, payments.memberId))
+      .where(inArray(payments.id, paid));
+    for (const row of rows) found.set(row.id, { name: row.name, loanId: null });
+  }
+  if (lent.length > 0) {
+    const rows = await db
+      .select({ id: loans.id, name: members.name })
+      .from(loans)
+      .innerJoin(members, eq(members.id, loans.memberId))
+      .where(inArray(loans.id, lent));
+    for (const row of rows) found.set(row.id, { name: row.name, loanId: row.id });
+  }
+  if (repaid.length > 0) {
+    const rows = await db
+      .select({ id: loanRepayments.id, loanId: loans.id, name: members.name })
+      .from(loanRepayments)
+      .innerJoin(loans, eq(loans.id, loanRepayments.loanId))
+      .innerJoin(members, eq(members.id, loans.memberId))
+      .where(inArray(loanRepayments.id, repaid));
+    for (const row of rows) found.set(row.id, { name: row.name, loanId: row.loanId });
+  }
   for (const entry of entries) {
-    if (entry.sourceType === "payment") entry.memberName = names.get(entry.sourceId!) ?? null;
+    const source = found.get(entry.sourceId ?? "");
+    entry.memberName = source?.name ?? null;
+    entry.loanId = source?.loanId ?? null;
   }
 }
 

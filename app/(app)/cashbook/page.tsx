@@ -51,7 +51,7 @@ export default async function CashbookPage({ searchParams }: PageProps<"/cashboo
   const filtered = Boolean(from || to);
 
   const line = (entry: CashbookEntry) => {
-    const source = sourceHref(entry.sourceType, entry.sourceId);
+    const source = sourceHref(entry.sourceType, entry.sourceId, entry.loanId);
     const category = t(`categories.${entry.category as Category}`);
     const body = (
       <span className="flex items-start justify-between gap-3 px-4 py-3">

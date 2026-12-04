@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
+import type { z } from "zod";
 import type { Db, Tx } from "@/lib/db/client";
 import { AppError, type ErrorCode } from "@/lib/http/errors";
+import { recordRepayment, rejectRepayment, verifyRepayment } from "@/lib/services/loan-repayments";
+import { bulkRepaymentItemSchema } from "@/lib/validation/loan.schema";
 import { audit } from "@/lib/services/audit";
 import {
   confirmPayment,
@@ -99,53 +102,12 @@ export async function runEach<I>(
   return { dryRun, results, succeeded, failed: results.length - succeeded };
 }
 
-/** One line in the audit log for the whole action, besides each item's own rows. */
-async function auditBatch(
-  db: Db,
-  input: {
-    actorId: string;
-    action: string;
-    entityId: string | null;
-    outcome: BulkOutcome;
-    ip?: string | null;
-  },
-): Promise<void> {
-  if (input.outcome.dryRun) return;
-  await db.transaction((tx) =>
-    audit.log(tx, {
-      actorId: input.actorId,
-      action: input.action,
-      entityType: "payments",
-      entityId: input.entityId,
-      after: { succeeded: input.outcome.succeeded, failed: input.outcome.failed },
-      ip: input.ip,
-    }),
-  );
-}
-
-const key = (method: string, reference: string) =>
-  `${method}\u0000${reference.trim().toLowerCase()}`;
-
-/**
- * Record many payments at once (the collection sheet). Every row is checked like a single
- * payment, and a method plus reference used twice inside the batch is refused on its second row.
- */
-export async function recordPaymentsBulk(
-  db: Db,
-  input: {
-    actorId: string;
-    items: unknown[];
-    dryRun?: boolean;
-    now?: Date;
-    ip?: string | null;
-  },
-): Promise<BulkOutcome & { batchId: string | null }> {
-  tooMany(input.items.length);
-  const dryRun = input.dryRun ?? false;
-  const batchId = randomUUID();
-
-  // Check each row's shape first, and spot repeated references inside the batch.
-  const parsed = input.items.map((raw) => recordPaymentSchema.safeParse(raw));
+/** Shape-check the rows of a record batch and spot a method and reference used twice in it. */
+function precheckMoneyRows<T extends { method: string; reference?: string | null }>(
+  schema: z.ZodType<T>,
+  items: unknown[],
+) {
+  const parsed = items.map((raw) => schema.safeParse(raw));
   const seen = new Set<string>();
   const early = new Map<number, AppError>();
   parsed.forEach((p, index) => {
@@ -174,6 +136,56 @@ export async function recordPaymentsBulk(
     }
     seen.add(k);
   });
+  return { parsed, precheck: (_item: unknown, index: number) => early.get(index) ?? null };
+}
+
+/** One line in the audit log for the whole action, besides each item's own rows. */
+async function auditBatch(
+  db: Db,
+  input: {
+    actorId: string;
+    action: string;
+    entityType?: "payments" | "loan_repayments";
+    entityId: string | null;
+    outcome: BulkOutcome;
+    ip?: string | null;
+  },
+): Promise<void> {
+  if (input.outcome.dryRun) return;
+  await db.transaction((tx) =>
+    audit.log(tx, {
+      actorId: input.actorId,
+      action: input.action,
+      entityType: input.entityType ?? "payments",
+      entityId: input.entityId,
+      after: { succeeded: input.outcome.succeeded, failed: input.outcome.failed },
+      ip: input.ip,
+    }),
+  );
+}
+
+const key = (method: string, reference: string) =>
+  `${method}\u0000${reference.trim().toLowerCase()}`;
+
+/**
+ * Record many payments at once (the collection sheet). Every row is checked like a single
+ * payment, and a method plus reference used twice inside the batch is refused on its second row.
+ */
+export async function recordPaymentsBulk(
+  db: Db,
+  input: {
+    actorId: string;
+    items: unknown[];
+    dryRun?: boolean;
+    now?: Date;
+    ip?: string | null;
+  },
+): Promise<BulkOutcome & { batchId: string | null }> {
+  tooMany(input.items.length);
+  const dryRun = input.dryRun ?? false;
+  const batchId = randomUUID();
+
+  const { parsed, precheck } = precheckMoneyRows(recordPaymentSchema, input.items);
 
   const outcome = await runEach(
     db,
@@ -190,7 +202,7 @@ export async function recordPaymentsBulk(
       });
       return payment.id;
     },
-    (_p, index) => early.get(index) ?? null,
+    precheck,
   );
   await auditBatch(db, {
     actorId: input.actorId,
@@ -279,6 +291,98 @@ export async function confirmPaymentsBulk(
   await auditBatch(db, {
     actorId: input.actor.id,
     action: "payment.bulk_confirm",
+    entityId: null,
+    outcome,
+    ip: input.ip,
+  });
+  return outcome;
+}
+
+/** A repayment round (CAS-21): each row is a normal repayment, judged on its own. */
+export async function recordRepaymentsBulk(
+  db: Db,
+  input: { actor: Actor; items: unknown[]; dryRun?: boolean; now?: Date; ip?: string | null },
+): Promise<BulkOutcome & { batchId: string | null }> {
+  tooMany(input.items.length);
+  const dryRun = input.dryRun ?? false;
+  const batchId = randomUUID();
+  const { parsed, precheck } = precheckMoneyRows(bulkRepaymentItemSchema, input.items);
+  const outcome = await runEach(
+    db,
+    parsed,
+    dryRun,
+    async (tx, p) => {
+      if (!p.success) throw new AppError("invalid_input", "This row is not valid.");
+      const { loanId, ...data } = p.data;
+      const { repayment } = await recordRepayment(tx, {
+        actor: input.actor,
+        loanId,
+        data,
+        now: input.now,
+        ip: input.ip,
+        batchId,
+      });
+      return repayment.id;
+    },
+    precheck,
+  );
+  await auditBatch(db, {
+    actorId: input.actor.id,
+    action: "repayment.bulk_record",
+    entityType: "loan_repayments",
+    entityId: batchId,
+    outcome,
+    ip: input.ip,
+  });
+  return { ...outcome, batchId: dryRun ? null : batchId };
+}
+
+export async function verifyRepaymentsBulk(
+  db: Db,
+  input: { actor: Actor; ids: string[]; dryRun?: boolean; now?: Date; ip?: string | null },
+): Promise<BulkOutcome> {
+  tooMany(input.ids.length);
+  const outcome = await runEach(db, input.ids, input.dryRun ?? false, async (tx, repaymentId) => {
+    await verifyRepayment(tx, { repaymentId, actor: input.actor, now: input.now, ip: input.ip });
+    return repaymentId;
+  });
+  await auditBatch(db, {
+    actorId: input.actor.id,
+    action: "repayment.bulk_verify",
+    entityType: "loan_repayments",
+    entityId: null,
+    outcome,
+    ip: input.ip,
+  });
+  return outcome;
+}
+
+export async function rejectRepaymentsBulk(
+  db: Db,
+  input: {
+    actor: Actor;
+    ids: string[];
+    reason: string;
+    dryRun?: boolean;
+    now?: Date;
+    ip?: string | null;
+  },
+): Promise<BulkOutcome> {
+  tooMany(input.ids.length);
+  const outcome = await runEach(db, input.ids, input.dryRun ?? false, async (tx, repaymentId) => {
+    await rejectRepayment(tx, {
+      repaymentId,
+      actor: input.actor,
+      reason: input.reason,
+      now: input.now,
+      ip: input.ip,
+    });
+    return repaymentId;
+  });
+  await auditBatch(db, {
+    actorId: input.actor.id,
+    action: "repayment.bulk_reject",
+    entityType: "loan_repayments",
     entityId: null,
     outcome,
     ip: input.ip,

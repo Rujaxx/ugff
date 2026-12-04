@@ -80,6 +80,42 @@ export const disburseSchema = z
   });
 export type DisburseInput = z.output<typeof disburseSchema>;
 
+export const repaymentParamsSchema = z.object({
+  id: z.uuid({ error: "That repayment id is not valid." }),
+});
+
+const repaymentShape = {
+  amountPaise: money,
+  method: z.enum(["cash", "upi", "bank"], { error: "Choose cash, UPI or bank." }),
+  reference: z
+    .string()
+    .trim()
+    .max(100, "The reference is too long.")
+    .transform((v) => (v === "" ? null : v))
+    .nullish(),
+  paidOn: z.iso.date("Enter the date of payment, like 2026-12-03."),
+};
+const needsReference = (v: { method: string; reference?: string | null }, ctx: z.RefinementCtx) => {
+  if (v.method !== "cash" && !v.reference) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["reference"],
+      message: "Enter the UPI or bank reference.",
+    });
+  }
+};
+
+/** `POST /api/loans/:id/repayments`. */
+export const repaymentSchema = z.strictObject(repaymentShape).superRefine(needsReference);
+export type RepaymentInput = z.output<typeof repaymentSchema>;
+
+/** One row of `POST /api/loan-repayments/bulk`. */
+export const bulkRepaymentItemSchema = z
+  .strictObject({ loanId: z.uuid("Choose a loan."), ...repaymentShape })
+  .superRefine(needsReference);
+
+export { disputeSchema, rejectSchema } from "@/lib/validation/payment-flow.schema";
+
 /** `GET /api/loans`. A member's `memberId` is ignored by the server. */
 export const loansQuerySchema = z.object({
   status: z.enum(LOAN_STATUSES).optional(),

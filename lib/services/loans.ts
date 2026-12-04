@@ -401,6 +401,8 @@ export interface LoanListItem {
   nextDue: { dueDate: string; amountPaise: number } | null;
   /** Staff only, for loans still to be paid out: does the fund cover it today? */
   fundsAvailable: boolean | null;
+  /** The schedule, with what has been paid against each line. */
+  installments: InstallmentState[];
 }
 
 const isStaff = (viewer: Viewer) => viewer.role !== "member";
@@ -426,7 +428,7 @@ async function toItems(
   viewer: Viewer,
   rows: { loan: LoanRow; memberName: string }[],
   now: Date,
-): Promise<(LoanListItem & { installments: InstallmentState[] })[]> {
+): Promise<LoanListItem[]> {
   const ids = rows.map((r) => r.loan.id);
   const repaid = await repaidByLoan(db, ids);
   const plans = await schedules(db, ids);
@@ -503,7 +505,6 @@ export interface LoanRepaymentLine {
 }
 
 export interface LoanDetail extends LoanListItem {
-  installments: InstallmentState[];
   repayments: LoanRepaymentLine[];
   /** Recorded and not yet decided. */
   pendingPaise: number;

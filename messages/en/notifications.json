@@ -25,6 +25,15 @@
     "loan_rejected": "Your loan request of {amount} was not approved: {reason}",
     "loan_to_disburse": "A loan of {amount} for {memberName} is approved. Record it when you hand it over.",
     "loan_disbursed": "The loan of {amount} for {memberName} was recorded as paid out.",
+    "loan_closed": "Your loan of {amount} is fully repaid and closed.",
+    "repayment_recorded": "A loan repayment of {amount} was recorded for you. Please confirm it.",
+    "repayment_confirmed": "{memberName} confirmed the repayment of {amount}. Receipt {receiptNo}.",
+    "repayment_verified": "The repayment of {amount} by {memberName} is verified. Receipt {receiptNo}.",
+    "repayment_rejected": "The repayment of {amount} by {memberName} was rejected: {reason}",
+    "repayment_disputed": "{memberName} disputed a repayment of {amount}.",
+    "repayment_dispute_cleared": "The dispute on {memberName}'s repayment of {amount} was cleared: {reason}",
+    "installment_soon": "A loan installment of {amount} is due by {dueDate}.",
+    "installment_overdue": "A loan installment of {amount} that was due on {dueDate} is overdue.",
     "unknown": "You have a new update."
   }
 }

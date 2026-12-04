@@ -9,6 +9,7 @@ import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/services/audit";
 import { overdueMembers } from "@/lib/services/dashboard";
 import { ensureDues, istDate } from "@/lib/services/dues";
+import { listLoans, loanLink } from "@/lib/services/loans";
 import { paidByDue } from "@/lib/services/members";
 
 /**
@@ -76,7 +77,32 @@ export async function ensureReminders(db: Db | Tx, now: Date = new Date()): Prom
       dedupeKey: `dues:${row.id}:${overdue ? "overdue" : "soon"}`,
     });
   }
-  return (await send(db, list)).length;
+  return (await send(db, [...list, ...(await installmentReminders(db, now))])).length;
+}
+
+/** The same two reminders for each unpaid installment of a loan being repaid. */
+async function installmentReminders(db: Db | Tx, now: Date): Promise<Reminder[]> {
+  const running = await listLoans(db, {
+    viewer: { id: "", role: "owner" },
+    status: "disbursed",
+    now,
+  });
+  if (running.length === 0) return [];
+  const today = istDate(now);
+  return running.flatMap((loan) =>
+    loan.installments
+      .filter((i) => i.status !== "paid" && daysBetween(today, i.dueDate) <= REMIND_DAYS_BEFORE)
+      .map((i) => {
+        const overdue = today > i.dueDate;
+        return {
+          memberId: loan.memberId,
+          type: overdue ? "installment_overdue" : "installment_soon",
+          params: { amountPaise: i.amountPaise - i.paidPaise, dueDate: dmy(i.dueDate) },
+          link: loanLink(loan.id),
+          dedupeKey: `installment:${loan.id}:${i.seq}:${overdue ? "overdue" : "soon"}`,
+        };
+      }),
+  );
 }
 
 export interface RemindOutcome {

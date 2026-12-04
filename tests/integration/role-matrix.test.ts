@@ -43,6 +43,16 @@ import { GET as loanGet } from "@/app/api/loans/[id]/route";
 import { POST as loanCancel } from "@/app/api/loans/[id]/cancel/route";
 import { POST as loanDecision } from "@/app/api/loans/[id]/decision/route";
 import { POST as loanDisburse } from "@/app/api/loans/[id]/disburse/route";
+import { POST as loanRepay } from "@/app/api/loans/[id]/repayments/route";
+import { GET as repaymentGet } from "@/app/api/loan-repayments/[id]/route";
+import { POST as repaymentConfirm } from "@/app/api/loan-repayments/[id]/confirm/route";
+import { POST as repaymentDispute } from "@/app/api/loan-repayments/[id]/dispute/route";
+import { POST as repaymentVerify } from "@/app/api/loan-repayments/[id]/verify/route";
+import { POST as repaymentReject } from "@/app/api/loan-repayments/[id]/reject/route";
+import { POST as repaymentClear } from "@/app/api/loan-repayments/[id]/clear-dispute/route";
+import { POST as repaymentBulk } from "@/app/api/loan-repayments/bulk/route";
+import { POST as repaymentBulkVerify } from "@/app/api/loan-repayments/bulk/verify/route";
+import { POST as repaymentBulkReject } from "@/app/api/loan-repayments/bulk/reject/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
@@ -406,6 +416,76 @@ const MATRIX: Row[] = [
     path: `/api/loans/${ANY_UUID}/disburse`,
     handler: loanDisburse as Handler,
     allowed: STAFF,
+  },
+  {
+    file: "loans/[id]/repayments/route.ts",
+    method: "POST",
+    path: `/api/loans/${ANY_UUID}/repayments`,
+    handler: loanRepay as Handler,
+    allowed: STAFF,
+  },
+  {
+    file: "loan-repayments/[id]/route.ts",
+    method: "GET",
+    path: `/api/loan-repayments/${ANY_UUID}`,
+    handler: repaymentGet as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "loan-repayments/[id]/confirm/route.ts",
+    method: "POST",
+    path: `/api/loan-repayments/${ANY_UUID}/confirm`,
+    handler: repaymentConfirm as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "loan-repayments/[id]/dispute/route.ts",
+    method: "POST",
+    path: `/api/loan-repayments/${ANY_UUID}/dispute`,
+    handler: repaymentDispute as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "loan-repayments/[id]/verify/route.ts",
+    method: "POST",
+    path: `/api/loan-repayments/${ANY_UUID}/verify`,
+    handler: repaymentVerify as Handler,
+    allowed: ["owner", "president"],
+  },
+  {
+    file: "loan-repayments/[id]/reject/route.ts",
+    method: "POST",
+    path: `/api/loan-repayments/${ANY_UUID}/reject`,
+    handler: repaymentReject as Handler,
+    allowed: ["owner", "president"],
+  },
+  {
+    file: "loan-repayments/[id]/clear-dispute/route.ts",
+    method: "POST",
+    path: `/api/loan-repayments/${ANY_UUID}/clear-dispute`,
+    handler: repaymentClear as Handler,
+    allowed: ["owner", "president"],
+  },
+  {
+    file: "loan-repayments/bulk/route.ts",
+    method: "POST",
+    path: `/api/loan-repayments/bulk`,
+    handler: repaymentBulk as Handler,
+    allowed: STAFF,
+  },
+  {
+    file: "loan-repayments/bulk/verify/route.ts",
+    method: "POST",
+    path: `/api/loan-repayments/bulk/verify`,
+    handler: repaymentBulkVerify as Handler,
+    allowed: ["owner", "president"],
+  },
+  {
+    file: "loan-repayments/bulk/reject/route.ts",
+    method: "POST",
+    path: `/api/loan-repayments/bulk/reject`,
+    handler: repaymentBulkReject as Handler,
+    allowed: ["owner", "president"],
   },
 ];
 

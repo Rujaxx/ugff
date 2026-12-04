@@ -439,8 +439,9 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 **Done 2026-12-05:** `POST /api/loans/:id/disburse` (Cashier, President or Owner, including the Cashier's own loan, per the record-book rule): approved only, date between approval and today, balance re-checked under the fund lock, one `loan_out` entry, audited; two payouts at once cannot overspend. As SPEC says, the check is cash plus bank together, so one account can go below zero if money was really taken from the other: worth deciding whether to check per account. 159 unit, 695 integration, 102 phone browser tests pass.
 
 ### T7.5 Repayments and closure (M)
-**Acceptance:** [ ] AT-09: both confirmation modes; confirm, verify, reject, dispute; oldest installment first; over-repaying refused; zero balance closes the loan; bulk repayments (CAS-21).
+**Acceptance:** [x] AT-09: both confirmation modes; confirm, verify, reject, dispute; oldest installment first; over-repaying refused; zero balance closes the loan; bulk repayments (CAS-21).
 **Depends:** T7.1, T7.4.
+**Done 2026-12-05:** Repayments use the payment steps: `POST /api/loans/:id/repayments` (Cashier, President or Owner), `/api/loan-repayments/:id` with confirm, dispute, verify, reject and clear-dispute, and bulk record, verify and reject (CAS-21, at most 50). Both confirmation modes; only verified money counts and fills the oldest installment first; more than is still owed (counting what is waiting) is refused; zero balance closes the loan and tells the borrower; one `loan_back` cash entry each. Installment reminders added to `ensureReminders()`. The cash book names the borrower and links to the loan. 159 unit, 751 integration, 102 phone browser tests pass.
 
 ### T7.6 Loan screens: list and request (M)
 **Acceptance:** [ ] S14, S15; "Funds available now" tag; Loans back in the menu.

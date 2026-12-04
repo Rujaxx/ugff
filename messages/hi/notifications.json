@@ -25,6 +25,15 @@
     "loan_rejected": "आपका {amount} का ऋण अनुरोध स्वीकृत नहीं हुआ: {reason}",
     "loan_to_disburse": "{memberName} का {amount} का ऋण स्वीकृत है। राशि देने पर दर्ज करें।",
     "loan_disbursed": "{memberName} का {amount} का ऋण दिया गया दर्ज हुआ।",
+    "loan_closed": "आपका {amount} का ऋण पूरा चुका दिया गया और बंद हुआ।",
+    "repayment_recorded": "आपके नाम {amount} की ऋण अदायगी दर्ज हुई है। कृपया पुष्टि करें।",
+    "repayment_confirmed": "{memberName} ने {amount} की अदायगी की पुष्टि की। रसीद {receiptNo}।",
+    "repayment_verified": "{memberName} की {amount} की अदायगी सत्यापित हो गई। रसीद {receiptNo}।",
+    "repayment_rejected": "{memberName} की {amount} की अदायगी अस्वीकार की गई: {reason}",
+    "repayment_disputed": "{memberName} ने {amount} की अदायगी पर आपत्ति की है।",
+    "repayment_dispute_cleared": "{memberName} की {amount} की अदायगी की आपत्ति हटाई गई: {reason}",
+    "installment_soon": "{amount} की ऋण किस्त {dueDate} तक देय है।",
+    "installment_overdue": "{dueDate} को देय {amount} की ऋण किस्त अतिदेय है।",
     "unknown": "आपके लिए एक नई सूचना है।"
   }
 }
