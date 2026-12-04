@@ -57,6 +57,29 @@ export const loanDecisionSchema = z.discriminatedUnion("decision", [
 ]);
 export type LoanDecisionInput = z.output<typeof loanDecisionSchema>;
 
+/** How money changed hands, for a disbursement. A UPI or bank transfer needs its reference. */
+export const disburseSchema = z
+  .strictObject({
+    method: z.enum(["cash", "upi", "bank"], { error: "Choose cash, UPI or bank." }),
+    reference: z
+      .string()
+      .trim()
+      .max(100, "The reference is too long.")
+      .transform((v) => (v === "" ? null : v))
+      .nullish(),
+    disbursedOn: z.iso.date("Enter the date, like 2026-12-03."),
+  })
+  .superRefine((v, ctx) => {
+    if (v.method !== "cash" && !v.reference) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["reference"],
+        message: "Enter the UPI or bank reference.",
+      });
+    }
+  });
+export type DisburseInput = z.output<typeof disburseSchema>;
+
 /** `GET /api/loans`. A member's `memberId` is ignored by the server. */
 export const loansQuerySchema = z.object({
   status: z.enum(LOAN_STATUSES).optional(),

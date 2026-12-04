@@ -24,6 +24,7 @@
     "loan_approved": "Your loan of {amount} is approved.",
     "loan_rejected": "Your loan request of {amount} was not approved: {reason}",
     "loan_to_disburse": "A loan of {amount} for {memberName} is approved. Record it when you hand it over.",
+    "loan_disbursed": "The loan of {amount} for {memberName} was recorded as paid out.",
     "unknown": "You have a new update."
   }
 }

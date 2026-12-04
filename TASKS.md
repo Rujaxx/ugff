@@ -434,8 +434,9 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 **Done 2026-12-05:** `POST /api/loans/:id/decision`: only the ROLE-03 approver, never your own (403); approve up to the asked amount with dated installments that must add up exactly (new 422 code `installments_mismatch`), dates from today and increasing, the Owner's installment cap applied; the fund is locked while the balance is checked (422 `insufficient_funds`). Reject needs a note. Waiting is simply not deciding. Approved but undisbursed loans do not reserve money (FRD checks the balance only); the check repeats at disbursement. 159 unit, 688 integration, 102 phone browser tests pass.
 
 ### T7.4 Disburse (S) — **TF**
-**Acceptance:** [ ] approved only; balance re-checked under the same lock; one `loan_out` entry; two parallel disbursements cannot overspend.
+**Acceptance:** [x] approved only; balance re-checked under the same lock; one `loan_out` entry; two parallel disbursements cannot overspend.
 **Depends:** T7.3.
+**Done 2026-12-05:** `POST /api/loans/:id/disburse` (Cashier, President or Owner, including the Cashier's own loan, per the record-book rule): approved only, date between approval and today, balance re-checked under the fund lock, one `loan_out` entry, audited; two payouts at once cannot overspend. As SPEC says, the check is cash plus bank together, so one account can go below zero if money was really taken from the other: worth deciding whether to check per account. 159 unit, 695 integration, 102 phone browser tests pass.
 
 ### T7.5 Repayments and closure (M)
 **Acceptance:** [ ] AT-09: both confirmation modes; confirm, verify, reject, dispute; oldest installment first; over-repaying refused; zero balance closes the loan; bulk repayments (CAS-21).

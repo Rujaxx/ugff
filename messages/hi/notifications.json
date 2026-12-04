@@ -24,6 +24,7 @@
     "loan_approved": "आपका {amount} का ऋण स्वीकृत हुआ।",
     "loan_rejected": "आपका {amount} का ऋण अनुरोध स्वीकृत नहीं हुआ: {reason}",
     "loan_to_disburse": "{memberName} का {amount} का ऋण स्वीकृत है। राशि देने पर दर्ज करें।",
+    "loan_disbursed": "{memberName} का {amount} का ऋण दिया गया दर्ज हुआ।",
     "unknown": "आपके लिए एक नई सूचना है।"
   }
 }

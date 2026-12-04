@@ -42,6 +42,7 @@ import { POST as loansPost } from "@/app/api/loans/route";
 import { GET as loanGet } from "@/app/api/loans/[id]/route";
 import { POST as loanCancel } from "@/app/api/loans/[id]/cancel/route";
 import { POST as loanDecision } from "@/app/api/loans/[id]/decision/route";
+import { POST as loanDisburse } from "@/app/api/loans/[id]/disburse/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
@@ -398,6 +399,13 @@ const MATRIX: Row[] = [
     path: `/api/loans/${ANY_UUID}/decision`,
     handler: loanDecision as Handler,
     allowed: ["owner", "president"],
+  },
+  {
+    file: "loans/[id]/disburse/route.ts",
+    method: "POST",
+    path: `/api/loans/${ANY_UUID}/disburse`,
+    handler: loanDisburse as Handler,
+    allowed: STAFF,
   },
 ];
 

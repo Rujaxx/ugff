@@ -11,10 +11,15 @@ import { audit } from "@/lib/services/audit";
 import { lockFund } from "@/lib/services/cashbook";
 import { istDate, type Viewer } from "@/lib/services/dues";
 import { notify } from "@/lib/services/notifications";
-import { nameOf } from "@/lib/services/posted-money";
+import { accountFor, nameOf, others, postCash } from "@/lib/services/posted-money";
 import { violatedConstraint } from "@/lib/services/setup-owner";
 import { getSettings } from "@/lib/services/settings";
-import type { LoanDecisionInput, LoanRequestInput, LoanStatus } from "@/lib/validation/loan.schema";
+import type {
+  DisburseInput,
+  LoanDecisionInput,
+  LoanRequestInput,
+  LoanStatus,
+} from "@/lib/validation/loan.schema";
 
 /**
  * Interest-free loans (FRD 5.4): requested, then approved or rejected, then disbursed, then
@@ -289,6 +294,91 @@ export async function decideLoan(
       })),
     );
   }
+  return updated!;
+}
+
+/**
+ * Record that an approved loan was handed over: one `loan_out` cash entry, with the balance
+ * checked again under the fund lock, so two payouts at once cannot spend the same money.
+ */
+export async function disburseLoan(
+  tx: Tx,
+  input: { actor: Viewer; loanId: string; data: DisburseInput; now?: Date; ip?: string | null },
+): Promise<LoanRow> {
+  const now = input.now ?? new Date();
+  const { actor, data } = input;
+  if (actor.role === "member") {
+    throw new AppError("forbidden", "Only the Cashier, President or Owner can record a payout.");
+  }
+  await lockFund(tx);
+  const loan = await lockLoan(tx, input.loanId);
+  if (loan.status !== "approved") {
+    throw new AppError("wrong_state", "Only an approved loan can be paid out.");
+  }
+  if (data.disbursedOn > istDate(now) || data.disbursedOn < istDate(loan.decidedAt!)) {
+    throw new AppError("invalid_input", "The date must be between the approval and today.", {
+      field: "disbursedOn",
+    });
+  }
+  const [borrower] = await tx
+    .select({ name: members.name, status: members.status })
+    .from(members)
+    .where(eq(members.id, loan.memberId));
+  if (borrower!.status !== "active") {
+    throw new AppError("wrong_state", "A loan cannot be paid out to an inactive member.");
+  }
+  const amountPaise = loan.approvedPaise!;
+  if (amountPaise > (await fundBalance(tx))) {
+    throw new AppError("insufficient_funds", "The fund does not hold that much today.");
+  }
+
+  const reference = data.reference ?? null;
+  const [updated] = await tx
+    .update(loans)
+    .set({
+      status: "disbursed",
+      disbursedOn: data.disbursedOn,
+      disbursedBy: actor.id,
+      disbursementMethod: data.method,
+      disbursementRef: reference,
+    })
+    .where(eq(loans.id, loan.id))
+    .returning();
+  await postCash(tx, {
+    account: accountFor(data.method),
+    direction: "out",
+    amountPaise,
+    category: "loan_out",
+    sourceType: "loan",
+    sourceId: loan.id,
+    entryDate: data.disbursedOn,
+    narration: "Loan paid out",
+    createdBy: actor.id,
+  });
+  await audit.log(tx, {
+    actorId: actor.id,
+    action: "loan.disburse",
+    entityType: "loans",
+    entityId: loan.id,
+    before: { status: loan.status },
+    after: {
+      status: "disbursed",
+      amountPaise,
+      method: data.method,
+      reference,
+      disbursedOn: data.disbursedOn,
+    },
+    ip: input.ip,
+  });
+  await notify(
+    tx,
+    others([loan.memberId, loan.decidedBy], actor.id).map((memberId) => ({
+      memberId,
+      type: "loan_disbursed",
+      params: { amountPaise, memberName: borrower!.name },
+      link: loanLink(loan.id),
+    })),
+  );
   return updated!;
 }
 
