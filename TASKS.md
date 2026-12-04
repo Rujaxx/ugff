@@ -370,9 +370,10 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 **Done 2026-12-04:** Loans, Approvals, Cash book, Expenses, Corrections, Reports and Audit are listed in `NOT_BUILT` (`lib/nav.ts`) and hidden; the task that adds a page deletes its key (a unit test fails until it does). 142 unit, 597 integration, 86 phone browser tests pass.
 
 ### T6.1 Forgotten password (S)
-**Acceptance:** [ ] the Owner can issue a reset link for an active member; the old password works until the link is used; using it sets the new password and ends the member's other sessions; older links stop working; audited; the Owner's own reset stays with `setup:owner`.
+**Acceptance:** [x] the Owner can issue a reset link for an active member; the old password works until the link is used; using it sets the new password and ends the member's other sessions; older links stop working; audited; the Owner's own reset stays with `setup:owner`.
 **Verify:** `npm run test:int -- invites`; Playwright: reset, old password refused, new one logs in.
 **Depends:** none · **Files:** `lib/services/invites.ts`, member actions on S20, `/invite/[token]`.
+**Done 2026-12-05:** Owner's member menu has "Reset password" for an active member (not the Owner). Same one-time 7-day link as an invite; the invite page says it is a reset. Using it ends the other sessions and clears a lockout; a newer link, the member's own password change or deactivation cancels it. 142 unit, 602 integration, 87 phone browser tests pass.
 
 ### T6.2 Approvals queue: payments (M)
 **Acceptance:** [ ] S07 lists pending payments the viewer may decide; checkboxes, "Verify n · ₹total" and one shared reject reason, using the T5.8 bulk APIs; own recordings are not selectable ("You recorded this"); disputed payments are listed; an item already handled is reported by name. Built so loans, expenses and corrections add a chip later.

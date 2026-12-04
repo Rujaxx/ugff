@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { expect, test, type Page } from "@playwright/test";
 import { hashPassword } from "@/lib/auth/password";
+import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { createDb } from "@/lib/db/client";
 import { members } from "@/lib/db/schema";
@@ -59,7 +60,7 @@ async function seedMember(status: "active" | "invited") {
         async (tx) => (await issueInvite(tx, { memberId: row.id, actorId: ownerId })).token,
       );
     }
-    return { national, token };
+    return { national, token, id: row.id };
   } finally {
     await handle.pool.end();
   }
@@ -79,6 +80,41 @@ test("login works and lands on the home screen", async ({ page }) => {
   await fillLogin(page, national, PASSWORD);
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("heading", { name: "Welcome, Asha Verma." })).toBeVisible();
+});
+
+test("a forgotten password: the Owner's link sets a new one and the old one stops", async ({
+  page,
+}) => {
+  const { national, id } = await seedMember("active");
+  const handle = createDb(testUrl!);
+  const ownerToken = (await createSession(handle.db, ownerId)).token;
+  await handle.pool.end();
+  await page
+    .context()
+    .addCookies([{ name: SESSION_COOKIE, value: ownerToken, url: "http://localhost:3200" }]);
+
+  await page.goto(`/members/${id}`);
+  await page.getByLabel("Member actions").click();
+  await page.getByRole("button", { name: "Reset password" }).click();
+  await page.getByRole("button", { name: "Create link" }).click();
+  const link = await page.getByLabel("Password reset link").inputValue();
+
+  // The member opens the link on their own phone.
+  await page.context().clearCookies();
+  await page.goto(new URL(link).pathname);
+  await expect(page.getByRole("heading", { name: "Hello, Asha Verma" })).toBeVisible();
+  const next = "a brand new password";
+  await page.getByLabel("Password", { exact: true }).fill(next);
+  await page.getByLabel("Confirm password").fill(next);
+  await page.getByRole("button", { name: "Set password and continue" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  await page.context().clearCookies();
+  await page.goto("/login");
+  await fillLogin(page, national, PASSWORD);
+  await expect(page.getByText("Phone number or password is incorrect.")).toBeVisible();
+  await fillLogin(page, national, next);
+  await expect(page).toHaveURL(/\/dashboard$/);
 });
 
 test("the login page fits the screen and keeps the +91 chip", async ({ page }, info) => {

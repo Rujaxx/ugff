@@ -95,7 +95,7 @@ async function send(method: string, url: string, body?: unknown) {
   return { ok: response.ok, code: json?.error?.code, field: json?.error?.field, data: json?.data };
 }
 
-/** S20 owner actions: edit, change role, deactivate or reactivate, and a new invite link. */
+/** S20 owner actions: edit, change role, deactivate or reactivate, and an invite or reset link. */
 export function MemberActions({
   member,
   impact,
@@ -284,7 +284,7 @@ export function MemberActions({
                 </button>
               </li>
             ) : null}
-            {member.status === "invited" ? (
+            {member.status === "invited" || (member.status === "active" && !isOwner) ? (
               <li>
                 <button type="button" className={item} onClick={() => open("invite")}>
                   {labels.newInvite}

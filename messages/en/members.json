@@ -60,7 +60,8 @@
     "copy": "Copy link",
     "copied": "Link copied",
     "copyFailed": "Could not copy. Select the link and copy it by hand.",
-    "expires": "Works once. Expires on {date}."
+    "expires": "Works once. Expires on {date}.",
+    "resetLink": "Password reset link"
   },
   "new": {
     "title": "Add member",
@@ -129,7 +130,10 @@
     "contributionAmountHint": "In rupees. Months already billed keep their amount.",
     "contributionMonth": "Starting from",
     "errAmount": "Enter an amount in rupees, like 500.",
-    "errMonth": "Choose this month or a later one."
+    "errMonth": "Choose this month or a later one.",
+    "resetPassword": "Reset password",
+    "resetTitle": "Reset password for {name}",
+    "resetBody": "Creates a one-time link for a new password. The old password works until the link is used. Share it only with this member."
   },
   "warn": {
     "noAmount": "No amount set",

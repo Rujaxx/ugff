@@ -1,13 +1,36 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { hashPassword } from "@/lib/auth/password";
 import type { Role } from "@/lib/auth/roles";
-import { createSession } from "@/lib/auth/session";
+import { createSession, deleteAllSessions } from "@/lib/auth/session";
 import { generateToken, hashToken } from "@/lib/auth/tokens";
 import { istParts } from "@/lib/dates";
 import type { Db, Tx } from "@/lib/db/client";
 import { invites, members } from "@/lib/db/schema";
 import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/services/audit";
+
+/**
+ * What a link is for. The same one-time link joins a new member or, for someone who has already
+ * joined, sets a new password (AUTH-06). It follows from the member's status, so it is not stored.
+ * The Owner never gets a link once joined: their recovery is `setup:owner`.
+ */
+export type InvitePurpose = "join" | "reset";
+
+function purposeFor(member: { status: string; role: string }): InvitePurpose | null {
+  if (member.status === "invited") return "join";
+  if (member.status === "active" && member.role !== "owner") return "reset";
+  return null;
+}
+
+/** Make every unused link of a member stop working now. Returns how many there were. */
+export async function cancelOpenInvites(tx: Tx, memberId: string, now: Date): Promise<number> {
+  const cancelled = await tx
+    .update(invites)
+    .set({ expiresAt: now })
+    .where(and(eq(invites.memberId, memberId), isNull(invites.usedAt), gt(invites.expiresAt, now)))
+    .returning({ id: invites.id });
+  return cancelled.length;
+}
 
 /** An invite link works once and for seven days. */
 export const INVITE_DAYS = 7;
@@ -22,9 +45,10 @@ export interface IssueInviteInput {
 }
 
 /**
- * Create a fresh invite for a member who has not joined yet. Any earlier unused invite for the
- * same member is cancelled (expired on the spot), so only the newest link ever works. Only the
- * hash of the token is stored; the token itself is returned once, for the link.
+ * Create a fresh link: an invite for a member who has not joined yet, or a password reset for one
+ * who has. The old password keeps working until the link is used. Any earlier unused link for the
+ * same member is cancelled, so only the newest one ever works. Only the hash of the token is
+ * stored; the token itself is returned once, for the link.
  */
 export async function issueInvite(
   tx: Tx,
@@ -33,20 +57,20 @@ export async function issueInvite(
   const now = input.now ?? new Date();
 
   const [member] = await tx
-    .select({ id: members.id, status: members.status })
+    .select({ id: members.id, status: members.status, role: members.role })
     .from(members)
     .where(eq(members.id, input.memberId))
     .for("update");
   if (!member) throw new AppError("not_found", "That member does not exist.");
-  if (member.status !== "invited") {
-    throw new AppError("wrong_state", "Only a member who has not joined yet can be invited.");
+  const purpose = purposeFor(member);
+  if (!purpose) {
+    throw new AppError(
+      "wrong_state",
+      "A link cannot be created for an inactive member or for the Owner.",
+    );
   }
 
-  const cancelled = await tx
-    .update(invites)
-    .set({ expiresAt: now })
-    .where(and(eq(invites.memberId, member.id), isNull(invites.usedAt), gt(invites.expiresAt, now)))
-    .returning({ id: invites.id });
+  const cancelled = await cancelOpenInvites(tx, member.id, now);
 
   const { token, hash } = generateToken();
   const expiresAt = new Date(now.getTime() + INVITE_DAYS * DAY_MS);
@@ -57,10 +81,10 @@ export async function issueInvite(
 
   await audit.log(tx, {
     actorId: input.actorId,
-    action: "invite.create",
+    action: purpose === "join" ? "invite.create" : "password.reset_link",
     entityType: "members",
     entityId: member.id,
-    after: { inviteId: created.id, expiresAt, cancelledInvites: cancelled.length },
+    after: { inviteId: created.id, expiresAt, cancelledInvites: cancelled },
     ip: input.ip,
   });
   return { token, expiresAt };
@@ -82,9 +106,10 @@ export interface AcceptInviteResult {
 }
 
 /**
- * Use an invite: set the member's password and language, activate them, mark the invite used
- * and sign them in. Unknown, used and expired tokens each fail with their own clear error. The
- * invite row is locked, so two people opening the same link cannot both succeed.
+ * Use a link: set the member's password and language, mark the link used and sign them in. A new
+ * member is activated; for a password reset every other session ends first. Unknown, used and
+ * expired tokens each fail with their own clear error. The invite row is locked, so two people
+ * opening the same link cannot both succeed.
  */
 export async function acceptInvite(tx: Tx, input: AcceptInviteInput): Promise<AcceptInviteResult> {
   const now = input.now ?? new Date();
@@ -112,15 +137,18 @@ export async function acceptInvite(tx: Tx, input: AcceptInviteInput): Promise<Ac
     .from(members)
     .where(eq(members.id, invite.memberId))
     .for("update");
-  if (!member || member.status !== "invited") {
+  const purpose = member ? purposeFor(member) : null;
+  if (!member || !purpose) {
     throw new AppError("wrong_state", "This invite can no longer be used. Ask for a new one.");
   }
 
   const passwordHash = await hashPassword(input.password);
-  const joined = istParts(now);
+  const today = istParts(now);
   const joinedOn =
-    member.joinedOn ??
-    `${joined.year}-${String(joined.month).padStart(2, "0")}-${String(joined.day).padStart(2, "0")}`;
+    purpose === "join"
+      ? (member.joinedOn ??
+        `${today.year}-${String(today.month).padStart(2, "0")}-${String(today.day).padStart(2, "0")}`)
+      : member.joinedOn;
 
   await tx
     .update(members)
@@ -137,14 +165,21 @@ export async function acceptInvite(tx: Tx, input: AcceptInviteInput): Promise<Ac
     .where(eq(members.id, member.id));
   await tx.update(invites).set({ usedAt: now }).where(eq(invites.id, invite.id));
 
+  // Whoever knew the old password, or still holds a signed-in phone, is signed out.
+  const endedSessions = purpose === "reset" ? await deleteAllSessions(tx, member.id) : 0;
   const session = await createSession(tx, member.id, { userAgent: input.userAgent, now });
   await audit.log(tx, {
     actorId: member.id,
-    action: "invite.accept",
+    action: purpose === "join" ? "invite.accept" : "password.reset",
     entityType: "members",
     entityId: member.id,
     before: { status: member.status },
-    after: { status: "active", language: input.language, inviteId: invite.id },
+    after: {
+      status: "active",
+      language: input.language,
+      inviteId: invite.id,
+      ...(purpose === "reset" ? { endedSessions } : {}),
+    },
     ip: input.ip,
   });
   return {
@@ -159,7 +194,8 @@ export async function acceptInvite(tx: Tx, input: AcceptInviteInput): Promise<Ac
   };
 }
 
-export type InviteCheck = { state: "ok"; name: string } | { state: "invalid" | "used" | "expired" };
+export type InviteCheck =
+  { state: "ok"; name: string; purpose: InvitePurpose } | { state: "invalid" | "used" | "expired" };
 
 /**
  * Look at an invite link without using it, so the page can greet the member or explain why the
@@ -172,6 +208,7 @@ export async function inspectInvite(db: Db, token: string, now = new Date()): Pr
       expiresAt: invites.expiresAt,
       name: members.name,
       status: members.status,
+      role: members.role,
     })
     .from(invites)
     .innerJoin(members, eq(members.id, invites.memberId))
@@ -179,6 +216,7 @@ export async function inspectInvite(db: Db, token: string, now = new Date()): Pr
   if (!row) return { state: "invalid" };
   if (row.usedAt) return { state: "used" };
   if (row.expiresAt <= now) return { state: "expired" };
-  if (row.status !== "invited") return { state: "invalid" };
-  return { state: "ok", name: row.name };
+  const purpose = purposeFor(row);
+  if (!purpose) return { state: "invalid" };
+  return { state: "ok", name: row.name, purpose };
 }

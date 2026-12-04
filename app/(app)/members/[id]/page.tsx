@@ -41,6 +41,8 @@ export default async function MemberDetailPage({
   const locale = toLocale(rawLocale);
   const limited = session.role === "cashier";
   const isOwner = session.role === "owner";
+  // For someone who has already joined, the same one-time link resets the password.
+  const resetting = detail.status === "active";
   const impact = isOwner ? await deactivationImpact(getDb(), id) : null;
   const tabParam = Array.isArray(query.tab) ? query.tab[0] : query.tab;
   const tab = !limited && tabParam === "profile" ? "profile" : "dues";
@@ -71,7 +73,7 @@ export default async function MemberDetailPage({
                 changeRole: t("actions.changeRole"),
                 deactivate: t("actions.deactivate"),
                 reactivate: t("actions.reactivate"),
-                newInvite: t("actions.newInvite"),
+                newInvite: t(resetting ? "actions.resetPassword" : "actions.newInvite"),
                 addContribution: t("actions.addContribution"),
                 contributionTitle: t("actions.contributionTitle"),
                 contributionAmount: t("actions.contributionAmount"),
@@ -112,12 +114,14 @@ export default async function MemberDetailPage({
                 reactivateTitle: t("actions.reactivateTitle", { name: detail.name }),
                 reactivateBody: t("actions.reactivateBody"),
                 reactivateConfirm: t("actions.reactivateConfirm"),
-                inviteTitle: t("actions.inviteTitle", { name: detail.name }),
-                inviteBody: t("actions.inviteBody"),
+                inviteTitle: t(resetting ? "actions.resetTitle" : "actions.inviteTitle", {
+                  name: detail.name,
+                }),
+                inviteBody: t(resetting ? "actions.resetBody" : "actions.inviteBody"),
                 inviteCreate: t("actions.inviteCreate"),
                 close: t("actions.close"),
                 invite: {
-                  link: t("invite.link"),
+                  link: t(resetting ? "invite.resetLink" : "invite.link"),
                   copy: t("invite.copy"),
                   copied: t("invite.copied"),
                   copyFailed: t("invite.copyFailed"),

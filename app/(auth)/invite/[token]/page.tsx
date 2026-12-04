@@ -29,8 +29,12 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
       <BrandHeader logo={brand.logo} alt={c("app.logoAlt")} name={brand.name} />
       {check.state === "ok" ? (
         <>
-          <h1 className="font-serif text-title">{t("welcome", { name: check.name })}</h1>
-          <p className="mb-4 mt-1 text-body text-ink-muted">{t("intro")}</p>
+          <h1 className="font-serif text-title">
+            {t(check.purpose === "reset" ? "resetWelcome" : "welcome", { name: check.name })}
+          </h1>
+          <p className="mb-4 mt-1 text-body text-ink-muted">
+            {t(check.purpose === "reset" ? "resetIntro" : "intro")}
+          </p>
           <InviteForm
             token={token}
             language={current}

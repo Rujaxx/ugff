@@ -122,6 +122,7 @@ describe.skipIf(!testUrl)("member administration (AT-02)", () => {
       expect(await inspectInvite(handle.db, result.inviteToken, NOW)).toEqual({
         state: "ok",
         name: "Asha Verma",
+        purpose: "join",
       });
       expect(result.inviteExpiresAt.getTime() - NOW.getTime()).toBe(7 * 86_400_000);
 

@@ -11,6 +11,7 @@ import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
 import { auditLog, invites, members, sessions } from "@/lib/db/schema";
 import { login } from "@/lib/services/auth";
 import { acceptInvite, INVITE_DAYS, inspectInvite, issueInvite } from "@/lib/services/invites";
+import { changePassword, deactivateMember } from "@/lib/services/members";
 import { resetDatabase } from "../helpers/db";
 
 const testUrl = loadConfig().TEST_DATABASE_URL;
@@ -90,7 +91,7 @@ describe.skipIf(!testUrl)("invites", () => {
       ).toBe(newcomerId);
     });
 
-    it("refuses a member who has already joined, and one who does not exist", async () => {
+    it("refuses the joined Owner, and a member who does not exist", async () => {
       await expect(issue(ownerId)).rejects.toMatchObject({ code: "wrong_state" });
       await expect(issue("00000000-0000-4000-8000-000000000000")).rejects.toMatchObject({
         code: "not_found",
@@ -187,6 +188,115 @@ describe.skipIf(!testUrl)("invites", () => {
       const { token } = await issue();
       await handle.db.update(members).set({ status: "inactive" }).where(eq(members.id, newcomerId));
       await expect(accept(token)).rejects.toMatchObject({ code: "wrong_state" });
+    });
+  });
+
+  describe("resetting a forgotten password", () => {
+    const OLD = "the-old-password-1";
+    const NEW = "the-new-password-2";
+    const signIn = (password: string) =>
+      handle.db.transaction((tx) => login(tx, { phone: "+919822222222", password, now: T0 }));
+
+    /** A member who joined earlier, with a password and two signed-in devices. */
+    async function joined() {
+      await accept((await issue()).token, { password: OLD });
+      await createSession(handle.db, newcomerId, { now: T0 });
+    }
+    const sessionCount = async () =>
+      (await handle.db.select().from(sessions).where(eq(sessions.memberId, newcomerId))).length;
+
+    it("keeps the old password and sessions until the link is used", async () => {
+      await joined();
+      const { token } = await issue();
+
+      expect(await inspectInvite(handle.db, token, T0)).toEqual({
+        state: "ok",
+        name: "Newcomer",
+        purpose: "reset",
+      });
+      expect((await signIn(OLD)).ok).toBe(true);
+      expect(await sessionCount()).toBe(3);
+      expect(await actions()).toContain("password.reset_link");
+    });
+
+    it("sets the new password, ends the other sessions and keeps the join date", async () => {
+      await joined();
+      await handle.db
+        .update(members)
+        .set({ joinedOn: "2025-01-15", failedLogins: 3, lockedUntil: new Date(T0.getTime() + 1e6) })
+        .where(eq(members.id, newcomerId));
+
+      const result = await accept((await issue()).token, { password: NEW });
+
+      expect(await sessionCount()).toBe(1);
+      expect(await readSession(handle.db, result.token, T0)).toMatchObject({ name: "Newcomer" });
+      expect(await memberRow()).toMatchObject({
+        status: "active",
+        joinedOn: "2025-01-15",
+        failedLogins: 0,
+        lockedUntil: null,
+      });
+      expect((await signIn(OLD)).ok).toBe(false);
+      expect((await signIn(NEW)).ok).toBe(true);
+      expect(await actions()).toContain("password.reset");
+    });
+
+    it("works once, and only the newest link works", async () => {
+      await joined();
+      const first = await issue();
+      const second = await issue(newcomerId, new Date(T0.getTime() + 1000));
+      const later = new Date(T0.getTime() + 2000);
+
+      await expect(accept(first.token, { now: later })).rejects.toMatchObject({
+        code: "invite_expired",
+      });
+      await accept(second.token, { password: NEW, now: later });
+      await expect(accept(second.token, { now: later })).rejects.toMatchObject({
+        code: "invite_used",
+      });
+    });
+
+    it("is cancelled when the member changes the password themselves", async () => {
+      await joined();
+      const [session] = await handle.db
+        .select()
+        .from(sessions)
+        .where(eq(sessions.memberId, newcomerId))
+        .limit(1);
+      const { token } = await issue();
+
+      await handle.db.transaction((tx) =>
+        changePassword(tx, {
+          session: {
+            id: session.id,
+            memberId: newcomerId,
+            role: "member",
+            name: "Newcomer",
+            language: "hi",
+          },
+          currentPassword: OLD,
+          newPassword: NEW,
+          now: T0,
+        }),
+      );
+
+      await expect(accept(token, { now: new Date(T0.getTime() + 1000) })).rejects.toMatchObject({
+        code: "invite_expired",
+      });
+    });
+
+    it("stays dead after the member is deactivated and reactivated", async () => {
+      await joined();
+      const { token } = await issue();
+      await handle.db.transaction((tx) =>
+        deactivateMember(tx, { memberId: newcomerId, actorId: ownerId, now: T0 }),
+      );
+      await expect(issue()).rejects.toMatchObject({ code: "wrong_state" });
+      await handle.db.update(members).set({ status: "active" }).where(eq(members.id, newcomerId));
+
+      await expect(accept(token, { now: new Date(T0.getTime() + 1000) })).rejects.toMatchObject({
+        code: "invite_expired",
+      });
     });
   });
 
@@ -306,8 +416,9 @@ describe.skipIf(!testUrl)("invites", () => {
   describe("inspecting a link for the page", () => {
     it("names the member for a good link and never uses it up", async () => {
       const { token } = await issue();
-      expect(await inspectInvite(handle.db, token, T0)).toEqual({ state: "ok", name: "Newcomer" });
-      expect(await inspectInvite(handle.db, token, T0)).toEqual({ state: "ok", name: "Newcomer" });
+      const good = { state: "ok", name: "Newcomer", purpose: "join" };
+      expect(await inspectInvite(handle.db, token, T0)).toEqual(good);
+      expect(await inspectInvite(handle.db, token, T0)).toEqual(good);
       await accept(token); // still works after being inspected
     });
 

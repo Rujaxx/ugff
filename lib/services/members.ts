@@ -3,7 +3,6 @@ import {
   asc,
   desc,
   eq,
-  gt,
   ilike,
   inArray,
   isNull,
@@ -21,7 +20,6 @@ import type { Db, Tx } from "@/lib/db/client";
 import {
   contributionRules,
   dues,
-  invites,
   members,
   paymentAllocations,
   payments,
@@ -29,6 +27,7 @@ import {
 } from "@/lib/db/schema";
 import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/services/audit";
+import { cancelOpenInvites } from "@/lib/services/invites";
 import { allRules, resolveAmount, type RuleRow } from "@/lib/services/contribution-rules";
 import { LOCKOUT_MINUTES, MAX_FAILED_LOGINS } from "@/lib/services/auth";
 
@@ -113,6 +112,7 @@ export async function changePassword(
     .delete(sessions)
     .where(and(eq(sessions.memberId, member.id), ne(sessions.id, session.id)))
     .returning({ id: sessions.id });
+  await cancelOpenInvites(tx, member.id, now);
   await audit.log(tx, {
     actorId: member.id,
     action: "member.password_change",
@@ -156,12 +156,7 @@ export async function deactivateMember(
     .delete(sessions)
     .where(eq(sessions.memberId, member.id))
     .returning({ id: sessions.id });
-  await tx
-    .update(invites)
-    .set({ expiresAt: now })
-    .where(
-      and(eq(invites.memberId, member.id), isNull(invites.usedAt), gt(invites.expiresAt, now)),
-    );
+  await cancelOpenInvites(tx, member.id, now);
   await audit.log(tx, {
     actorId: input.actorId,
     action: "member.deactivate",
