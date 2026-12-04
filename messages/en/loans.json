@@ -105,6 +105,8 @@
     "overBalance": "More than the group balance",
     "overAsked": "More than was asked for",
     "count": "Number of installments",
+    "fewer": "Remove an installment",
+    "more": "Add an installment",
     "firstDate": "First due date",
     "split": "Split equally",
     "dateLabel": "Due date {n}",

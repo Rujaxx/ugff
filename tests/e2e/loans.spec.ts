@@ -15,12 +15,14 @@ import {
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
 let president: Person;
+let cashier: Person;
 let asha: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
   const owner = await addMember("Olive Owner", "owner");
   president = await addMember("Priya President", "president");
+  cashier = await addMember("Chetan Cashier", "cashier");
   asha = await addMember("Asha Verma");
   await withDb((db) =>
     db.transaction((tx) =>
@@ -72,4 +74,66 @@ test("the borrower can withdraw the request", async ({ page }) => {
   await page.getByRole("dialog").getByRole("button", { name: "Withdraw it" }).click();
   await expect(page.getByRole("main")).toContainText("Cancelled");
   await expect(page.getByRole("button", { name: "Cancel request" })).toHaveCount(0);
+});
+
+test("the President approves with an equal split and the Cashier pays it out", async ({ page }) => {
+  await signInAs(page, asha);
+  await page.goto("/loans/new");
+  await page.getByLabel("Amount").fill("10000");
+  await page.getByLabel("What is it for?").fill("School fees");
+  await page.getByRole("button", { name: "Submit request" }).click();
+  await expect(page.getByTestId("loan-amount")).toHaveText("₹10,000");
+  await expect(page.getByRole("button", { name: "Approve…" })).toHaveCount(0);
+  const url = page.url().split("?")[0]!;
+
+  await signInAs(page, president);
+  await page.goto(url);
+  await expect(page.getByTestId("group-balance")).toContainText("₹50,000");
+  await page.getByRole("button", { name: "Keep pending" }).click();
+  await expect(page.getByRole("main")).toContainText("Left pending.");
+  await page.getByRole("button", { name: "Approve…" }).click();
+  const sheet = page.getByRole("dialog", { name: "Approve the loan" });
+  await sheet.getByLabel("Approved amount").fill("60000");
+  await expect(sheet).toContainText("More than the group balance");
+  await sheet.getByLabel("Approved amount").fill("9000");
+  await sheet.getByRole("button", { name: "Remove an installment" }).click();
+  await sheet.getByRole("button", { name: "Remove an installment" }).click();
+  await sheet.getByRole("button", { name: "Remove an installment" }).click();
+  await sheet.getByLabel("Amount 1", { exact: true }).fill("5000");
+  await expect(sheet.getByLabel("Amount 3", { exact: true })).toHaveValue("1000");
+  await expect(sheet.getByTestId("split-total")).toHaveText("Total ₹9,000 of ₹9,000");
+  expect(await fitsWidth(page)).toBe(true);
+  await sheet.getByRole("button", { name: "Approve ₹9,000" }).click();
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(page.getByRole("main")).toContainText("Approved");
+  await expect(page.getByTestId("installment")).toHaveCount(3);
+
+  await signInAs(page, cashier);
+  await page.goto(url);
+  await page.getByRole("button", { name: "Record disbursement" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Record payout" }).click();
+  await expect(page.getByRole("main")).toContainText("Being repaid");
+  await expect(page.getByTestId("outstanding")).toHaveText("₹9,000");
+  await expect(page.getByRole("main")).toContainText("No repayments yet.");
+  expect(await fitsWidth(page)).toBe(true);
+});
+
+test("a request can be rejected with a reason", async ({ page }) => {
+  const ben = await addMember("Ben Dsouza");
+  await signInAs(page, ben);
+  await page.goto("/loans/new");
+  await page.getByLabel("Amount").fill("1000");
+  await page.getByLabel("What is it for?").fill("Phone");
+  await page.getByRole("button", { name: "Submit request" }).click();
+  await expect(page.getByTestId("loan-amount")).toHaveText("₹1,000");
+  const url = page.url().split("?")[0]!;
+
+  await signInAs(page, president);
+  await page.goto(url);
+  await page.getByRole("button", { name: "Reject…" }).click();
+  const sheet = page.getByRole("dialog", { name: "Reject the request" });
+  await sheet.getByLabel("Why?").fill("Next month please");
+  await sheet.getByRole("button", { name: "Reject", exact: true }).click();
+  await expect(page.getByRole("main")).toContainText("Next month please");
+  await expect(page.getByRole("button", { name: "Approve…" })).toHaveCount(0);
 });

@@ -449,8 +449,9 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 **Done 2026-12-05:** S14 list (status chips, cards, outstanding, next installment, overdue, `Funds available now`) and S15 request form (installment stepper with a per-month hint, caps shown, one active loan explained), with a first version of S16 (amount, status, facts, cancel). Loans is back in the menu. New `loans` messages (en, hi) and `lib/fill.ts`. Group balance is shown to Cashier, President and Owner only. 163 unit, 751 integration, 105 phone browser tests pass.
 
 ### T7.7 Loan detail and decision screen (M)
-**Acceptance:** [ ] S16 with the installment builder (equal split, editable, live total), disburse sheet, timeline.
+**Acceptance:** [x] S16 with the installment builder (equal split, editable, live total), disburse sheet, timeline.
 **Depends:** T7.3, T7.4, T7.6.
+**Done 2026-12-05:** S16 complete: amount hero, facts, group balance and funds for waiting loans, timeline, installments with state, repayments list, outstanding tile. The approver gets Approve (amount prefilled with the lower of request and balance, installment builder with equal split and a last line that absorbs edits, live total, confirm sheet), Reject with a reason and Keep pending. Staff record the payout. Note: Keep pending stores nothing; it only leaves the request waiting, and the funds tag is worked out live. 163 unit, 751 integration, 107 phone browser tests pass.
 
 ### T7.8 Repayment screens and joining up (M)
 **Acceptance:** [ ] record and confirm repayments, repayment round sheet, loans in Approvals and on the homes; end-to-end loan life on the phone project.
