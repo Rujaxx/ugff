@@ -1,0 +1,117 @@
+import { Phone } from "lucide-react";
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { list, Panel, quietLink, RowLink, secondaryButton, Tile } from "@/components/home/parts";
+import { buttonClass } from "@/components/ui/state-panel";
+import type { Session } from "@/lib/auth/session";
+import { getDb } from "@/lib/db/client";
+import { dmy } from "@/lib/format";
+import { formatRupees } from "@/lib/money";
+import { overdueMembers, pendingCount, recentRecordedBy } from "@/lib/services/dashboard";
+import { duesSummary } from "@/lib/services/dues";
+import { getSettings } from "@/lib/services/settings";
+
+type Status = "pending_verification" | "verified" | "rejected" | "reversed";
+
+/** S04: what the Cashier does at a meeting and who still owes. */
+export async function CashierHome({ session }: { session: Session }) {
+  const db = getDb();
+  const viewer = { id: session.memberId, role: session.role };
+  const now = new Date();
+  const [t, tp] = await Promise.all([getTranslations("home"), getTranslations("payments")]);
+  const summary = await duesSummary(db, { viewer, now });
+  const settings = await getSettings(db);
+  const awaiting = settings.requireMemberConfirmation ? await pendingCount(db) : null;
+  const overdue = await overdueMembers(db, now);
+  const recent = await recentRecordedBy(db, session.memberId);
+
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        <Link href="/payments/collect" className={buttonClass}>
+          {t("cashier.collect")}
+        </Link>
+        <Link href="/payments/new" className={secondaryButton}>
+          {t("cashier.record")}
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <Tile
+          testId="tile-collected"
+          label={t("cashier.collected")}
+          value={formatRupees(summary.collectedPaise)}
+          note={t("cashier.of", { amount: formatRupees(summary.expectedPaise) })}
+          href="/dues"
+        />
+        {awaiting === null ? null : (
+          <Tile
+            testId="tile-awaiting"
+            label={t("cashier.awaiting")}
+            value={String(awaiting)}
+            href="/payments?status=awaiting"
+          />
+        )}
+        <Tile testId="tile-overdue" label={t("cashier.overdue")} value={String(overdue.length)} />
+      </div>
+
+      <Panel title={t("cashier.overdueTitle")} testId="overdue-list">
+        {overdue.length === 0 ? (
+          <p className="text-body text-ink-muted">{t("cashier.noOverdue")}</p>
+        ) : (
+          <ul className={list}>
+            {overdue.map((m) => (
+              <li
+                key={m.id}
+                data-testid="overdue-row"
+                className="flex items-center gap-3 px-4 py-2"
+              >
+                <span className="flex-1">
+                  <span className="block text-body">{m.name}</span>
+                  <span className="block text-meta text-ink-muted">
+                    {formatRupees(m.balancePaise)} · {t("cashier.months", { count: m.months })}
+                  </span>
+                </span>
+                <a
+                  href={`tel:${m.phone}`}
+                  aria-label={t("cashier.call", { name: m.name })}
+                  className="inline-flex size-11 items-center justify-center rounded-card border border-line"
+                >
+                  <Phone size={20} strokeWidth={1.75} aria-hidden="true" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      <Panel
+        title={t("recent.mine")}
+        aside={
+          <Link href="/cashbook" className={quietLink}>
+            {t("fund.cashbook")}
+          </Link>
+        }
+      >
+        {recent.length === 0 ? (
+          <p className="text-body text-ink-muted">{t("recent.empty")}</p>
+        ) : (
+          <ul className={list}>
+            {recent.map((p) => (
+              <RowLink key={p.id} href={`/payments/${p.id}`}>
+                <span>
+                  <span className="block text-body">{p.memberName}</span>
+                  <span className="block text-meta text-ink-muted">
+                    {dmy(p.paidOn)} · {tp(`list.status.${p.status as Status}`)}
+                    {p.memberResponse === "disputed" ? ` · ${tp("list.status.disputed")}` : ""}
+                  </span>
+                </span>
+                <span className="font-serif text-lead">{formatRupees(p.amountPaise)}</span>
+              </RowLink>
+            ))}
+          </ul>
+        )}
+      </Panel>
+    </>
+  );
+}

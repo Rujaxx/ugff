@@ -394,9 +394,10 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 **Done 2026-12-05:** `GET /api/cashbook` (staff, running balance per account, opening first, date filter with brought-forward balance) and `GET /api/fund` (member: total only). `/cashbook` screen with Cash and Bank tabs, in the Owner and President menu; the Cashier reaches it from Home (T6.5). Loans outstanding already counts disbursed loans minus verified repayments. 150 unit and 627 integration tests pass; phone browser suite 92 passed with 3 menu-label expectations then fixed and rerun.
 
 ### T6.5 Role homes (M)
-**Acceptance:** [ ] S03 to S06 as specified, built from existing data: dues card, items needing action, fund tile, overdue list, Owner setup checklist and backup card. Loan tiles arrive with step 7.
+**Acceptance:** [x] S03 to S06 as specified, built from existing data: dues card, items needing action, fund tile, overdue list, Owner setup checklist and backup card. Loan tiles arrive with step 7.
 **Verify:** Playwright per role at 360 px; a member sees no other member's data.
 **Depends:** T6.2, T6.4 · **Files:** `app/(app)/dashboard/*`, `lib/services/dashboard.ts`.
+**Done 2026-12-05:** Role homes S03 to S06 on `/dashboard`, headed "Namaste, {name}": member month card, fund total and last payments; Cashier buttons, tiles, overdue list with call links and recent entries; President waiting list, fund split and alerts; Owner also members, collected vs expected, setup checklist and backup card. `npm run export` now records the export time (a `settings` row and an audit entry) so the backup card can show it. Everyone sees "Confirm all" for their own pending payments. Loan tiles come in step 7. 154 unit, 630 integration, 99 phone browser tests pass.
 
 ### T6.6 Reminders (S)
 **Acceptance:** [ ] `ensureReminders()` creates dues reminders 3 days before the due date and when overdue, never twice (dedupe key); the Cashier can "Remind" one or all overdue (CAS-22).

@@ -1,0 +1,67 @@
+{
+  "greeting": "नमस्ते, {name}",
+  "month": {
+    "paidBalance": "दिया {paid} · बाकी {balance}",
+    "onTime": "{date} तक समय पर",
+    "paidFull": "पूरा भुगतान हो गया। धन्यवाद।",
+    "none": "इस महीने आप पर कुछ देय नहीं है।",
+    "arrears": "पिछले महीनों का {amount} अब भी बाकी है।",
+    "hint": "अपने कोषाध्यक्ष को भुगतान करें। वे ऐप में दर्ज करेंगे और आप यहाँ देख सकेंगे।"
+  },
+  "fund": {
+    "title": "समूह निधि",
+    "total": "समूह शेष",
+    "cash": "नकद",
+    "bank": "बैंक",
+    "loans": "बकाया ऋण",
+    "cashbook": "कैश बुक खोलें"
+  },
+  "recent": {
+    "title": "हाल के भुगतान",
+    "mine": "हाल की प्रविष्टियाँ",
+    "all": "सभी देखें",
+    "empty": "अभी कोई भुगतान नहीं।"
+  },
+  "cashier": {
+    "collect": "भुगतान इकट्ठा करें",
+    "record": "एक भुगतान दर्ज करें",
+    "collected": "इस महीने जमा",
+    "of": "{amount} में से",
+    "awaiting": "पुष्टि बाकी",
+    "overdue": "अतिदेय",
+    "overdueTitle": "अतिदेय सदस्य",
+    "noOverdue": "कोई सदस्य अतिदेय नहीं।",
+    "months": "{count, plural, one {# महीना} other {# महीने}}",
+    "call": "{name} को फ़ोन करें"
+  },
+  "waiting": {
+    "title": "आपकी प्रतीक्षा में",
+    "none": "आपके लिए कुछ भी बाकी नहीं है।",
+    "payment": "सत्यापन के लिए भुगतान",
+    "disputed": "आपत्ति वाले भुगतान",
+    "oldest": "{days, plural, =0 {आज के} one {सबसे पुराना # दिन} other {सबसे पुराना # दिन}}"
+  },
+  "alerts": {
+    "title": "सूचनाएँ",
+    "overdue": "{count, plural, one {# सदस्य} other {# सदस्य}} अतिदेय",
+    "noAmount": "{count, plural, one {# सदस्य} other {# सदस्यों}} की कोई योगदान राशि नहीं",
+    "none": "कोई सूचना नहीं।"
+  },
+  "owner": {
+    "members": "सदस्य",
+    "membersCount": "{total} में से {active} सक्रिय",
+    "collected": "इस महीने जमा बनाम अपेक्षित",
+    "collectedOf": "{expected} में से {collected}",
+    "setup": "आरंभिक सूची",
+    "opening": "आरंभिक शेष दर्ज करें",
+    "joined": "सबको आमंत्रित करें और जुड़वाएँ",
+    "notJoined": "{count} अभी नहीं जुड़े",
+    "contributions": "हर सदस्य को योगदान राशि दें",
+    "done": "पूरा",
+    "toDo": "बाकी",
+    "backup": "बैकअप",
+    "lastExport": "पिछला निर्यात: {date}",
+    "noExport": "अभी तक कोई निर्यात नहीं।",
+    "backupDue": "बैकअप लें: \"npm run export\" चलाएँ और फ़ाइल सुरक्षित रखें।"
+  }
+}

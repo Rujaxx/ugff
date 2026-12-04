@@ -1,0 +1,67 @@
+{
+  "greeting": "Namaste, {name}",
+  "month": {
+    "paidBalance": "Paid {paid} · Balance {balance}",
+    "onTime": "On time through {date}",
+    "paidFull": "Paid in full. Thank you.",
+    "none": "Nothing is due from you this month.",
+    "arrears": "{amount} from earlier months is still owed.",
+    "hint": "Pay your Cashier. They record it in the app; you can see it here."
+  },
+  "fund": {
+    "title": "Group fund",
+    "total": "Group balance",
+    "cash": "Cash",
+    "bank": "Bank",
+    "loans": "Loans outstanding",
+    "cashbook": "Open the cash book"
+  },
+  "recent": {
+    "title": "Recent payments",
+    "mine": "Recent entries",
+    "all": "See all",
+    "empty": "No payments yet."
+  },
+  "cashier": {
+    "collect": "Collect payments",
+    "record": "Record one payment",
+    "collected": "Collected this month",
+    "of": "of {amount}",
+    "awaiting": "Awaiting confirmation",
+    "overdue": "Overdue",
+    "overdueTitle": "Overdue members",
+    "noOverdue": "No overdue members.",
+    "months": "{count, plural, one {# month} other {# months}}",
+    "call": "Call {name}"
+  },
+  "waiting": {
+    "title": "Waiting for you",
+    "none": "Nothing is waiting for you.",
+    "payment": "Payments to verify",
+    "disputed": "Disputed payments",
+    "oldest": "{days, plural, =0 {from today} one {oldest # day} other {oldest # days}}"
+  },
+  "alerts": {
+    "title": "Alerts",
+    "overdue": "{count, plural, one {# member is} other {# members are}} overdue",
+    "noAmount": "{count, plural, one {# member has} other {# members have}} no contribution amount",
+    "none": "No alerts."
+  },
+  "owner": {
+    "members": "Members",
+    "membersCount": "{active} active of {total}",
+    "collected": "Collected vs expected this month",
+    "collectedOf": "{collected} of {expected}",
+    "setup": "Setup checklist",
+    "opening": "Set the opening balance",
+    "joined": "Invite everyone and have them join",
+    "notJoined": "{count} not joined yet",
+    "contributions": "Give every member a contribution amount",
+    "done": "Done",
+    "toDo": "To do",
+    "backup": "Backup",
+    "lastExport": "Last export: {date}",
+    "noExport": "No export taken yet.",
+    "backupDue": "Take a backup: run \"npm run export\" and keep the file safe."
+  }
+}
