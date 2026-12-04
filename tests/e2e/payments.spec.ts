@@ -9,6 +9,7 @@ import { seedContributionRules } from "@/lib/db/seed";
 import { members } from "@/lib/db/schema";
 import { updateSettings } from "@/lib/services/settings";
 import { resetDatabase } from "../helpers/db";
+import { settleReminders } from "../helpers/e2e";
 
 /**
  * The first slice, end to end on a phone (T5.9): the Cashier records, the member confirms, the
@@ -107,6 +108,7 @@ test("ON: Cashier records, member confirms, the receipt downloads as a JPG", asy
   await noSideScroll(page);
 
   // The member sees the bell, opens the payment and confirms it.
+  await settleReminders();
   await logIn(page, member.phone);
   await page.getByRole("link", { name: /Notifications, 1 unread/ }).click();
   await page.getByText(/was recorded for you/).click();

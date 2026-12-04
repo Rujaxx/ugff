@@ -4,6 +4,7 @@ import { requireSession } from "@/lib/auth/server-session";
 import { getDb } from "@/lib/db/client";
 import { dayGroup, isKnownType, textArgs, type DayGroup } from "@/lib/notification-text";
 import { listNotifications } from "@/lib/services/notifications";
+import { ensureReminders } from "@/lib/services/reminders";
 import { NotificationList, type ListGroup } from "./notification-list";
 
 const ORDER: DayGroup[] = ["today", "yesterday", "earlier"];
@@ -15,6 +16,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
   const raw = (await searchParams).before;
   const parsed = typeof raw === "string" ? new Date(raw) : null;
   const before = parsed && !Number.isNaN(parsed.getTime()) ? parsed : undefined;
+  await ensureReminders(getDb());
   const { items, unread, nextBefore } = await listNotifications(getDb(), session.memberId, {
     before,
   });

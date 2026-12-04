@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { dues } from "@/lib/db/schema";
 import { recordPayment } from "@/lib/services/payments";
 import {
   addMember,
@@ -61,6 +62,28 @@ test("the Cashier sees tiles and recent entries", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Cash book", level: 1 })).toBeVisible();
   await page.goto("/dashboard");
   expect(await fitsWidth(page)).toBe(true);
+});
+
+test("the Cashier reminds an overdue member once a day", async ({ page }) => {
+  await withDb((db) =>
+    db.insert(dues).values({
+      memberId: asha.id,
+      period: "2026-01",
+      amountDuePaise: 100000,
+      dueDate: "2026-01-05",
+    }),
+  );
+  await signInAs(page, cashier);
+  await page.goto("/dashboard");
+  const row = page.getByTestId("overdue-row").filter({ hasText: "Asha Verma" });
+  await row.getByRole("button", { name: "Remind Asha Verma" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Send" }).click();
+  await expect(row.getByTestId("remind-result")).toHaveText("1 sent, 0 already reminded today.");
+  expect(await fitsWidth(page)).toBe(true);
+
+  await signInAs(page, asha);
+  await page.goto("/notifications");
+  await expect(page.getByRole("main")).toContainText("Please pay your Cashier");
 });
 
 test("the President sees what is waiting and opens it", async ({ page }) => {

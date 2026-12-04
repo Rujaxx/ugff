@@ -34,6 +34,19 @@
     "months": "{count, plural, one {# month} other {# months}}",
     "call": "Call {name}"
   },
+  "remind": {
+    "one": "Remind",
+    "oneName": "Remind {name}",
+    "all": "Remind all",
+    "allTitle": "Remind everyone who is overdue",
+    "oneBody": "{name} gets a reminder in the app. At most one a day.",
+    "allBody": "{count, plural, one {# member gets} other {# members get}} a reminder in the app. At most one a day each.",
+    "confirm": "Send",
+    "cancel": "Cancel",
+    "working": "Sending…",
+    "result": "{sent} sent, {skipped} already reminded today.",
+    "errFailed": "Could not send. Please try again."
+  },
   "waiting": {
     "title": "Waiting for you",
     "none": "Nothing is waiting for you.",

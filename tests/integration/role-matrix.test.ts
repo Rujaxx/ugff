@@ -18,6 +18,7 @@ import { GET as cashbookGet } from "@/app/api/cashbook/route";
 import { GET as fundGet } from "@/app/api/fund/route";
 import { GET as notificationsGet } from "@/app/api/notifications/route";
 import { POST as notificationsRead } from "@/app/api/notifications/read/route";
+import { POST as bulkRemind } from "@/app/api/notifications/bulk-remind/route";
 import { GET as paymentsGet, POST as paymentsPost } from "@/app/api/payments/route";
 import { GET as paymentGet } from "@/app/api/payments/[id]/route";
 import { POST as bulkRecord } from "@/app/api/payments/bulk/route";
@@ -166,6 +167,13 @@ const MATRIX: Row[] = [
     path: `/api/payments/${ANY_UUID}/clear-dispute`,
     handler: paymentClearDispute as Handler,
     allowed: ["president", "owner"],
+  },
+  {
+    file: "notifications/bulk-remind/route.ts",
+    method: "POST",
+    path: "/api/notifications/bulk-remind",
+    handler: bulkRemind as Handler,
+    allowed: STAFF,
   },
   {
     file: "cashbook/route.ts",

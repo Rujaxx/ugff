@@ -17,6 +17,9 @@
     "payment_rejected": "{memberName} का {amount} का भुगतान अस्वीकार किया गया: {reason}",
     "payment_disputed": "{memberName} ने {amount} के भुगतान पर आपत्ति की है।",
     "payment_dispute_cleared": "{memberName} के {amount} के भुगतान की आपत्ति हटाई गई: {reason}",
+    "dues_soon": "{amount} {dueDate} तक देय है।",
+    "dues_overdue": "{dueDate} को देय {amount} अब अतिदेय है।",
+    "dues_reminder": "अनुस्मारक: {amount} अतिदेय है। कृपया कोषाध्यक्ष को भुगतान करें।",
     "unknown": "आपके लिए एक नई सूचना है।"
   }
 }

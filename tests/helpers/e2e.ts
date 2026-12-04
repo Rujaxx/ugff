@@ -1,11 +1,13 @@
 import { randomInt } from "node:crypto";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
+import { like } from "drizzle-orm";
 import type { Page } from "@playwright/test";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { createDb, type Db } from "@/lib/db/client";
 import { seedContributionRules } from "@/lib/db/seed";
-import { members } from "@/lib/db/schema";
+import { members, notifications } from "@/lib/db/schema";
+import { ensureReminders } from "@/lib/services/reminders";
 import { resetDatabase } from "./db";
 
 /** Shared set-up for browser specs: a fresh database, people, and signing in without the form. */
@@ -54,6 +56,20 @@ export async function signInAs(page: Page, person: Person): Promise<void> {
   const { token } = await withDb((db) => createSession(db, person.id));
   await page.context().clearCookies();
   await page.context().addCookies([{ name: SESSION_COOKIE, value: token, url: BASE_URL }]);
+}
+
+/**
+ * Dues reminders depend on today's date. Create whatever is due now and mark it read, so a test
+ * about other notifications counts the same on every day of the month.
+ */
+export async function settleReminders(): Promise<void> {
+  await withDb(async (db) => {
+    await ensureReminders(db);
+    await db
+      .update(notifications)
+      .set({ readAt: new Date() })
+      .where(like(notifications.type, "dues_%"));
+  });
 }
 
 /** Nothing on the page may need sideways scrolling. */

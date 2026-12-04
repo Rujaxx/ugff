@@ -8,6 +8,9 @@ export const KNOWN_TYPES = [
   "payment_rejected",
   "payment_disputed",
   "payment_dispute_cleared",
+  "dues_soon",
+  "dues_overdue",
+  "dues_reminder",
 ] as const;
 export type KnownType = (typeof KNOWN_TYPES)[number];
 

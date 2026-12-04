@@ -400,9 +400,10 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 **Done 2026-12-05:** Role homes S03 to S06 on `/dashboard`, headed "Namaste, {name}": member month card, fund total and last payments; Cashier buttons, tiles, overdue list with call links and recent entries; President waiting list, fund split and alerts; Owner also members, collected vs expected, setup checklist and backup card. `npm run export` now records the export time (a `settings` row and an audit entry) so the backup card can show it. Everyone sees "Confirm all" for their own pending payments. Loan tiles come in step 7. 154 unit, 630 integration, 99 phone browser tests pass.
 
 ### T6.6 Reminders (S)
-**Acceptance:** [ ] `ensureReminders()` creates dues reminders 3 days before the due date and when overdue, never twice (dedupe key); the Cashier can "Remind" one or all overdue (CAS-22).
+**Acceptance:** [x] `ensureReminders()` creates dues reminders 3 days before the due date and when overdue, never twice (dedupe key); the Cashier can "Remind" one or all overdue (CAS-22).
 **Verify:** `npm run test:int -- reminders` with fixed IST dates.
 **Depends:** T6.5 · **Files:** `lib/services/reminders.ts`, `app/api/notifications/bulk-remind/route.ts`.
+**Done 2026-12-05:** `ensureReminders()` sends one "due soon" reminder from 3 days before the due date and one "overdue" reminder after it, per due, by dedupe key; it runs when a home or Alerts is opened (the daily job is step 11). `POST /api/notifications/bulk-remind` (Cashier, President, Owner) reminds some or all overdue members, once per member per day, audited. Remind and Remind all buttons on the Cashier home. A pending payment does not stop a reminder: only verified money counts. Loan installment reminders come with step 7. Two older browser specs now mark dues reminders read first, so they no longer depend on the date. 154 unit, 639 integration, 100 phone browser tests pass.
 
 ### T6.7 Add many members and change many contributions (M)
 **Acceptance:** [ ] paste or CSV import with a review table, "skip invalid", at most 50 rows, one `batch_id`, "Copy all links" (OWN-21); bulk contribution change from a chosen month (OWN-22); every row audited.

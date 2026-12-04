@@ -17,6 +17,9 @@
     "payment_rejected": "The payment of {amount} by {memberName} was rejected: {reason}",
     "payment_disputed": "{memberName} disputed a payment of {amount}.",
     "payment_dispute_cleared": "The dispute on {memberName}'s payment of {amount} was cleared: {reason}",
+    "dues_soon": "{amount} is due by {dueDate}.",
+    "dues_overdue": "{amount} that was due on {dueDate} is overdue.",
+    "dues_reminder": "Reminder: {amount} is overdue. Please pay your Cashier.",
     "unknown": "You have a new update."
   }
 }

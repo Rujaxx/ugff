@@ -8,6 +8,7 @@ import { seedContributionRules } from "@/lib/db/seed";
 import { members } from "@/lib/db/schema";
 import { recordPayment } from "@/lib/services/payments";
 import { resetDatabase } from "../helpers/db";
+import { settleReminders } from "../helpers/e2e";
 
 /** S24 and the bell: recording a payment tells the member, in their language. */
 
@@ -27,7 +28,7 @@ test.beforeAll(async () => {
   }
 });
 
-async function seed(name: string, role: string, language = "en") {
+async function seed(name: string, role: string, language = "en", joinedOn?: string) {
   const national = `9${String(randomInt(0, 1_000_000_000)).padStart(9, "0")}`;
   const handle = createDb(testUrl!);
   try {
@@ -39,6 +40,7 @@ async function seed(name: string, role: string, language = "en") {
         role,
         status: "active",
         language,
+        joinedOn,
         passwordHash: await hashPassword(PASSWORD),
       })
       .returning({ id: members.id });
@@ -79,6 +81,7 @@ test("a recorded payment shows a badge, then the list, then clears when read", a
   const cashier = await seed("Cleo Cash", "cashier");
   const member = await seed("Badge Member", "member");
   await recordFor(member.id, cashier.id);
+  await settleReminders();
 
   await logIn(page, member.phone);
   const bell = page.getByRole("link", { name: /Notifications, 1 unread/ });
@@ -98,7 +101,8 @@ test("a recorded payment shows a badge, then the list, then clears when read", a
 });
 
 test("an empty list says so, and the text follows the member's language", async ({ page }) => {
-  const empty = await seed("Quiet Member", "member");
+  // Not joined yet, so nothing is due from them and no reminder can appear.
+  const empty = await seed("Quiet Member", "member", "en", "2099-01-01");
   await logIn(page, empty.phone);
   await page.goto("/notifications");
   await expect(page.getByText("No notifications yet.")).toBeVisible();

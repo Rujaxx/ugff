@@ -2,6 +2,7 @@ import { Phone } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { list, Panel, quietLink, RowLink, secondaryButton, Tile } from "@/components/home/parts";
+import { Remind } from "@/components/home/remind";
 import { buttonClass } from "@/components/ui/state-panel";
 import type { Session } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
@@ -55,7 +56,11 @@ export async function CashierHome({ session }: { session: Session }) {
         <Tile testId="tile-overdue" label={t("cashier.overdue")} value={String(overdue.length)} />
       </div>
 
-      <Panel title={t("cashier.overdueTitle")} testId="overdue-list">
+      <Panel
+        title={t("cashier.overdueTitle")}
+        testId="overdue-list"
+        aside={overdue.length > 1 ? <Remind count={overdue.length} /> : null}
+      >
         {overdue.length === 0 ? (
           <p className="text-body text-ink-muted">{t("cashier.noOverdue")}</p>
         ) : (
@@ -72,6 +77,7 @@ export async function CashierHome({ session }: { session: Session }) {
                     {formatRupees(m.balancePaise)} · {t("cashier.months", { count: m.months })}
                   </span>
                 </span>
+                <Remind member={m} />
                 <a
                   href={`tel:${m.phone}`}
                   aria-label={t("cashier.call", { name: m.name })}

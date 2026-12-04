@@ -6,6 +6,14 @@ export const notificationsQuerySchema = z.object({
   before: z.iso.datetime({ error: "That timestamp is not valid." }).optional(),
 });
 
+/** `POST /api/notifications/bulk-remind`: some overdue members, or all of them. */
+export const bulkRemindSchema = z.union([
+  z.strictObject({ all: z.literal(true) }),
+  z.strictObject({
+    memberIds: z.array(z.uuid("That member id is not valid.")).min(1, "Choose a member.").max(50),
+  }),
+]);
+
 /** `POST /api/notifications/read`: some ids, or everything. */
 export const markReadSchema = z.union([
   z.strictObject({ all: z.literal(true) }),
