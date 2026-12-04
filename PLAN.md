@@ -290,7 +290,7 @@ Follow FRD section 7 steps 1–5. Environment variables also include `VAPID_PUBL
 
 ## 13. First actions (next session)
 
-The task-by-task breakdown for steps 1–5 is in `TASKS.md` (steps 6–10 are broken down after the first slice).
+The task-by-task breakdown for steps 1–5 is in `TASKS.md` and for steps 6–10, written after the first slice; its "Changes from PLAN.md" list overrides the step order above.
 
 
 1. `git init` is done; `.gitignore` exists; add `.env.example`. Create the private GitHub repo `ugff-management-system` and repoint `origin` (currently `Rujaxx/ugff`); no push until asked.

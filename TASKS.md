@@ -1,4 +1,4 @@
-# UGFF MVP: Task List, Steps 1–5
+# UGFF MVP: Task List, Steps 1–5 (steps 6–10 follow below)
 
 Status: **DRAFT, awaiting review** (Phase 3 of the spec-driven workflow). Steps 6–10 are broken down after the checkpoint at the end of step 5, once the first slice has been built and the design re-scored on real screens.
 
@@ -337,3 +337,170 @@ Sequential: all migrations (T2.x), then auth, then everything else.
 
 ## Open questions
 - None blocking. Defaults in force: confirmation setting ON, accent copper, loans pending until the President acts, seed structure only.
+
+---
+
+# UGFF MVP: Task List, Steps 6–10
+
+Status: **approved 2026-12-04**, including the changes from PLAN.md below. Written after Checkpoint 5. Same rules as "How to read this" above. Build order follows `PLAN.md` step 6 to 10 with the changes listed under "Changes from PLAN.md".
+
+## What the first slice taught us
+- **A menu entry with no screen reads as broken.** Approvals and Cash book lead to "not found". Until its screen exists, an entry is hidden, and every new screen is checked from the menu of each role, not by typing the URL.
+- **Test on a real phone at every checkpoint.** Three of the four Checkpoint 5 fixes (dev origins, origin check, cookie flag) could not be seen on a PC.
+- **Run the whole phone suite per task**, not only the new spec. A members test broke in T5.6 and was found in T5.9.
+- **Loans reuse payments.** Verify, confirm, dispute, receipts and bulk are shared code before any repayment is written.
+
+Standing bar for every task below: the "How to read this" bar, plus `npm run test:e2e` (full phone project) passes, plus a role-matrix row for every new route.
+
+## Changes from PLAN.md (confirmed)
+1. **Cash book and fund view move from step 9 to step 6.** The data already exists and the tab is a dead end today.
+2. **Password recovery and member import are added to step 6.** The FRD asks for recovery (AUTH-06) but only not-yet-joined members can be invited today. Import (OWN-21) is needed before the group can be set up and had no task.
+3. **First deploy (T1.6) moves up to Checkpoint 6**, because phone alerts and the iPhone install need HTTPS. CI (T1.5) stays at the end as you decided.
+4. **Phone alerts and the daily job move after the deploy** (step 6B), so they can be tested for real.
+
+---
+
+## Step 6: Close the gaps, homes and cash book
+
+### T6.0 Menu shows only what exists (XS)
+**Acceptance:** [ ] no menu or rail entry leads to "not found" for any role; each later task adds its own entry back.
+**Verify:** unit `nav`; Playwright: every menu entry of every role opens a real screen.
+**Depends:** none · **Files:** `lib/nav.ts`, tests.
+
+### T6.1 Forgotten password (S)
+**Acceptance:** [ ] the Owner can issue a reset link for an active member; the old password works until the link is used; using it sets the new password and ends the member's other sessions; older links stop working; audited; the Owner's own reset stays with `setup:owner`.
+**Verify:** `npm run test:int -- invites`; Playwright: reset, old password refused, new one logs in.
+**Depends:** none · **Files:** `lib/services/invites.ts`, member actions on S20, `/invite/[token]`.
+
+### T6.2 Approvals queue: payments (M)
+**Acceptance:** [ ] S07 lists pending payments the viewer may decide; checkboxes, "Verify n · ₹total" and one shared reject reason, using the T5.8 bulk APIs; own recordings are not selectable ("You recorded this"); disputed payments are listed; an item already handled is reported by name. Built so loans, expenses and corrections add a chip later.
+**Verify:** Playwright `approvals`.
+**Depends:** T6.0 · **Files:** `app/(app)/approvals/*`, `lib/services/payment-queries.ts`.
+
+### T6.3 Payment loose ends (M)
+**Acceptance:** [ ] member "Confirm all" (MEM-60, only while confirmation is ON); Owner or President can clear a dispute on a verified payment (audited, member told); a rejected payment shows its reason; manual split ("Edit") on the record screen.
+**Verify:** `npm run test:int -- payments-flow`; Playwright.
+**Depends:** T6.2 · **Files:** `lib/services/payment-flow.ts`, payment screens.
+
+### T6.4 Cash book and fund (M)
+**Acceptance:** [ ] `GET /api/cashbook` with running balance per account and `GET /api/fund` (member gets the total only, AT-14); S22 screen with account tabs and date filter; the balance equals opening + in − out.
+**Verify:** `npm run test:int -- cashbook` (AT-13 first version, AT-14).
+**Depends:** T6.0 · **Files:** `lib/services/cashbook.ts`, `app/api/{cashbook,fund}/route.ts`, `app/(app)/cashbook/page.tsx`, `messages/*/cashbook.json`.
+
+### T6.5 Role homes (M)
+**Acceptance:** [ ] S03 to S06 as specified, built from existing data: dues card, items needing action, fund tile, overdue list, Owner setup checklist and backup card. Loan tiles arrive with step 7.
+**Verify:** Playwright per role at 360 px; a member sees no other member's data.
+**Depends:** T6.2, T6.4 · **Files:** `app/(app)/dashboard/*`, `lib/services/dashboard.ts`.
+
+### T6.6 Reminders (S)
+**Acceptance:** [ ] `ensureReminders()` creates dues reminders 3 days before the due date and when overdue, never twice (dedupe key); the Cashier can "Remind" one or all overdue (CAS-22).
+**Verify:** `npm run test:int -- reminders` with fixed IST dates.
+**Depends:** T6.5 · **Files:** `lib/services/reminders.ts`, `app/api/notifications/bulk-remind/route.ts`.
+
+### T6.7 Add many members and change many contributions (M)
+**Acceptance:** [ ] paste or CSV import with a review table, "skip invalid", at most 50 rows, one `batch_id`, "Copy all links" (OWN-21); bulk contribution change from a chosen month (OWN-22); every row audited.
+**Verify:** `npm run test:int -- members-bulk`; Playwright import of 11 rows with one duplicate phone.
+**Depends:** none · **Files:** `lib/services/member-bulk.ts`, `/members/import`, routes.
+
+### Checkpoint 6 (the group can use payments for real)
+- [ ] Every menu entry works; AT-13 (payments only) and AT-14 pass.
+- [ ] **Human:** T1.6 deploy (repository, Neon, Vercel, environment variables), run migrations, create the Owner.
+- [ ] **Review with you** on the live HTTPS address, on Android and iPhone, including the receipt JPG.
+
+## Step 6B: Phone alerts and the daily job
+
+### T6.8 Web Push (M)
+**Acceptance:** [ ] manifest and service worker; opt-in from Profile with iPhone install steps; generic text only; a 404 or 410 removes the subscription; a failed push never affects a record.
+**Verify:** `npm run test:int -- push`; **Human:** VAPID keys, real Android and installed iPhone.
+**Depends:** Checkpoint 6.
+
+### T6.9 Daily cron (S)
+**Acceptance:** [ ] `/api/cron/daily` with `CRON_SECRET` runs `ensureDues`, `ensureReminders` and pushes; wrong secret is 401; running twice creates nothing new; `vercel.json` schedule.
+**Verify:** `npm run test:int -- cron`.
+**Depends:** T6.6, T6.8.
+
+## Step 7: Loans
+
+### T7.1 Shared posted-money helper (S) — **TF**
+**Acceptance:** [ ] lock, state checks, receipt number, cash entry, audit and notify shared by payments and repayments; no payment behaviour changes (existing tests untouched and passing).
+**Depends:** Checkpoint 6.
+
+### T7.2 Request, cancel and list loans (M)
+**Acceptance:** [ ] one active loan per member (second request and a race are refused); optional caps; member sees own only; approver notified per ROLE-03.
+**Depends:** T7.1.
+
+### T7.3 Decide a loan (M) — **TF**
+**Acceptance:** [ ] AT-08: installments must sum exactly (422), no self-approval (403), amount within the balance under the fund lock; lower amount or keep pending allowed.
+**Depends:** T7.2, T6.4.
+
+### T7.4 Disburse (S) — **TF**
+**Acceptance:** [ ] approved only; balance re-checked under the same lock; one `loan_out` entry; two parallel disbursements cannot overspend.
+**Depends:** T7.3.
+
+### T7.5 Repayments and closure (M)
+**Acceptance:** [ ] AT-09: both confirmation modes; confirm, verify, reject, dispute; oldest installment first; over-repaying refused; zero balance closes the loan; bulk repayments (CAS-21).
+**Depends:** T7.1, T7.4.
+
+### T7.6 Loan screens: list and request (M)
+**Acceptance:** [ ] S14, S15; "Funds available now" tag; Loans back in the menu.
+**Depends:** T7.2.
+
+### T7.7 Loan detail and decision screen (M)
+**Acceptance:** [ ] S16 with the installment builder (equal split, editable, live total), disburse sheet, timeline.
+**Depends:** T7.3, T7.4, T7.6.
+
+### T7.8 Repayment screens and joining up (M)
+**Acceptance:** [ ] record and confirm repayments, repayment round sheet, loans in Approvals and on the homes; end-to-end loan life on the phone project.
+**Depends:** T7.5, T7.7.
+
+### Checkpoint 7
+- [ ] AT-08, AT-09 pass; **review with you** on a phone.
+
+## Step 8: Expenses and corrections
+
+### T8.1 Expenses: service and API (M)
+**Acceptance:** [ ] AT-10; submit, cancel, decide (balance check, ROLE-03), pay once with one `out` entry under the fund lock; member switch honoured.
+**Depends:** T7.4.
+
+### T8.2 Expense screens (M)
+**Acceptance:** [ ] S17; expenses in Approvals and the menu.
+**Depends:** T8.1.
+
+### T8.3 Corrections: service and API (M) — **TF**
+**Acceptance:** [ ] AT-11 for payment, repayment, expense and cash entry: reversing rows, original marked reversed with amounts unchanged, allocations undone, loan reopened if needed; President decides, Owner for the President's own.
+**Depends:** T7.5, T8.1.
+
+### T8.4 Correction screens (M)
+**Acceptance:** [ ] S18; "Request correction" and "Start correction" on verified entries; original and reversal shown together.
+**Depends:** T8.3.
+
+### Checkpoint 8
+- [ ] AT-10, AT-11 pass; **review with you**.
+
+## Step 9: Reports and audit
+
+### T9.1 Reports: APIs and fund invariant (M)
+**Acceptance:** [ ] statement, collection, fund position; AT-13 as a randomised sequence of payments, loans, expenses and corrections.
+**Depends:** T8.3.
+
+### T9.2 Report screens and printing (M)
+**Acceptance:** [ ] S23 including the month collection list (CAS-23); A4 print stylesheet.
+**Depends:** T9.1.
+
+### T9.3 Audit log (M)
+**Acceptance:** [ ] `GET /api/audit` with role scoping; S27 with plain-words entries, batch grouping, before and after values.
+**Depends:** T8.4.
+
+## Step 10: Ready for real money
+
+### T10.1 Hindi review and accessibility (M)
+**Acceptance:** [ ] **Human** review of Hindi wording; AT-16; axe on five key pages; no truncation at 360 px.
+
+### T10.2 Security pass (M)
+**Acceptance:** [ ] AT-01 sweep, AT-02, AT-12, AT-15; security headers; `npm audit`; `app/dev/tokens` deleted; the Host-header origin check and dev-only cookie flag reviewed.
+
+### T10.3 CI, runbook and restore drill (M)
+**Acceptance:** [ ] T1.5 CI green with AT-01 to AT-16; `docs/RUNBOOK.md`; one export restored into a scratch database.
+
+### Checkpoint 10 (definition of done, PLAN section 12)
+- [ ] Trial month with test money by at least three members and all four roles; fund check shows zero drift.
