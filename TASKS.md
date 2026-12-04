@@ -454,8 +454,9 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 **Done 2026-12-05:** S16 complete: amount hero, facts, group balance and funds for waiting loans, timeline, installments with state, repayments list, outstanding tile. The approver gets Approve (amount prefilled with the lower of request and balance, installment builder with equal split and a last line that absorbs edits, live total, confirm sheet), Reject with a reason and Keep pending. Staff record the payout. Note: Keep pending stores nothing; it only leaves the request waiting, and the funds tag is worked out live. 163 unit, 751 integration, 107 phone browser tests pass.
 
 ### T7.8 Repayment screens and joining up (M)
-**Acceptance:** [ ] record and confirm repayments, repayment round sheet, loans in Approvals and on the homes; end-to-end loan life on the phone project.
+**Acceptance:** [x] record and confirm repayments, repayment round sheet, loans in Approvals and on the homes; end-to-end loan life on the phone project.
 **Depends:** T7.5, T7.7.
+**Done 2026-12-05:** Repayments on S16 (record sheet; Confirm, Dispute, Verify, Reject, Clear dispute per entry), the repayment round at `/loans/repayments` (CAS-21), loan requests and repayments in Approvals (new Loans and Repayments chips; repayments can be bulk verified with payments), a Loans panel on the Cashier home and a loan card on the member home. `PaymentActions` is shared; confirm sheets now have unique ids. Browser test walks a whole loan: ask, approve, pay out, repay, confirm, round, verify, close. 163 unit, 751 integration, 110 phone browser tests pass.
 
 ### Checkpoint 7
 - [ ] AT-08, AT-09 pass; **review with you** on a phone.

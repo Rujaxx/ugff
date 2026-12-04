@@ -3,14 +3,19 @@
   "chips": {
     "label": "प्रकार के अनुसार छाँटें",
     "all": "सभी",
+    "loan": "ऋण",
+    "repayment": "अदायगी",
     "payment": "भुगतान"
   },
   "empty": "आपके लिए कुछ भी बाकी नहीं है।",
   "waiting": "निर्णय बाकी",
   "disputed": "आपत्ति दर्ज, पहले से गिने गए",
   "item": {
+    "loan": "ऋण अनुरोध · {name}",
+    "repayment": "अदायगी · {name}",
     "payment": "भुगतान · {name}"
   },
+  "askedBy": "{name} ने माँगा",
   "recordedBy": "{name} ने दर्ज किया",
   "age": "{days, plural, =0 {आज} one {# दिन पहले} other {# दिन पहले}}",
   "youRecorded": "यह आपने दर्ज किया है",
@@ -25,7 +30,7 @@
   },
   "verifySheet": {
     "title": "{count, plural, one {# भुगतान} other {# भुगतान}} सत्यापित करें?",
-    "body": "{total} कैश बुक में जुड़ेगा और देय राशि में लगाया जाएगा।",
+    "body": "{total} कैश बुक में जुड़ेगा और बाकी राशि में लगाया जाएगा।",
     "confirm": "सत्यापित करें"
   },
   "rejectSheet": {

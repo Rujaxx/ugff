@@ -3,14 +3,19 @@
   "chips": {
     "label": "Filter by type",
     "all": "All",
+    "loan": "Loans",
+    "repayment": "Repayments",
     "payment": "Payments"
   },
   "empty": "Nothing is waiting for you.",
   "waiting": "Waiting for a decision",
   "disputed": "Disputed, already counted",
   "item": {
+    "loan": "Loan request · {name}",
+    "repayment": "Repayment · {name}",
     "payment": "Payment · {name}"
   },
+  "askedBy": "Asked by {name}",
   "recordedBy": "Recorded by {name}",
   "age": "{days, plural, =0 {Today} one {# day ago} other {# days ago}}",
   "youRecorded": "You recorded this",
@@ -25,7 +30,7 @@
   },
   "verifySheet": {
     "title": "Verify {count, plural, one {# payment} other {# payments}}?",
-    "body": "{total} will be added to the cash book and applied to dues.",
+    "body": "{total} will be added to the cash book and applied to what is owed.",
     "confirm": "Verify"
   },
   "rejectSheet": {

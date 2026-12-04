@@ -10,6 +10,7 @@ import { dmy } from "@/lib/format";
 import { formatRupees } from "@/lib/money";
 import { overdueMembers, pendingCount, recentRecordedBy } from "@/lib/services/dashboard";
 import { duesSummary } from "@/lib/services/dues";
+import { listLoans } from "@/lib/services/loans";
 import { getSettings } from "@/lib/services/settings";
 
 type Status = "pending_verification" | "verified" | "rejected" | "reversed";
@@ -25,6 +26,7 @@ export async function CashierHome({ session }: { session: Session }) {
   const awaiting = settings.requireMemberConfirmation ? await pendingCount(db) : null;
   const overdue = await overdueMembers(db, now);
   const recent = await recentRecordedBy(db, session.memberId);
+  const running = await listLoans(db, { viewer, now });
 
   return (
     <>
@@ -89,6 +91,31 @@ export async function CashierHome({ session }: { session: Session }) {
             ))}
           </ul>
         )}
+      </Panel>
+
+      <Panel
+        title={t("loans.title")}
+        testId="home-loans"
+        aside={
+          <Link href="/loans" className={quietLink}>
+            {t("loans.all")}
+          </Link>
+        }
+      >
+        <ul className={list}>
+          <RowLink href="/loans?status=approved">
+            <span className="text-body">{t("loans.toPayOut")}</span>
+            <span className="font-serif text-title">
+              {running.filter((l) => l.status === "approved").length}
+            </span>
+          </RowLink>
+          <RowLink href="/loans/repayments">
+            <span className="text-body">{t("loans.round")}</span>
+            <span className="font-serif text-title">
+              {running.filter((l) => l.status === "disbursed").length}
+            </span>
+          </RowLink>
+        </ul>
       </Panel>
 
       <Panel

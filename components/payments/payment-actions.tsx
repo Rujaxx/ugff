@@ -49,11 +49,12 @@ const secondary =
  * a confirm sheet that names the amount and the member; Dispute and Reject also need a note.
  */
 export function PaymentActions({
-  paymentId,
+  endpoint,
   actions,
   labels,
 }: {
-  paymentId: string;
+  /** The API path of the entry, e.g. `/api/payments/{id}`. */
+  endpoint: string;
   /** Which of the four buttons to show, in order: the first is the primary one. */
   actions: Action[];
   labels: ActionLabels;
@@ -76,7 +77,7 @@ export function PaymentActions({
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(`/api/payments/${paymentId}/${action}`, {
+      const response = await fetch(`${endpoint}/${action}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: body === undefined ? undefined : JSON.stringify(body),

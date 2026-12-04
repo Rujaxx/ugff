@@ -47,7 +47,17 @@
     "result": "{sent} sent, {skipped} already reminded today.",
     "errFailed": "Could not send. Please try again."
   },
+  "loans": {
+    "title": "Loans",
+    "all": "All loans",
+    "toPayOut": "Approved, to pay out",
+    "round": "Repayment round",
+    "mine": "My loan",
+    "confirm": "{amount} repaid is waiting to be confirmed."
+  },
   "waiting": {
+    "loan": "Loan requests",
+    "repayment": "Repayments to verify",
     "title": "Waiting for you",
     "none": "Nothing is waiting for you.",
     "payment": "Payments to verify",

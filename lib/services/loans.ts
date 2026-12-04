@@ -3,7 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { approverRoleFor, mayDecide } from "@/lib/approver";
 import type { Role } from "@/lib/auth/roles";
 import type { Db, Tx } from "@/lib/db/client";
-import { loanInstallments, loanRepayments, loans, members } from "@/lib/db/schema";
+import { auditLog, loanInstallments, loanRepayments, loans, members } from "@/lib/db/schema";
 import { fundBalance } from "@/lib/fund";
 import { AppError } from "@/lib/http/errors";
 import { scheduleState, type InstallmentState } from "@/lib/loan-schedule";
@@ -395,6 +395,8 @@ export interface LoanListItem {
   disbursedOn: string | null;
   repaidPaise: number;
   outstandingPaise: number;
+  /** Repayments recorded and not yet decided. */
+  pendingPaise: number;
   /** What is past its date and unpaid. */
   overduePaise: number;
   /** The oldest installment not yet fully paid. */
@@ -423,6 +425,21 @@ async function schedules(db: Db | Tx, loanIds: string[]) {
   return found;
 }
 
+async function pendingByLoan(db: Db | Tx, loanIds: string[]) {
+  if (loanIds.length === 0) return new Map<string, number>();
+  const rows = await db
+    .select({ loanId: loanRepayments.loanId, total: sum(loanRepayments.amountPaise) })
+    .from(loanRepayments)
+    .where(
+      and(
+        inArray(loanRepayments.loanId, loanIds),
+        eq(loanRepayments.status, "pending_verification"),
+      ),
+    )
+    .groupBy(loanRepayments.loanId);
+  return new Map(rows.map((r) => [r.loanId, Number(r.total ?? 0)]));
+}
+
 async function toItems(
   db: Db | Tx,
   viewer: Viewer,
@@ -432,6 +449,7 @@ async function toItems(
   const ids = rows.map((r) => r.loan.id);
   const repaid = await repaidByLoan(db, ids);
   const plans = await schedules(db, ids);
+  const pending = await pendingByLoan(db, ids);
   const balance = isStaff(viewer) ? await fundBalance(db) : null;
   const today = istDate(now);
   return rows.map(({ loan, memberName }) => {
@@ -453,6 +471,7 @@ async function toItems(
       disbursedOn: loan.disbursedOn,
       repaidPaise,
       outstandingPaise: outstandingOf(loan, repaidPaise),
+      pendingPaise: pending.get(loan.id) ?? 0,
       overduePaise: running
         ? installments
             .filter((i) => i.status === "overdue")
@@ -502,12 +521,12 @@ export interface LoanRepaymentLine {
   recordedAt: Date;
   verifiedVia: string | null;
   verifiedAt: Date | null;
+  /** Why it was rejected, from the audit log. */
+  rejectReason: string | null;
 }
 
 export interface LoanDetail extends LoanListItem {
   repayments: LoanRepaymentLine[];
-  /** Recorded and not yet decided. */
-  pendingPaise: number;
   decidedBy: string | null;
   decidedAt: Date | null;
   decisionNote: string | null;
@@ -563,6 +582,24 @@ export async function getLoanDetail(
     .innerJoin(recorder, eq(recorder.id, loanRepayments.recordedBy))
     .where(eq(loanRepayments.loanId, loanId))
     .orderBy(desc(loanRepayments.recordedAt), sql`${loanRepayments.id} desc`);
+  const rejected = repayments.filter(({ r }) => r.status === "rejected").map(({ r }) => r.id);
+  const reasons = new Map<string, string>();
+  if (rejected.length > 0) {
+    const entries = await db
+      .select({ id: auditLog.entityId, after: auditLog.after })
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.entityType, "loan_repayments"),
+          eq(auditLog.action, "repayment.reject"),
+          inArray(auditLog.entityId, rejected),
+        ),
+      );
+    for (const entry of entries) {
+      const reason = (entry.after as { reason?: unknown } | null)?.reason;
+      if (entry.id && typeof reason === "string") reasons.set(entry.id, reason);
+    }
+  }
   const loan = row.loan;
   const requester = { id: loan.memberId, role: row.memberRole as Role };
   const staff = isStaff(viewer);
@@ -583,10 +620,8 @@ export async function getLoanDetail(
       recordedAt: r.recordedAt,
       verifiedVia: r.verifiedVia,
       verifiedAt: r.verifiedAt,
+      rejectReason: reasons.get(r.id) ?? null,
     })),
-    pendingPaise: repayments
-      .filter(({ r }) => r.status === "pending_verification")
-      .reduce((total, { r }) => total + r.amountPaise, 0),
     decidedBy: row.decidedBy,
     decidedAt: loan.decidedAt,
     decisionNote: loan.decisionNote,

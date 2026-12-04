@@ -1,7 +1,10 @@
 import { and, desc, eq, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db, Tx } from "@/lib/db/client";
-import { members, payments } from "@/lib/db/schema";
+import type { Role } from "@/lib/auth/roles";
+import { loanRepayments, loans, members, payments } from "@/lib/db/schema";
+import { mayDecide } from "@/lib/approver";
+import { loanLink } from "@/lib/services/loans";
 import { AppError } from "@/lib/http/errors";
 import type { Viewer } from "@/lib/services/dues";
 import { getSettings } from "@/lib/services/settings";
@@ -12,7 +15,7 @@ import { getSettings } from "@/lib/services/settings";
  * self-approval rules themselves; this list only says what is worth showing.
  */
 
-export type ApprovalKind = "payment";
+export type ApprovalKind = "loan" | "repayment" | "payment";
 
 export interface ApprovalItem {
   kind: ApprovalKind;
@@ -66,18 +69,76 @@ export async function approvalQueue(db: Db | Tx, viewer: Viewer): Promise<Approv
     )
     .orderBy(desc(payments.recordedAt), desc(payments.id));
 
+  const repaid = await db
+    .select({
+      id: loanRepayments.id,
+      loanId: loanRepayments.loanId,
+      memberName: members.name,
+      amountPaise: loanRepayments.amountPaise,
+      status: loanRepayments.status,
+      memberResponse: loanRepayments.memberResponse,
+      recordedBy: loanRepayments.recordedBy,
+      recorderName: recorder.name,
+      recordedAt: loanRepayments.recordedAt,
+    })
+    .from(loanRepayments)
+    .innerJoin(loans, eq(loans.id, loanRepayments.loanId))
+    .innerJoin(members, eq(members.id, loans.memberId))
+    .innerJoin(recorder, eq(recorder.id, loanRepayments.recordedBy))
+    .where(
+      or(
+        eq(loanRepayments.status, "pending_verification"),
+        and(eq(loanRepayments.status, "verified"), eq(loanRepayments.memberResponse, "disputed")),
+      ),
+    )
+    .orderBy(desc(loanRepayments.recordedAt), desc(loanRepayments.id));
+
   const queue: ApprovalQueue = { waiting: [], disputed: [] };
-  for (const row of rows) {
+
+  const requests = await db
+    .select({
+      id: loans.id,
+      memberId: loans.memberId,
+      memberName: members.name,
+      memberRole: members.role,
+      amountPaise: loans.requestedPaise,
+      createdAt: loans.createdAt,
+    })
+    .from(loans)
+    .innerJoin(members, eq(members.id, loans.memberId))
+    .where(eq(loans.status, "requested"))
+    .orderBy(desc(loans.createdAt), desc(loans.id));
+  for (const row of requests) {
+    if (!mayDecide(viewer, { id: row.memberId, role: row.memberRole as Role })) continue;
+    queue.waiting.push({
+      kind: "loan",
+      id: row.id,
+      memberName: row.memberName,
+      amountPaise: row.amountPaise,
+      requestedByName: row.memberName,
+      requestedAt: row.createdAt,
+      href: loanLink(row.id),
+      selectable: false,
+      ownRecording: false,
+      disputed: false,
+    });
+  }
+
+  const money = [
+    ...repaid.map((r) => ({ ...r, kind: "repayment" as const, href: loanLink(r.loanId) })),
+    ...rows.map((r) => ({ ...r, kind: "payment" as const, href: `/payments/${r.id}` })),
+  ];
+  for (const row of money) {
     const pending = row.status === "pending_verification";
     const ownRecording = settings.requireMemberConfirmation && row.recordedBy === viewer.id;
     queue[pending ? "waiting" : "disputed"].push({
-      kind: "payment",
+      kind: row.kind,
       id: row.id,
       memberName: row.memberName,
       amountPaise: row.amountPaise,
       requestedByName: row.recorderName,
       requestedAt: row.recordedAt,
-      href: `/payments/${row.id}`,
+      href: row.href,
       selectable: pending && !ownRecording,
       ownRecording: pending && ownRecording,
       disputed: row.memberResponse === "disputed",

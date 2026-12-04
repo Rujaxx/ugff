@@ -10,9 +10,11 @@ import { Field, inputClass } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { buttonClass } from "@/components/ui/state-panel";
 import { formatRupees } from "@/lib/money";
+import type { ApprovalKind } from "@/lib/services/approvals";
 
 /** One card on S07, with its texts already in the viewer's language. */
 export interface ApprovalRow {
+  kind: ApprovalKind;
   id: string;
   title: string;
   memberName: string;
@@ -55,6 +57,13 @@ export interface ApprovalLabels {
   errReason: string;
   errAll: string;
 }
+
+/** Where each kind that can be ticked is read and decided. */
+const API: Record<ApprovalKind, string> = {
+  payment: "/api/payments",
+  repayment: "/api/loan-repayments",
+  loan: "/api/loans",
+};
 
 /** The most that goes in one bulk call. */
 const MAX_BATCH = 50;
@@ -112,11 +121,11 @@ export function ApprovalList({
   }
 
   /** Why one item was not changed, naming whoever got there first. */
-  async function reasonFor(id: string, code: string | undefined): Promise<string> {
+  async function reasonFor(row: ApprovalRow, code: string | undefined): Promise<string> {
     if (code === "self_approval") return labels.own;
     if (code !== "wrong_state") return labels.failed;
     try {
-      const response = await fetch(`/api/payments/${id}`);
+      const response = await fetch(`${API[row.kind]}/${row.id}`);
       if (!response.ok) return labels.alreadyDecided;
       const { data } = (await response.json()) as {
         data: { status: string; verifiedBy: { name: string } | null };
@@ -137,39 +146,43 @@ export function ApprovalList({
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(`/api/payments/bulk/${decision}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          ids: rows.map((r) => r.id),
-          ...(decision === "reject" ? { reason: text } : {}),
-        }),
-      });
-      if (!response.ok) {
-        setOpen(null);
-        setError(labels.errAll);
-        return;
-      }
-      const { data } = (await response.json()) as {
-        data: {
-          succeeded: number;
-          failed: number;
-          results: { index: number; ok: boolean; code?: string }[];
+      // Payments and repayments have their own bulk calls; the report adds them up.
+      const results: { row: ApprovalRow; ok: boolean; code?: string }[] = [];
+      for (const kind of ["payment", "repayment"] as const) {
+        const group = rows.filter((r) => r.kind === kind);
+        if (group.length === 0) continue;
+        const response = await fetch(`${API[kind]}/bulk/${decision}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            ids: group.map((r) => r.id),
+            ...(decision === "reject" ? { reason: text } : {}),
+          }),
+        });
+        if (!response.ok) {
+          setOpen(null);
+          setError(labels.errAll);
+          router.refresh();
+          return;
+        }
+        const { data } = (await response.json()) as {
+          data: { results: { index: number; ok: boolean; code?: string }[] };
         };
-      };
+        results.push(...data.results.map((r) => ({ ...r, row: group[r.index]! })));
+      }
       const failures = await Promise.all(
-        data.results
+        results
           .filter((r) => !r.ok)
           .map(async (r) => ({
-            id: rows[r.index]!.id,
-            name: rows[r.index]!.memberName,
-            reason: await reasonFor(rows[r.index]!.id, r.code),
+            id: r.row.id,
+            name: r.row.memberName,
+            reason: await reasonFor(r.row, r.code),
           })),
       );
       setReport({
         summary: fill(decision === "verify" ? labels.resultVerified : labels.resultRejected, {
-          ok: data.succeeded,
-          failed: data.failed,
+          ok: results.length - failures.length,
+          failed: failures.length,
         }),
         failures,
       });

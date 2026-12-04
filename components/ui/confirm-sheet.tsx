@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { buttonClass } from "@/components/ui/state-panel";
 
 /**
@@ -30,6 +30,8 @@ export function ConfirmSheet({
   onCancel: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // A page may hold several of these (one per entry), so the ids are made unique.
+  const id = useId();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -41,18 +43,18 @@ export function ConfirmSheet({
   return (
     <dialog
       ref={ref}
-      aria-labelledby="confirm-title"
-      aria-describedby="confirm-body"
+      aria-labelledby={`${id}-title`}
+      aria-describedby={`${id}-body`}
       onCancel={(event) => {
         event.preventDefault(); // Escape: close through our state, not behind its back.
         if (!busy) onCancel();
       }}
       className="m-0 mt-auto w-full max-w-none rounded-t-sheet bg-page p-5 text-ink backdrop:bg-black/40 md:m-auto md:max-w-md md:rounded-card"
     >
-      <h2 id="confirm-title" className="font-serif text-title">
+      <h2 id={`${id}-title`} className="font-serif text-title">
         {title}
       </h2>
-      <p id="confirm-body" className="mt-2 text-body text-ink-muted">
+      <p id={`${id}-body`} className="mt-2 text-body text-ink-muted">
         {body}
       </p>
       <div className="mt-5 flex flex-col gap-2">

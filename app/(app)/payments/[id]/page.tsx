@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { PaymentActions } from "@/components/payments/payment-actions";
 import { ReceiptDownload } from "@/components/payments/receipt-download";
 import { Badge, type Tone } from "@/components/ui/badge";
 import { requireSession } from "@/lib/auth/server-session";
@@ -10,7 +11,6 @@ import { loadMessages, toLocale } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 import { getPaymentDetail } from "@/lib/services/payment-queries";
 import { getSettings } from "@/lib/services/settings";
-import { PaymentActions } from "./payment-actions";
 
 const TONE: Record<string, Tone> = {
   pending_verification: "info",
@@ -254,7 +254,11 @@ export default async function PaymentDetailPage({ params }: PageProps<"/payments
           />
         ) : null}
         {actions.length > 0 ? (
-          <PaymentActions paymentId={p.id} actions={actions} labels={actionLabels} />
+          <PaymentActions
+            endpoint={`/api/payments/${p.id}`}
+            actions={actions}
+            labels={actionLabels}
+          />
         ) : null}
         {showWaiting ? (
           <p className="text-body text-ink-muted">{t("detail.waiting", { name: p.memberName })}</p>

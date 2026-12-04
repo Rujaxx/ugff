@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { LoanBadge } from "@/components/loans/loan-badge";
 import { Badge } from "@/components/ui/badge";
+import { secondaryButton } from "@/components/home/parts";
 import { buttonClass } from "@/components/ui/state-panel";
 import { requireSession } from "@/lib/auth/server-session";
 import { getDb } from "@/lib/db/client";
@@ -46,6 +47,12 @@ export default async function LoansPage({ searchParams }: PageProps<"/loans">) {
           {t("list.request")}
         </Link>
       )}
+
+      {staff ? (
+        <Link href="/loans/repayments" className={`${secondaryButton} w-full md:w-auto`}>
+          {t("round.open")}
+        </Link>
+      ) : null}
 
       <nav aria-label={t("list.chipsLabel")} className="flex flex-wrap gap-2">
         {CHIPS.map((chip) => {

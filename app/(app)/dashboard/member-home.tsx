@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { card, list, Panel, quietLink, RowLink, Tile } from "@/components/home/parts";
+import { LoanBadge } from "@/components/loans/loan-badge";
 import { Badge } from "@/components/ui/badge";
 import type { Session } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
@@ -9,6 +10,7 @@ import { toLocale } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 import { fundView } from "@/lib/services/cashbook";
 import { ownMonth } from "@/lib/services/dashboard";
+import { ACTIVE_LOAN_STATUSES, listLoans } from "@/lib/services/loans";
 import { listPayments } from "@/lib/services/payment-queries";
 
 type Method = "cash" | "upi" | "bank";
@@ -19,10 +21,11 @@ export async function MemberHome({ session }: { session: Session }) {
   const db = getDb();
   const viewer = { id: session.memberId, role: session.role };
   const now = new Date();
-  const [t, tp, td, rawLocale] = await Promise.all([
+  const [t, tp, td, tl, rawLocale] = await Promise.all([
     getTranslations("home"),
     getTranslations("payments"),
     getTranslations("payments.dues"),
+    getTranslations("loans"),
     getLocale(),
   ]);
   const locale = toLocale(rawLocale);
@@ -30,6 +33,9 @@ export async function MemberHome({ session }: { session: Session }) {
   const fund = await fundView(db, viewer);
   const recent = (await listPayments(db, { viewer: { ...viewer, role: "member" }, limit: 3 }))
     .items;
+  const loan = (await listLoans(db, { viewer: { ...viewer, role: "member" }, now })).find((l) =>
+    ACTIVE_LOAN_STATUSES.includes(l.status),
+  );
   const due = month.current;
   const paidInFull = due?.status === "paid";
 
@@ -75,6 +81,39 @@ export async function MemberHome({ session }: { session: Session }) {
         ) : null}
       </Link>
       <p className="text-meta text-ink-muted">{t("month.hint")}</p>
+
+      {loan ? (
+        <Link
+          href={`/loans/${loan.id}`}
+          data-testid="loan-card-home"
+          className={`${card} block space-y-1`}
+        >
+          <span className="flex items-center justify-between gap-2">
+            <span className="text-body font-medium">{t("loans.mine")}</span>
+            <LoanBadge status={loan.status} label={tl(`status.${loan.status}`)} />
+          </span>
+          <span className="block font-serif text-title">
+            {formatRupees(
+              loan.status === "disbursed"
+                ? loan.outstandingPaise
+                : (loan.approvedPaise ?? loan.requestedPaise),
+            )}
+          </span>
+          {loan.nextDue ? (
+            <span className="block text-meta text-ink-muted">
+              {tl("list.next", {
+                amount: formatRupees(loan.nextDue.amountPaise),
+                date: dmy(loan.nextDue.dueDate),
+              })}
+            </span>
+          ) : null}
+          {loan.pendingPaise > 0 ? (
+            <span className="block text-body text-info">
+              {t("loans.confirm", { amount: formatRupees(loan.pendingPaise) })}
+            </span>
+          ) : null}
+        </Link>
+      ) : null}
 
       <Tile label={t("fund.title")} value={formatRupees(fund.totalPaise)} testId="fund-tile" />
 

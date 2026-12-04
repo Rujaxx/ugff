@@ -18,6 +18,7 @@ import { getSettings } from "@/lib/services/settings";
 import { CancelRequest } from "./cancel-request";
 import { Decision } from "./decision";
 import { Disburse } from "./disburse";
+import { RecordRepayment } from "./record-repayment";
 
 const INSTALLMENT_TONE: Record<InstallmentStatus, Tone> = {
   paid: "ok",
@@ -225,7 +226,32 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
         </section>
       ) : null}
 
-      {loan.disbursedOn ? <RepaymentList loan={loan} messages={messages} /> : null}
+      {loan.disbursedOn ? (
+        <RepaymentList
+          loan={loan}
+          messages={messages}
+          viewerId={session.memberId}
+          needsConfirmation={settings.requireMemberConfirmation}
+        />
+      ) : null}
+
+      {loan.viewer.canRecordRepayment && loan.outstandingPaise > loan.pendingPaise ? (
+        <RecordRepayment
+          loanId={loan.id}
+          borrower={loan.memberName}
+          availablePaise={loan.outstandingPaise - loan.pendingPaise}
+          suggestedPaise={Math.min(
+            loan.overduePaise || loan.nextDue?.amountPaise || loan.outstandingPaise,
+            loan.outstandingPaise - loan.pendingPaise,
+          )}
+          today={today}
+          earliest={loan.disbursedOn!}
+          needsConfirmation={settings.requireMemberConfirmation}
+          labels={labels.repay}
+          methods={messages.payments.methods}
+          common={labels.actions}
+        />
+      ) : null}
 
       {loan.viewer.isBorrower && decider && loan.status === "requested" ? (
         <p className="text-body text-ink-muted">{text.own}</p>
