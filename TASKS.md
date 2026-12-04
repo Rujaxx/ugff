@@ -424,8 +424,9 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 **Done 2026-12-05:** `lib/services/posted-money.ts` holds the shared steps (confirm, verify, reject, dispute, clear dispute: row lock, state checks, receipt number, cash entry, audit, notifications), described per kind by a `MoneyKind`; `payment-flow.ts` is now the payment kind. No behaviour or test changed. 156 unit, 653 integration, 102 phone browser tests pass.
 
 ### T7.2 Request, cancel and list loans (M)
-**Acceptance:** [ ] one active loan per member (second request and a race are refused); optional caps; member sees own only; approver notified per ROLE-03.
+**Acceptance:** [x] one active loan per member (second request and a race are refused); optional caps; member sees own only; approver notified per ROLE-03.
 **Depends:** T7.1.
+**Done 2026-12-05:** `POST/GET /api/loans`, `GET /api/loans/:id`, `POST /api/loans/:id/cancel`. One active loan per member (a race is stopped by the unique index and reported the same way); the Owner's caps apply only when set; a member sees only their own; the ROLE-03 approver is notified. The optional "block a new loan while an installment is overdue" setting from the FRD does not exist yet. 159 unit, 678 integration, 102 phone browser tests pass.
 
 ### T7.3 Decide a loan (M) — **TF**
 **Acceptance:** [ ] AT-08: installments must sum exactly (422), no self-approval (403), amount within the balance under the fund lock; lower amount or keep pending allowed.

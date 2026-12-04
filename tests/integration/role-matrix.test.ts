@@ -37,6 +37,10 @@ import { GET as meGet, PATCH as mePatch } from "@/app/api/me/route";
 import { POST as passwordRoute } from "@/app/api/me/password/route";
 import { GET as openingGet, PUT as openingPut } from "@/app/api/settings/opening-balance/route";
 import { GET as settingsGet, PATCH as settingsPatch } from "@/app/api/settings/route";
+import { GET as loansGet } from "@/app/api/loans/route";
+import { POST as loansPost } from "@/app/api/loans/route";
+import { GET as loanGet } from "@/app/api/loans/[id]/route";
+import { POST as loanCancel } from "@/app/api/loans/[id]/cancel/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
@@ -358,6 +362,34 @@ const MATRIX: Row[] = [
     path: `/api/members/${ANY_UUID}/contribution-rules`,
     handler: contributionRoute as Handler,
     allowed: ["owner"],
+  },
+  {
+    file: "loans/route.ts",
+    method: "GET",
+    path: `/api/loans`,
+    handler: loansGet as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "loans/route.ts",
+    method: "POST",
+    path: `/api/loans`,
+    handler: loansPost as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "loans/[id]/route.ts",
+    method: "GET",
+    path: `/api/loans/${ANY_UUID}`,
+    handler: loanGet as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "loans/[id]/cancel/route.ts",
+    method: "POST",
+    path: `/api/loans/${ANY_UUID}/cancel`,
+    handler: loanCancel as Handler,
+    allowed: SIGNED_IN,
   },
 ];
 

@@ -20,6 +20,7 @@
     "dues_soon": "{amount} is due by {dueDate}.",
     "dues_overdue": "{amount} that was due on {dueDate} is overdue.",
     "dues_reminder": "Reminder: {amount} is overdue. Please pay your Cashier.",
+    "loan_requested": "{memberName} asked for a loan of {amount}.",
     "unknown": "You have a new update."
   }
 }

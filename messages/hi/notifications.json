@@ -20,6 +20,7 @@
     "dues_soon": "{amount} {dueDate} तक देय है।",
     "dues_overdue": "{dueDate} को देय {amount} अब अतिदेय है।",
     "dues_reminder": "अनुस्मारक: {amount} अतिदेय है। कृपया कोषाध्यक्ष को भुगतान करें।",
+    "loan_requested": "{memberName} ने {amount} का ऋण माँगा है।",
     "unknown": "आपके लिए एक नई सूचना है।"
   }
 }

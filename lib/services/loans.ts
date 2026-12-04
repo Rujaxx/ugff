@@ -1,0 +1,380 @@
+import { and, asc, desc, eq, inArray, sql, sum } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { approverRoleFor, mayDecide } from "@/lib/approver";
+import type { Role } from "@/lib/auth/roles";
+import type { Db, Tx } from "@/lib/db/client";
+import { loanInstallments, loanRepayments, loans, members } from "@/lib/db/schema";
+import { fundBalance } from "@/lib/fund";
+import { AppError } from "@/lib/http/errors";
+import { scheduleState, type InstallmentState } from "@/lib/loan-schedule";
+import { audit } from "@/lib/services/audit";
+import { istDate, type Viewer } from "@/lib/services/dues";
+import { notify } from "@/lib/services/notifications";
+import { nameOf } from "@/lib/services/posted-money";
+import { violatedConstraint } from "@/lib/services/setup-owner";
+import { getSettings } from "@/lib/services/settings";
+import type { LoanRequestInput, LoanStatus } from "@/lib/validation/loan.schema";
+
+/**
+ * Interest-free loans (FRD 5.4): requested, then approved or rejected, then disbursed, then
+ * closed. One active loan per member, held by a unique index as well as the check here.
+ */
+
+export type LoanRow = typeof loans.$inferSelect;
+
+export const ACTIVE_LOAN_STATUSES: LoanStatus[] = ["requested", "approved", "disbursed"];
+
+export const loanLink = (id: string) => `/loans/${id}`;
+
+const activeLoan = () =>
+  new AppError(
+    "loan_active_exists",
+    "There is already an active loan. A new one can be asked for once it is repaid or cancelled.",
+  );
+
+/** The active holders of one role: who is told that something waits for them. */
+export async function holdersOf(db: Db | Tx, role: Role): Promise<string[]> {
+  const rows = await db
+    .select({ id: members.id })
+    .from(members)
+    .where(and(eq(members.role, role), eq(members.status, "active")));
+  return rows.map((r) => r.id);
+}
+
+/** Lock one loan row for a change; 404 when there is none. */
+export async function lockLoan(tx: Tx, loanId: string): Promise<LoanRow> {
+  const [row] = await tx.select().from(loans).where(eq(loans.id, loanId)).for("update");
+  if (!row) throw new AppError("not_found", "That loan does not exist.");
+  return row;
+}
+
+/** Verified repayments per loan. Pending, rejected and reversed ones do not count. */
+export async function repaidByLoan(db: Db | Tx, loanIds: string[]): Promise<Map<string, number>> {
+  if (loanIds.length === 0) return new Map();
+  const rows = await db
+    .select({ loanId: loanRepayments.loanId, paid: sum(loanRepayments.amountPaise) })
+    .from(loanRepayments)
+    .where(and(inArray(loanRepayments.loanId, loanIds), eq(loanRepayments.status, "verified")))
+    .groupBy(loanRepayments.loanId);
+  return new Map(rows.map((r) => [r.loanId, Number(r.paid ?? 0)]));
+}
+
+/** Money still owed: only a disbursed loan owes anything. */
+export const outstandingOf = (
+  loan: Pick<LoanRow, "status" | "approvedPaise">,
+  repaidPaise: number,
+): number =>
+  loan.status === "disbursed" ? Math.max(0, (loan.approvedPaise ?? 0) - repaidPaise) : 0;
+
+/** Ask for a loan. Limits apply only when the Owner has set them. Tells the approver. */
+export async function requestLoan(
+  tx: Tx,
+  input: { actor: Viewer; data: LoanRequestInput; ip?: string | null },
+): Promise<LoanRow> {
+  const { actor, data } = input;
+  const settings = await getSettings(tx);
+  if (settings.loanMaxAmountPaise !== null && data.requestedPaise > settings.loanMaxAmountPaise) {
+    throw new AppError("limit_exceeded", "That is more than the largest loan allowed.", {
+      field: "requestedPaise",
+    });
+  }
+  if (
+    settings.loanMaxInstallments !== null &&
+    data.installmentsRequested > settings.loanMaxInstallments
+  ) {
+    throw new AppError("limit_exceeded", "That is more installments than allowed.", {
+      field: "installmentsRequested",
+    });
+  }
+  const [open] = await tx
+    .select({ id: loans.id })
+    .from(loans)
+    .where(and(eq(loans.memberId, actor.id), inArray(loans.status, ACTIVE_LOAN_STATUSES)))
+    .limit(1);
+  if (open) throw activeLoan();
+
+  let loan: LoanRow;
+  try {
+    [loan] = (await tx
+      .insert(loans)
+      .values({ memberId: actor.id, ...data })
+      .returning()) as [LoanRow];
+  } catch (error) {
+    // Two requests at the same moment: the index lets only one in.
+    if (violatedConstraint(error) === "loans_one_active_per_member") throw activeLoan();
+    throw error;
+  }
+
+  await audit.log(tx, {
+    actorId: actor.id,
+    action: "loan.request",
+    entityType: "loans",
+    entityId: loan.id,
+    after: { ...data, status: "requested" },
+    ip: input.ip,
+  });
+  const memberName = await nameOf(tx, actor.id);
+  const approvers = await holdersOf(tx, approverRoleFor(actor.role));
+  await notify(
+    tx,
+    approvers.map((memberId) => ({
+      memberId,
+      type: "loan_requested",
+      params: { amountPaise: loan.requestedPaise, memberName },
+      link: loanLink(loan.id),
+    })),
+  );
+  return loan;
+}
+
+/** The requester withdraws a request that nobody has decided yet. */
+export async function cancelLoan(
+  tx: Tx,
+  input: { actor: Viewer; loanId: string; ip?: string | null },
+): Promise<LoanRow> {
+  const loan = await lockLoan(tx, input.loanId);
+  if (loan.memberId !== input.actor.id) {
+    throw new AppError("forbidden", "Only the person who asked can cancel a loan request.");
+  }
+  if (loan.status !== "requested") {
+    throw new AppError("wrong_state", "Only a request that is still waiting can be cancelled.");
+  }
+  const [updated] = await tx
+    .update(loans)
+    .set({ status: "cancelled" })
+    .where(eq(loans.id, loan.id))
+    .returning();
+  await audit.log(tx, {
+    actorId: input.actor.id,
+    action: "loan.cancel",
+    entityType: "loans",
+    entityId: loan.id,
+    before: { status: loan.status },
+    after: { status: "cancelled" },
+    ip: input.ip,
+  });
+  return updated!;
+}
+
+export interface LoanListItem {
+  id: string;
+  memberId: string;
+  memberName: string;
+  purpose: string;
+  requestedPaise: number;
+  approvedPaise: number | null;
+  installmentsRequested: number;
+  status: LoanStatus;
+  createdAt: Date;
+  disbursedOn: string | null;
+  repaidPaise: number;
+  outstandingPaise: number;
+  /** What is past its date and unpaid. */
+  overduePaise: number;
+  /** The oldest installment not yet fully paid. */
+  nextDue: { dueDate: string; amountPaise: number } | null;
+  /** Staff only, for loans still to be paid out: does the fund cover it today? */
+  fundsAvailable: boolean | null;
+}
+
+const isStaff = (viewer: Viewer) => viewer.role !== "member";
+
+async function schedules(db: Db | Tx, loanIds: string[]) {
+  const found = new Map<string, { seq: number; dueDate: string; amountPaise: number }[]>();
+  if (loanIds.length === 0) return found;
+  const rows = await db
+    .select()
+    .from(loanInstallments)
+    .where(inArray(loanInstallments.loanId, loanIds))
+    .orderBy(asc(loanInstallments.seq));
+  for (const row of rows) {
+    const list = found.get(row.loanId) ?? [];
+    list.push({ seq: row.seq, dueDate: row.dueDate, amountPaise: row.amountPaise });
+    found.set(row.loanId, list);
+  }
+  return found;
+}
+
+async function toItems(
+  db: Db | Tx,
+  viewer: Viewer,
+  rows: { loan: LoanRow; memberName: string }[],
+  now: Date,
+): Promise<(LoanListItem & { installments: InstallmentState[] })[]> {
+  const ids = rows.map((r) => r.loan.id);
+  const repaid = await repaidByLoan(db, ids);
+  const plans = await schedules(db, ids);
+  const balance = isStaff(viewer) ? await fundBalance(db) : null;
+  const today = istDate(now);
+  return rows.map(({ loan, memberName }) => {
+    const repaidPaise = repaid.get(loan.id) ?? 0;
+    const installments = scheduleState(plans.get(loan.id) ?? [], repaidPaise, today);
+    const running = loan.status === "disbursed";
+    const open = running ? installments.find((i) => i.status !== "paid") : undefined;
+    const waiting = loan.status === "requested" || loan.status === "approved";
+    return {
+      id: loan.id,
+      memberId: loan.memberId,
+      memberName,
+      purpose: loan.purpose,
+      requestedPaise: loan.requestedPaise,
+      approvedPaise: loan.approvedPaise,
+      installmentsRequested: loan.installmentsRequested,
+      status: loan.status as LoanStatus,
+      createdAt: loan.createdAt,
+      disbursedOn: loan.disbursedOn,
+      repaidPaise,
+      outstandingPaise: outstandingOf(loan, repaidPaise),
+      overduePaise: running
+        ? installments
+            .filter((i) => i.status === "overdue")
+            .reduce((total, i) => total + i.amountPaise - i.paidPaise, 0)
+        : 0,
+      nextDue: open
+        ? { dueDate: open.dueDate, amountPaise: open.amountPaise - open.paidPaise }
+        : null,
+      fundsAvailable:
+        balance !== null && waiting ? balance >= (loan.approvedPaise ?? loan.requestedPaise) : null,
+      installments,
+    };
+  });
+}
+
+/** Loans, newest first. Staff see everyone's; a member sees only their own. */
+export async function listLoans(
+  db: Db | Tx,
+  input: { viewer: Viewer; status?: LoanStatus; memberId?: string; now?: Date },
+): Promise<LoanListItem[]> {
+  const memberId = isStaff(input.viewer) ? input.memberId : input.viewer.id;
+  const rows = await db
+    .select({ loan: loans, memberName: members.name })
+    .from(loans)
+    .innerJoin(members, eq(members.id, loans.memberId))
+    .where(
+      and(
+        memberId ? eq(loans.memberId, memberId) : undefined,
+        input.status ? eq(loans.status, input.status) : undefined,
+      ),
+    )
+    .orderBy(desc(loans.createdAt), desc(loans.id));
+  return toItems(db, input.viewer, rows, input.now ?? new Date());
+}
+
+export interface LoanRepaymentLine {
+  id: string;
+  amountPaise: number;
+  method: string;
+  reference: string | null;
+  paidOn: string;
+  status: string;
+  memberResponse: string;
+  disputeNote: string | null;
+  receiptNo: string | null;
+  recordedBy: { id: string; name: string };
+  recordedAt: Date;
+  verifiedVia: string | null;
+  verifiedAt: Date | null;
+}
+
+export interface LoanDetail extends LoanListItem {
+  installments: InstallmentState[];
+  repayments: LoanRepaymentLine[];
+  /** Recorded and not yet decided. */
+  pendingPaise: number;
+  decidedBy: string | null;
+  decidedAt: Date | null;
+  decisionNote: string | null;
+  disbursedBy: string | null;
+  disbursementMethod: string | null;
+  disbursementRef: string | null;
+  /** Who is to decide it (ROLE-03). */
+  approverRole: "president" | "owner";
+  /** Staff only: cash plus bank today. */
+  fundBalancePaise: number | null;
+  viewer: {
+    isBorrower: boolean;
+    canCancel: boolean;
+    canDecide: boolean;
+    canDisburse: boolean;
+    canRecordRepayment: boolean;
+    /** Owner or President: may verify, reject and clear disputes on repayments. */
+    canVerify: boolean;
+  };
+}
+
+/** One loan with its schedule and repayments. A member can open only their own. */
+export async function getLoanDetail(
+  db: Db | Tx,
+  viewer: Viewer,
+  loanId: string,
+  now: Date = new Date(),
+): Promise<LoanDetail> {
+  const decider = alias(members, "decider");
+  const payer = alias(members, "payer");
+  const [row] = await db
+    .select({
+      loan: loans,
+      memberName: members.name,
+      memberRole: members.role,
+      decidedBy: decider.name,
+      disbursedBy: payer.name,
+    })
+    .from(loans)
+    .innerJoin(members, eq(members.id, loans.memberId))
+    .leftJoin(decider, eq(decider.id, loans.decidedBy))
+    .leftJoin(payer, eq(payer.id, loans.disbursedBy))
+    .where(eq(loans.id, loanId))
+    .limit(1);
+  if (!row || (!isStaff(viewer) && row.loan.memberId !== viewer.id)) {
+    throw new AppError("not_found", "That loan does not exist.");
+  }
+  const [item] = await toItems(db, viewer, [row], now);
+  const recorder = alias(members, "recorder");
+  const repayments = await db
+    .select({ r: loanRepayments, recorderName: recorder.name })
+    .from(loanRepayments)
+    .innerJoin(recorder, eq(recorder.id, loanRepayments.recordedBy))
+    .where(eq(loanRepayments.loanId, loanId))
+    .orderBy(desc(loanRepayments.recordedAt), sql`${loanRepayments.id} desc`);
+  const loan = row.loan;
+  const requester = { id: loan.memberId, role: row.memberRole as Role };
+  const staff = isStaff(viewer);
+
+  return {
+    ...item!,
+    repayments: repayments.map(({ r, recorderName }) => ({
+      id: r.id,
+      amountPaise: r.amountPaise,
+      method: r.method,
+      reference: r.reference,
+      paidOn: r.paidOn,
+      status: r.status,
+      memberResponse: r.memberResponse,
+      disputeNote: r.disputeNote,
+      receiptNo: r.receiptNo,
+      recordedBy: { id: r.recordedBy, name: recorderName },
+      recordedAt: r.recordedAt,
+      verifiedVia: r.verifiedVia,
+      verifiedAt: r.verifiedAt,
+    })),
+    pendingPaise: repayments
+      .filter(({ r }) => r.status === "pending_verification")
+      .reduce((total, { r }) => total + r.amountPaise, 0),
+    decidedBy: row.decidedBy,
+    decidedAt: loan.decidedAt,
+    decisionNote: loan.decisionNote,
+    disbursedBy: row.disbursedBy,
+    disbursementMethod: loan.disbursementMethod,
+    disbursementRef: loan.disbursementRef,
+    approverRole: approverRoleFor(requester.role),
+    fundBalancePaise: staff ? await fundBalance(db) : null,
+    viewer: {
+      isBorrower: loan.memberId === viewer.id,
+      canCancel: loan.status === "requested" && loan.memberId === viewer.id,
+      canDecide: loan.status === "requested" && mayDecide(viewer, requester),
+      canDisburse: loan.status === "approved" && staff,
+      canRecordRepayment: loan.status === "disbursed" && staff,
+      canVerify: viewer.role === "owner" || viewer.role === "president",
+    },
+  };
+}

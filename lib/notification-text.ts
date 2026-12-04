@@ -2,6 +2,7 @@ import { istDate } from "@/lib/services/dues";
 import { formatRupees } from "@/lib/money";
 
 export const KNOWN_TYPES = [
+  "loan_requested",
   "payment_recorded",
   "payment_confirmed",
   "payment_verified",
