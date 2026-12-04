@@ -356,7 +356,8 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 1. **Cash book and fund view move from step 9 to step 6.** The data already exists and the tab is a dead end today.
 2. **Password recovery and member import are added to step 6.** The FRD asks for recovery (AUTH-06) but only not-yet-joined members can be invited today. Import (OWN-21) is needed before the group can be set up and had no task.
 3. **First deploy (T1.6) moves up to Checkpoint 6**, because phone alerts and the iPhone install need HTTPS. CI (T1.5) stays at the end as you decided.
-4. **Phone alerts and the daily job move after the deploy** (step 6B), so they can be tested for real.
+4. **Phone alerts and the daily job move to the end** (step 11, decided 2026-12-05), after the deploy, so they can be tested for real. Nothing before it depends on them.
+5. **Overnight build 2026-12-05:** T6.1 to T9.3 are built one commit each without a review between steps; checkpoint reviews are done together afterwards.
 
 ---
 
@@ -407,18 +408,6 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 - [ ] Every menu entry works; AT-13 (payments only) and AT-14 pass.
 - [ ] **Human:** T1.6 deploy (repository, Neon, Vercel, environment variables), run migrations, create the Owner.
 - [ ] **Review with you** on the live HTTPS address, on Android and iPhone, including the receipt JPG.
-
-## Step 6B: Phone alerts and the daily job
-
-### T6.8 Web Push (M)
-**Acceptance:** [ ] manifest and service worker; opt-in from Profile with iPhone install steps; generic text only; a 404 or 410 removes the subscription; a failed push never affects a record.
-**Verify:** `npm run test:int -- push`; **Human:** VAPID keys, real Android and installed iPhone.
-**Depends:** Checkpoint 6.
-
-### T6.9 Daily cron (S)
-**Acceptance:** [ ] `/api/cron/daily` with `CRON_SECRET` runs `ensureDues`, `ensureReminders` and pushes; wrong secret is 401; running twice creates nothing new; `vercel.json` schedule.
-**Verify:** `npm run test:int -- cron`.
-**Depends:** T6.6, T6.8.
 
 ## Step 7: Loans
 
@@ -505,3 +494,15 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 
 ### Checkpoint 10 (definition of done, PLAN section 12)
 - [ ] Trial month with test money by at least three members and all four roles; fund check shows zero drift.
+
+## Step 11: Phone alerts and the daily job (deferred to the end)
+
+### T6.8 Web Push (M)
+**Acceptance:** [ ] manifest and service worker; opt-in from Profile with iPhone install steps; generic text only; a 404 or 410 removes the subscription; a failed push never affects a record.
+**Verify:** `npm run test:int -- push`; **Human:** VAPID keys, real Android and installed iPhone.
+**Depends:** Checkpoint 6.
+
+### T6.9 Daily cron (S)
+**Acceptance:** [ ] `/api/cron/daily` with `CRON_SECRET` runs `ensureDues`, `ensureReminders` and pushes; wrong secret is 401; running twice creates nothing new; `vercel.json` schedule.
+**Verify:** `npm run test:int -- cron`.
+**Depends:** T6.6, T6.8.
