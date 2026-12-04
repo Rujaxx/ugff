@@ -26,7 +26,13 @@ describe("navFor (USER_STORIES 9.2)", () => {
 
   it("gives the President and Owner the same bar, ending in More", () => {
     for (const role of ["president", "owner"] as const) {
-      expect(keys(navFor(role).primary)).toEqual(["home", "approvals", "members", "more"]);
+      expect(keys(navFor(role).primary)).toEqual([
+        "home",
+        "approvals",
+        "members",
+        "cashbook",
+        "more",
+      ]);
     }
   });
 
@@ -46,6 +52,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "home",
       "approvals",
       "members",
+      "cashbook",
       "dues",
       "payments",
       "settings",

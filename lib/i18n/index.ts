@@ -17,6 +17,7 @@ export const MODULES = [
   "notifications",
   "payments",
   "approvals",
+  "cashbook",
 ] as const;
 export type MessageModule = (typeof MODULES)[number];
 
@@ -63,6 +64,7 @@ const LOADERS: Record<Locale, { [M in MessageModule]: () => Promise<{ default: M
     notifications: () => import("@/messages/en/notifications.json"),
     payments: () => import("@/messages/en/payments.json"),
     approvals: () => import("@/messages/en/approvals.json"),
+    cashbook: () => import("@/messages/en/cashbook.json"),
   },
   hi: {
     common: () => import("@/messages/hi/common.json"),
@@ -73,12 +75,13 @@ const LOADERS: Record<Locale, { [M in MessageModule]: () => Promise<{ default: M
     notifications: () => import("@/messages/hi/notifications.json"),
     payments: () => import("@/messages/hi/payments.json"),
     approvals: () => import("@/messages/hi/approvals.json"),
+    cashbook: () => import("@/messages/hi/cashbook.json"),
   },
 };
 
 /** Load every module for a locale as one object keyed by module name. */
 export async function loadMessages(locale: Locale): Promise<Messages> {
-  const [common, auth, errors, settings, members, notifications, payments, approvals] =
+  const [common, auth, errors, settings, members, notifications, payments, approvals, cashbook] =
     await Promise.all([
       LOADERS[locale].common(),
       LOADERS[locale].auth(),
@@ -88,6 +91,7 @@ export async function loadMessages(locale: Locale): Promise<Messages> {
       LOADERS[locale].notifications(),
       LOADERS[locale].payments(),
       LOADERS[locale].approvals(),
+      LOADERS[locale].cashbook(),
     ]);
   return {
     common: common.default,
@@ -98,10 +102,12 @@ export async function loadMessages(locale: Locale): Promise<Messages> {
     notifications: notifications.default,
     payments: payments.default,
     approvals: approvals.default,
+    cashbook: cashbook.default,
   };
 }
 
 export type Messages = {
+  cashbook: typeof import("@/messages/en/cashbook.json");
   approvals: typeof import("@/messages/en/approvals.json");
   common: typeof import("@/messages/en/common.json");
   auth: typeof import("@/messages/en/auth.json");

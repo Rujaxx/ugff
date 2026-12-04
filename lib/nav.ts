@@ -46,7 +46,6 @@ export interface RoleNav {
  */
 export const NOT_BUILT: readonly NavKey[] = [
   "loans",
-  "cashbook",
   "expenses",
   "corrections",
   "reports",

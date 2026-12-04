@@ -1,0 +1,33 @@
+{
+  "title": "कैश बुक",
+  "accounts": {
+    "label": "खाता",
+    "cash": "नकद",
+    "bank": "बैंक"
+  },
+  "filters": "तारीखें",
+  "from": "से",
+  "to": "तक",
+  "apply": "लागू करें",
+  "clear": "हटाएँ",
+  "closing": "अंतिम शेष",
+  "broughtForward": "पिछला शेष",
+  "totalIn": "आया",
+  "totalOut": "गया",
+  "in": "आया",
+  "out": "गया",
+  "balance": "शेष {amount}",
+  "categories": {
+    "opening": "आरंभिक शेष",
+    "contribution": "योगदान",
+    "loan_out": "ऋण दिया",
+    "loan_back": "ऋण वापसी",
+    "expense": "खर्च",
+    "adjustment": "समायोजन"
+  },
+  "reversed": "उलटा गया",
+  "reversal": "उलट प्रविष्टि",
+  "open": "रिकॉर्ड खोलें",
+  "empty": "अभी कोई प्रविष्टि नहीं।",
+  "emptyFiltered": "इन तारीखों में कोई प्रविष्टि नहीं।"
+}

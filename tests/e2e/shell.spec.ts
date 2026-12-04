@@ -14,8 +14,11 @@ test.skip(!testUrl, "needs TEST_DATABASE_URL");
 const ROLES = {
   member: { phone: "+919800000001", links: ["Home", "Dues", "Alerts", "Me"] },
   cashier: { phone: "+919800000002", links: ["Home", "Collect", "Payments", "Dues", "Me"] },
-  president: { phone: "+919800000003", links: ["Home", "Approvals", "Members", "More"] },
-  owner: { phone: "+919800000004", links: ["Home", "Approvals", "Members", "More"] },
+  president: {
+    phone: "+919800000003",
+    links: ["Home", "Approvals", "Members", "Cash book", "More"],
+  },
+  owner: { phone: "+919800000004", links: ["Home", "Approvals", "Members", "Cash book", "More"] },
 } as const;
 type RoleName = keyof typeof ROLES;
 

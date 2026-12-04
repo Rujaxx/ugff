@@ -16,3 +16,12 @@ export const openingBalanceSchema = z
   .refine((v) => v.cashPaise + v.bankPaise > 0, "Enter an amount for cash, bank, or both.");
 
 export type OpeningBalanceInput = z.output<typeof openingBalanceSchema>;
+
+const day = z.iso.date("Enter a date, like 2026-12-03.");
+
+/** `GET /api/cashbook`. */
+export const cashbookQuerySchema = z.object({
+  account: z.enum(["cash", "bank"], { error: "Choose cash or bank." }).default("cash"),
+  from: day.optional(),
+  to: day.optional(),
+});

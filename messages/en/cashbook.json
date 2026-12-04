@@ -1,0 +1,33 @@
+{
+  "title": "Cash book",
+  "accounts": {
+    "label": "Account",
+    "cash": "Cash",
+    "bank": "Bank"
+  },
+  "filters": "Dates",
+  "from": "From",
+  "to": "To",
+  "apply": "Apply",
+  "clear": "Clear",
+  "closing": "Closing balance",
+  "broughtForward": "Brought forward",
+  "totalIn": "In",
+  "totalOut": "Out",
+  "in": "In",
+  "out": "Out",
+  "balance": "Balance {amount}",
+  "categories": {
+    "opening": "Opening balance",
+    "contribution": "Contribution",
+    "loan_out": "Loan out",
+    "loan_back": "Loan back",
+    "expense": "Expense",
+    "adjustment": "Adjustment"
+  },
+  "reversed": "Reversed",
+  "reversal": "Reversal",
+  "open": "Open the record",
+  "empty": "No entries yet.",
+  "emptyFiltered": "No entries in these dates."
+}

@@ -388,9 +388,10 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 **Done 2026-12-05:** "Confirm all" on the Payments screen for your own pending entries (confirmation ON; disputed ones are left out, also in the API's `all`). New `POST /api/payments/:id/clear-dispute` (Owner or President, note required, audited, member and recorder told; not the recorder while confirmation is ON). Rejected payments show the reason. The record screen has "Change the split"; the split limit went from 5 to 36 months so old arrears fit. 146 unit, 613 integration, 93 phone browser tests pass.
 
 ### T6.4 Cash book and fund (M)
-**Acceptance:** [ ] `GET /api/cashbook` with running balance per account and `GET /api/fund` (member gets the total only, AT-14); S22 screen with account tabs and date filter; the balance equals opening + in − out.
+**Acceptance:** [x] `GET /api/cashbook` with running balance per account and `GET /api/fund` (member gets the total only, AT-14); S22 screen with account tabs and date filter; the balance equals opening + in − out.
 **Verify:** `npm run test:int -- cashbook` (AT-13 first version, AT-14).
 **Depends:** T6.0 · **Files:** `lib/services/cashbook.ts`, `app/api/{cashbook,fund}/route.ts`, `app/(app)/cashbook/page.tsx`, `messages/*/cashbook.json`.
+**Done 2026-12-05:** `GET /api/cashbook` (staff, running balance per account, opening first, date filter with brought-forward balance) and `GET /api/fund` (member: total only). `/cashbook` screen with Cash and Bank tabs, in the Owner and President menu; the Cashier reaches it from Home (T6.5). Loans outstanding already counts disbursed loans minus verified repayments. 150 unit and 627 integration tests pass; phone browser suite 92 passed with 3 menu-label expectations then fixed and rerun.
 
 ### T6.5 Role homes (M)
 **Acceptance:** [ ] S03 to S06 as specified, built from existing data: dues card, items needing action, fund tile, overdue list, Owner setup checklist and backup card. Loan tiles arrive with step 7.

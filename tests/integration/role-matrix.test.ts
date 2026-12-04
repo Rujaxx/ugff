@@ -14,6 +14,8 @@ import { POST as reactivateRoute } from "@/app/api/members/[id]/reactivate/route
 import { GET as memberGet, PATCH as memberPatch } from "@/app/api/members/[id]/route";
 import { GET as membersGet, POST as membersPost } from "@/app/api/members/route";
 import { GET as duesGet } from "@/app/api/dues/route";
+import { GET as cashbookGet } from "@/app/api/cashbook/route";
+import { GET as fundGet } from "@/app/api/fund/route";
 import { GET as notificationsGet } from "@/app/api/notifications/route";
 import { POST as notificationsRead } from "@/app/api/notifications/read/route";
 import { GET as paymentsGet, POST as paymentsPost } from "@/app/api/payments/route";
@@ -164,6 +166,20 @@ const MATRIX: Row[] = [
     path: `/api/payments/${ANY_UUID}/clear-dispute`,
     handler: paymentClearDispute as Handler,
     allowed: ["president", "owner"],
+  },
+  {
+    file: "cashbook/route.ts",
+    method: "GET",
+    path: "/api/cashbook",
+    handler: cashbookGet as Handler,
+    allowed: STAFF,
+  },
+  {
+    file: "fund/route.ts",
+    method: "GET",
+    path: "/api/fund",
+    handler: fundGet as Handler,
+    allowed: SIGNED_IN,
   },
   {
     file: "payments/[id]/dispute/route.ts",
