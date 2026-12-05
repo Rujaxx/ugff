@@ -6,6 +6,7 @@ export function sourceHref(
 ): string | null {
   if (!sourceType || !sourceId) return null;
   if (sourceType === "payment") return `/payments/${sourceId}`;
+  if (sourceType === "expense") return `/expenses/${sourceId}`;
   if (loanId) return `/loans/${loanId}`;
   return null;
 }

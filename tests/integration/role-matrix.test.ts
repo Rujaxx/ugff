@@ -53,6 +53,12 @@ import { POST as repaymentClear } from "@/app/api/loan-repayments/[id]/clear-dis
 import { POST as repaymentBulk } from "@/app/api/loan-repayments/bulk/route";
 import { POST as repaymentBulkVerify } from "@/app/api/loan-repayments/bulk/verify/route";
 import { POST as repaymentBulkReject } from "@/app/api/loan-repayments/bulk/reject/route";
+import { GET as expensesGet } from "@/app/api/expenses/route";
+import { POST as expensesPost } from "@/app/api/expenses/route";
+import { GET as expenseGet } from "@/app/api/expenses/[id]/route";
+import { POST as expenseCancel } from "@/app/api/expenses/[id]/cancel/route";
+import { POST as expenseDecision } from "@/app/api/expenses/[id]/decision/route";
+import { POST as expensePay } from "@/app/api/expenses/[id]/pay/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
@@ -486,6 +492,48 @@ const MATRIX: Row[] = [
     path: `/api/loan-repayments/bulk/reject`,
     handler: repaymentBulkReject as Handler,
     allowed: ["owner", "president"],
+  },
+  {
+    file: "expenses/route.ts",
+    method: "GET",
+    path: `/api/expenses`,
+    handler: expensesGet as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "expenses/route.ts",
+    method: "POST",
+    path: `/api/expenses`,
+    handler: expensesPost as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "expenses/[id]/route.ts",
+    method: "GET",
+    path: `/api/expenses/${ANY_UUID}`,
+    handler: expenseGet as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "expenses/[id]/cancel/route.ts",
+    method: "POST",
+    path: `/api/expenses/${ANY_UUID}/cancel`,
+    handler: expenseCancel as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "expenses/[id]/decision/route.ts",
+    method: "POST",
+    path: `/api/expenses/${ANY_UUID}/decision`,
+    handler: expenseDecision as Handler,
+    allowed: ["owner", "president"],
+  },
+  {
+    file: "expenses/[id]/pay/route.ts",
+    method: "POST",
+    path: `/api/expenses/${ANY_UUID}/pay`,
+    handler: expensePay as Handler,
+    allowed: STAFF,
   },
 ];
 

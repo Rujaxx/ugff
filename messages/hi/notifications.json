@@ -34,6 +34,11 @@
     "repayment_dispute_cleared": "{memberName} की {amount} की अदायगी की आपत्ति हटाई गई: {reason}",
     "installment_soon": "{amount} की ऋण किस्त {dueDate} तक देय है।",
     "installment_overdue": "{dueDate} को देय {amount} की ऋण किस्त अतिदेय है।",
+    "expense_requested": "{memberName} ने {amount} का खर्च जमा किया। आपके निर्णय का इंतज़ार है।",
+    "expense_approved": "आपका {amount} का खर्च स्वीकृत हुआ।",
+    "expense_rejected": "आपका {amount} का खर्च अस्वीकार हुआ: {reason}",
+    "expense_to_pay": "{memberName} का {amount} का खर्च स्वीकृत है, भुगतान बाकी है।",
+    "expense_paid": "{memberName} के {amount} के खर्च का भुगतान हो गया।",
     "unknown": "आपके लिए एक नई सूचना है।"
   }
 }

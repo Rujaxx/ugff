@@ -1,0 +1,147 @@
+import { eq } from "drizzle-orm";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { loadConfig } from "@/lib/config";
+import { createDb, type DbHandle, type Tx } from "@/lib/db/client";
+import { cashEntries, members, notifications } from "@/lib/db/schema";
+import { checkFund } from "@/lib/fund";
+import { listCashbook, setOpeningBalance } from "@/lib/services/cashbook";
+import type { Viewer } from "@/lib/services/dues";
+import {
+  cancelExpense,
+  decideExpense,
+  getExpense,
+  listExpenses,
+  payExpense,
+  submitExpense,
+} from "@/lib/services/expenses";
+import { updateSettings } from "@/lib/services/settings";
+import { resetDatabase } from "../helpers/db";
+
+const testUrl = loadConfig().TEST_DATABASE_URL;
+const NOW = new Date("2026-12-08T04:30:00.000Z");
+
+describe.skipIf(!testUrl)("expenses (AT-10)", () => {
+  let handle: DbHandle;
+  let owner: Viewer;
+  let president: Viewer;
+  let cashier: Viewer;
+  let asha: Viewer;
+  let phone = 0;
+
+  const add = async (name: string, role: Viewer["role"]) => {
+    const [row] = await handle.db
+      .insert(members)
+      .values({
+        name,
+        phone: `+9198691${String(++phone).padStart(5, "0")}`,
+        role,
+        status: "active",
+      })
+      .returning({ id: members.id });
+    return { id: row!.id, role };
+  };
+  const tx = <T>(fn: (t: Tx) => Promise<T>) => handle.db.transaction(fn);
+  const submit = (actor: Viewer, amountPaise: number, category = "Meeting") =>
+    tx((t) => submitExpense(t, { actor, data: { category, amountPaise, purpose: "Tea" } }));
+  const decide = (actor: Viewer, expenseId: string) =>
+    tx((t) => decideExpense(t, { actor, expenseId, now: NOW, data: { decision: "approve" } }));
+  const pay = (actor: Viewer, expenseId: string, reference?: string) =>
+    tx((t) =>
+      payExpense(t, {
+        actor,
+        expenseId,
+        now: NOW,
+        data: reference
+          ? { method: "upi", reference, paidOn: "2026-12-08" }
+          : { method: "cash", paidOn: "2026-12-08" },
+      }),
+    );
+
+  beforeAll(async () => {
+    await resetDatabase(testUrl!);
+    handle = createDb(testUrl!);
+    await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
+    owner = await add("Olive", "owner");
+    president = await add("Priya", "president");
+    cashier = await add("Chetan", "cashier");
+    asha = await add("Asha", "member");
+    await tx((t) => setOpeningBalance(t, { actorId: owner.id, cashPaise: 100000, bankPaise: 0 }));
+  });
+
+  afterAll(async () => {
+    await handle.pool.end();
+  });
+
+  it("lets a member submit only while the setting is on", async () => {
+    await expect(submit(asha, 1000)).rejects.toMatchObject({ code: "forbidden" });
+    await tx((t) =>
+      updateSettings(t, { actorId: owner.id, changes: { membersCanSubmitExpenses: true } }),
+    );
+    const mine = await submit(asha, 1000);
+    await expect(submit(asha, 1000, "Party")).rejects.toMatchObject({ code: "invalid_input" });
+    await submit(cashier, 2000);
+    expect(await listExpenses(handle.db, { viewer: asha })).toHaveLength(1);
+    expect(await listExpenses(handle.db, { viewer: cashier })).toHaveLength(2);
+    expect((await getExpense(handle.db, asha, mine.id)).fundBalancePaise).toBeNull();
+    await expect(
+      tx((t) => cancelExpense(t, { actor: president, expenseId: mine.id })),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    await tx((t) => cancelExpense(t, { actor: asha, expenseId: mine.id }));
+    await expect(decide(president, mine.id)).rejects.toMatchObject({ code: "wrong_state" });
+  });
+
+  it("is decided by the right person, within the balance", async () => {
+    const own = await submit(president, 1000);
+    await expect(decide(president, own.id)).rejects.toMatchObject({ code: "forbidden" });
+    expect((await decide(owner, own.id)).status).toBe("approved");
+    const other = await submit(cashier, 1000);
+    await expect(decide(owner, other.id)).rejects.toMatchObject({ code: "forbidden" });
+    const big = await submit(cashier, 200000);
+    await expect(decide(president, big.id)).rejects.toMatchObject({ code: "insufficient_funds" });
+    const no = await tx((t) =>
+      decideExpense(t, {
+        actor: president,
+        expenseId: big.id,
+        data: { decision: "reject", note: "Too much" },
+      }),
+    );
+    expect(no).toMatchObject({ status: "rejected", decisionNote: "Too much" });
+  });
+
+  it("is paid once, with one cash entry, even if tried twice at once", async () => {
+    const first = await submit(cashier, 60000);
+    await expect(pay(cashier, first.id)).rejects.toMatchObject({ code: "wrong_state" });
+    await decide(president, first.id);
+    const second = await submit(cashier, 60000);
+    await decide(president, second.id);
+    await expect(pay(asha, first.id)).rejects.toMatchObject({ code: "forbidden" });
+    const tries = await Promise.allSettled([pay(cashier, first.id), pay(owner, first.id)]);
+    expect(tries.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(
+      await handle.db.select().from(cashEntries).where(eq(cashEntries.sourceId, first.id)),
+    ).toHaveLength(1);
+    // The second was approved while there was money; it no longer covers it.
+    await expect(pay(cashier, second.id)).rejects.toMatchObject({ code: "insufficient_funds" });
+    const book = await listCashbook(handle.db, { viewer: cashier, account: "cash" });
+    expect(book.entries.find((e) => e.category === "expense")?.memberName).toBe("Chetan");
+    const report = await checkFund(handle.db);
+    expect(report).toMatchObject({ problems: [], balancePaise: 40000 });
+  });
+
+  it("refuses a reused reference and tells the people involved", async () => {
+    const a = await submit(cashier, 100);
+    const b = await submit(cashier, 100);
+    await decide(president, a.id);
+    await decide(president, b.id);
+    await pay(owner, a.id, "UPI-9");
+    await expect(pay(owner, b.id, "UPI-9")).rejects.toMatchObject({ code: "duplicate_payment" });
+    const told = await handle.db
+      .select({ type: notifications.type })
+      .from(notifications)
+      .where(eq(notifications.memberId, cashier.id));
+    expect(told.map((n) => n.type)).toEqual(
+      expect.arrayContaining(["expense_approved", "expense_paid"]),
+    );
+  });
+});

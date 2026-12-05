@@ -464,8 +464,9 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 ## Step 8: Expenses and corrections
 
 ### T8.1 Expenses: service and API (M)
-**Acceptance:** [ ] AT-10; submit, cancel, decide (balance check, ROLE-03), pay once with one `out` entry under the fund lock; member switch honoured.
+**Acceptance:** [x] AT-10; submit, cancel, decide (balance check, ROLE-03), pay once with one `out` entry under the fund lock; member switch honoured.
 **Depends:** T7.4.
+**Done 2026-12-05:** Expenses service and API: `/api/expenses` (list, submit), `/api/expenses/:id` with cancel, decision and pay. Members submit only while the setting is on; the ROLE-03 approver decides within the fund balance; payment re-checks the balance under the fund lock and writes one `expense` `out` entry, once. Any of Cashier, President or Owner may record the payment (CAS-08 over the FRD). The cash book names the submitter and links to the expense. 163 unit and 785 integration tests pass. The phone browser tests did NOT finish for this task: the run was stopped because the PC was low on memory; run `npm run test:e2e`.
 
 ### T8.2 Expense screens (M)
 **Acceptance:** [ ] S17; expenses in Approvals and the menu.

@@ -34,6 +34,11 @@
     "repayment_dispute_cleared": "The dispute on {memberName}'s repayment of {amount} was cleared: {reason}",
     "installment_soon": "A loan installment of {amount} is due by {dueDate}.",
     "installment_overdue": "A loan installment of {amount} that was due on {dueDate} is overdue.",
+    "expense_requested": "{memberName} submitted an expense of {amount}. It is waiting for your decision.",
+    "expense_approved": "Your expense of {amount} was approved.",
+    "expense_rejected": "Your expense of {amount} was rejected: {reason}",
+    "expense_to_pay": "An expense of {amount} by {memberName} is approved and waiting to be paid.",
+    "expense_paid": "The expense of {amount} by {memberName} has been paid.",
     "unknown": "You have a new update."
   }
 }

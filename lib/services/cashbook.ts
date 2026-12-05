@@ -1,7 +1,7 @@
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { istParts } from "@/lib/dates";
 import type { Db, Tx } from "@/lib/db/client";
-import { cashEntries, loanRepayments, loans, members, payments } from "@/lib/db/schema";
+import { cashEntries, expenses, loanRepayments, loans, members, payments } from "@/lib/db/schema";
 import { checkFund } from "@/lib/fund";
 import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/services/audit";
@@ -124,6 +124,15 @@ async function nameSources(db: Executor, entries: CashbookEntry[]): Promise<void
   const of = (type: string) => entries.filter((x) => x.sourceType === type).map((x) => x.sourceId!);
   const found = new Map<string, { name: string; loanId: string | null }>();
   const [paid, lent, repaid] = [of("payment"), of("loan"), of("loan_repayment")];
+  const spent = of("expense");
+  if (spent.length > 0) {
+    const rows = await db
+      .select({ id: expenses.id, name: members.name })
+      .from(expenses)
+      .innerJoin(members, eq(members.id, expenses.submittedBy))
+      .where(inArray(expenses.id, spent));
+    for (const row of rows) found.set(row.id, { name: row.name, loanId: null });
+  }
   if (paid.length > 0) {
     const rows = await db
       .select({ id: payments.id, name: members.name })
