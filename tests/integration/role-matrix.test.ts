@@ -59,6 +59,11 @@ import { GET as expenseGet } from "@/app/api/expenses/[id]/route";
 import { POST as expenseCancel } from "@/app/api/expenses/[id]/cancel/route";
 import { POST as expenseDecision } from "@/app/api/expenses/[id]/decision/route";
 import { POST as expensePay } from "@/app/api/expenses/[id]/pay/route";
+import { GET as correctionList } from "@/app/api/corrections/route";
+import { POST as correctionAsk } from "@/app/api/corrections/route";
+import { GET as correctionOne } from "@/app/api/corrections/[id]/route";
+import { POST as correctionApprove } from "@/app/api/corrections/[id]/approve/route";
+import { POST as correctionReject } from "@/app/api/corrections/[id]/reject/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
@@ -534,6 +539,41 @@ const MATRIX: Row[] = [
     path: `/api/expenses/${ANY_UUID}/pay`,
     handler: expensePay as Handler,
     allowed: STAFF,
+  },
+  {
+    file: "corrections/route.ts",
+    method: "GET",
+    path: `/api/corrections`,
+    handler: correctionList as Handler,
+    allowed: STAFF,
+  },
+  {
+    file: "corrections/route.ts",
+    method: "POST",
+    path: `/api/corrections`,
+    handler: correctionAsk as Handler,
+    allowed: STAFF,
+  },
+  {
+    file: "corrections/[id]/route.ts",
+    method: "GET",
+    path: `/api/corrections/${ANY_UUID}`,
+    handler: correctionOne as Handler,
+    allowed: STAFF,
+  },
+  {
+    file: "corrections/[id]/approve/route.ts",
+    method: "POST",
+    path: `/api/corrections/${ANY_UUID}/approve`,
+    handler: correctionApprove as Handler,
+    allowed: ["owner", "president"],
+  },
+  {
+    file: "corrections/[id]/reject/route.ts",
+    method: "POST",
+    path: `/api/corrections/${ANY_UUID}/reject`,
+    handler: correctionReject as Handler,
+    allowed: ["owner", "president"],
   },
 ];
 

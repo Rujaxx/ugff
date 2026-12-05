@@ -5,6 +5,8 @@ const MAX_PAISE = 10_000_000_00;
 
 export const EXPENSE_STATUSES = ["requested", "approved", "rejected", "paid", "cancelled"] as const;
 export type ExpenseStatus = (typeof EXPENSE_STATUSES)[number];
+/** What a screen shows: a paid expense that a correction undid reads as reversed. */
+export type ExpenseViewStatus = ExpenseStatus | "reversed";
 
 export const expenseParamsSchema = z.object({
   id: z.uuid({ error: "That expense id is not valid." }),

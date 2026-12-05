@@ -4,7 +4,7 @@ import type { Db, Tx } from "@/lib/db/client";
 type Executor = Pick<Db | Tx, "execute">;
 
 export interface FundReport {
-  /** Sum of `opening` entries (they are `in` entries, already part of inPaise). */
+  /** Sum of `opening` entries, net of any reversed by a correction. */
   openingPaise: number;
   inPaise: number;
   outPaise: number;
@@ -44,7 +44,8 @@ export async function checkFund(db: Executor): Promise<FundReport> {
   const totals = (
     await db.execute(
       sql`select
-            coalesce(sum(amount_paise) filter (where category = 'opening' and direction = 'in'), 0) as opening,
+            coalesce(sum(case direction when 'in' then amount_paise else -amount_paise end)
+                     filter (where category = 'opening'), 0) as opening,
             coalesce(sum(amount_paise) filter (where direction = 'in'), 0) as total_in,
             coalesce(sum(amount_paise) filter (where direction = 'out'), 0) as total_out,
             coalesce(sum(case direction when 'in' then amount_paise else -amount_paise end)
@@ -72,8 +73,9 @@ export async function checkFund(db: Executor): Promise<FundReport> {
   // Opening balances recorded in settings must match the opening entries, per account.
   const openings = await db.execute(
     sql`select s.key, s.value::text as value,
-               coalesce((select sum(amount_paise) from cash_entries
-                         where category = 'opening' and direction = 'in'
+               coalesce((select sum(case direction when 'in' then amount_paise else -amount_paise end)
+                         from cash_entries
+                         where category = 'opening'
                            and account = replace(replace(s.key, 'opening_', ''), '_paise', '')), 0) as booked
         from settings s where s.key in ('opening_cash_paise', 'opening_bank_paise')`,
   );

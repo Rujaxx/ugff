@@ -1,4 +1,4 @@
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { istParts } from "@/lib/dates";
 import type { Db, Tx } from "@/lib/db/client";
 import { cashEntries, expenses, loanRepayments, loans, members, payments } from "@/lib/db/schema";
@@ -202,6 +202,13 @@ export interface OpeningBalance {
   entryDate: string | null;
 }
 
+/** Opening entries still standing: neither a reversal nor reversed by a correction. */
+const standingOpening = and(
+  eq(cashEntries.category, "opening"),
+  isNull(cashEntries.reversesEntryId),
+  sql`not exists (select 1 from cash_entries r where r.reverses_entry_id = ${cashEntries.id})`,
+);
+
 /** The opening balance as recorded in the cash book. */
 export async function getOpeningBalance(db: Executor): Promise<OpeningBalance> {
   const rows = await db
@@ -211,7 +218,7 @@ export async function getOpeningBalance(db: Executor): Promise<OpeningBalance> {
       entryDate: cashEntries.entryDate,
     })
     .from(cashEntries)
-    .where(eq(cashEntries.category, "opening"));
+    .where(standingOpening);
   const total = (account: string) =>
     rows.filter((row) => row.account === account).reduce((sum, row) => sum + row.amountPaise, 0);
   return {
@@ -224,8 +231,9 @@ export async function getOpeningBalance(db: Executor): Promise<OpeningBalance> {
 
 /**
  * Record the opening balance: one `opening` "in" entry per account that has money. It can be done
- * once, and only while the cash book is completely empty, so it is always the first entry. The
- * book is locked for the check, so two parallel attempts cannot both succeed.
+ * while the cash book is completely empty, so it is the first entry, and again only after every
+ * opening entry has been reversed by a correction. The book is locked for the check, so two
+ * parallel attempts cannot both succeed.
  */
 export async function setOpeningBalance(
   tx: Tx,
@@ -235,7 +243,18 @@ export async function setOpeningBalance(
   await lockFund(tx);
 
   const [existing] = await tx.select({ id: cashEntries.id }).from(cashEntries).limit(1);
-  if (existing) {
+  const [opening] = await tx
+    .select({ id: cashEntries.id })
+    .from(cashEntries)
+    .where(eq(cashEntries.category, "opening"))
+    .limit(1);
+  const [standing] = await tx
+    .select({ id: cashEntries.id })
+    .from(cashEntries)
+    .where(standingOpening)
+    .limit(1);
+  const corrected = !!opening && !standing;
+  if (existing && !corrected) {
     throw new AppError(
       "wrong_state",
       "The opening balance can only be set once, before any other entry.",

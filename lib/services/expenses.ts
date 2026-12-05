@@ -1,9 +1,9 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { approverRoleFor, mayDecide } from "@/lib/approver";
 import type { Role } from "@/lib/auth/roles";
 import type { Db, Tx } from "@/lib/db/client";
-import { expenses, members } from "@/lib/db/schema";
+import { corrections, expenses, members } from "@/lib/db/schema";
 import { fundBalance } from "@/lib/fund";
 import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/services/audit";
@@ -19,6 +19,7 @@ import type {
   ExpensePayInput,
   ExpenseStatus,
   ExpenseSubmitInput,
+  ExpenseViewStatus,
 } from "@/lib/validation/expense.schema";
 
 /**
@@ -282,20 +283,44 @@ export interface ExpenseItem {
   category: string;
   amountPaise: number;
   purpose: string;
-  status: ExpenseStatus;
+  status: ExpenseViewStatus;
   createdAt: Date;
   /** Staff only, for expenses still to be paid: does the fund cover it today? */
   fundsAvailable: boolean | null;
 }
 
-const toItem = (row: ExpenseRow, submitterName: string, balance: number | null): ExpenseItem => ({
+/**
+ * Paid expenses that a correction has reversed. The expense row itself is left as it was; it
+ * reads as "reversed" everywhere from this.
+ */
+async function reversedAmong(db: Db | Tx, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const rows = await db
+    .select({ id: corrections.targetId })
+    .from(corrections)
+    .where(
+      and(
+        eq(corrections.targetType, "expense"),
+        eq(corrections.status, "approved"),
+        inArray(corrections.targetId, ids),
+      ),
+    );
+  return new Set(rows.map((r) => r.id));
+}
+
+const toItem = (
+  row: ExpenseRow,
+  submitterName: string,
+  balance: number | null,
+  reversed: boolean,
+): ExpenseItem => ({
   id: row.id,
   submittedBy: row.submittedBy,
   submitterName,
   category: row.category,
   amountPaise: row.amountPaise,
   purpose: row.purpose,
-  status: row.status as ExpenseStatus,
+  status: reversed ? "reversed" : (row.status as ExpenseStatus),
   createdAt: row.createdAt,
   fundsAvailable:
     balance !== null && (row.status === "requested" || row.status === "approved")
@@ -323,7 +348,13 @@ export async function listExpenses(
     .where(where)
     .orderBy(desc(expenses.createdAt), desc(expenses.id));
   const balance = isStaff(input.viewer) ? await fundBalance(db) : null;
-  return rows.map(({ e, name }) => toItem(e, name, balance));
+  const reversed = await reversedAmong(
+    db,
+    rows.map((r) => r.e.id),
+  );
+  return rows
+    .map(({ e, name }) => toItem(e, name, balance, reversed.has(e.id)))
+    .filter((item) => !input.status || item.status === input.status);
 }
 
 export interface ExpenseDetail extends ExpenseItem {
@@ -369,7 +400,7 @@ export async function getExpense(
   const balance = isStaff(viewer) ? await fundBalance(db) : null;
   const submitter = { id: e.submittedBy, role: row.role as Role };
   return {
-    ...toItem(e, row.name, balance),
+    ...toItem(e, row.name, balance, (await reversedAmong(db, [e.id])).has(e.id)),
     decidedBy: row.deciderName,
     decidedAt: e.decidedAt,
     decisionNote: e.decisionNote,

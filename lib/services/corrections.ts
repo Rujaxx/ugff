@@ -1,0 +1,698 @@
+import { and, desc, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import type { Role } from "@/lib/auth/roles";
+import type { Db, Tx } from "@/lib/db/client";
+import {
+  cashEntries,
+  corrections,
+  expenses,
+  loanRepayments,
+  loans,
+  members,
+  paymentAllocations,
+  payments,
+} from "@/lib/db/schema";
+import { fundBalance } from "@/lib/fund";
+import { AppError } from "@/lib/http/errors";
+import { audit } from "@/lib/services/audit";
+import { lockFund } from "@/lib/services/cashbook";
+import { istDate, type Viewer } from "@/lib/services/dues";
+import { ACTIVE_LOAN_STATUSES, holdersOf, loanLink, lockLoan } from "@/lib/services/loans";
+import { notify } from "@/lib/services/notifications";
+import { lockMemberPayments } from "@/lib/services/payments";
+import { others, postCash } from "@/lib/services/posted-money";
+import type {
+  CorrectionDecisionInput,
+  CorrectionRequestInput,
+  CorrectionStatus,
+  CorrectionTarget,
+} from "@/lib/validation/correction.schema";
+
+/**
+ * Corrections (AT-11). Nothing that holds money is edited or deleted: an approved correction adds
+ * rows that cancel the original, marks it reversed, and leaves its amounts as they were. The right
+ * entry is then recorded as a normal new one.
+ *
+ * Staff ask, the President decides. The Owner decides instead when the entry is the President's
+ * own, or when the President asked. Nobody decides what they asked for.
+ */
+
+export type CorrectionRow = typeof corrections.$inferSelect;
+type CashLine = typeof cashEntries.$inferSelect;
+type Executor = Db | Tx;
+
+export const correctionLink = (id: string) => `/corrections/${id}`;
+
+function requireStaff(viewer: Viewer): void {
+  if (viewer.role === "member") {
+    throw new AppError("forbidden", "Corrections are not open to members.");
+  }
+}
+
+export interface CorrectionTargetInfo {
+  type: CorrectionTarget;
+  id: string;
+  amountPaise: number;
+  /** Whose money it is; null for an opening balance. */
+  memberId: string | null;
+  memberName: string | null;
+  memberRole: Role | null;
+  /** The day the money moved, YYYY-MM-DD. */
+  date: string;
+  method: string | null;
+  reference: string | null;
+  receiptNo: string | null;
+  /** Where the record is read. */
+  href: string;
+  /** A cash book line with no member behind it, or the payout of a loan. */
+  cashCategory: string | null;
+}
+
+interface Loaded {
+  target: CorrectionTargetInfo;
+  /** Why it cannot be corrected today, or null when it can. */
+  problem: AppError | null;
+}
+
+const missing = () =>
+  new AppError("not_found", "That entry does not exist.", { field: "targetId" });
+const wrongState = (message: string) => new AppError("wrong_state", message);
+const alreadyReversed = () => wrongState("This entry has already been reversed.");
+
+/** True when a later cash line cancels this one. */
+async function isLineReversed(db: Executor, lineId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: cashEntries.id })
+    .from(cashEntries)
+    .where(eq(cashEntries.reversesEntryId, lineId))
+    .limit(1);
+  return !!row;
+}
+
+/** The cash line a record posted (not the one that reverses it). */
+async function lineOf(db: Executor, sourceType: string, sourceId: string): Promise<CashLine> {
+  const [row] = await db
+    .select()
+    .from(cashEntries)
+    .where(
+      and(
+        eq(cashEntries.sourceType, sourceType),
+        eq(cashEntries.sourceId, sourceId),
+        isNull(cashEntries.reversesEntryId),
+      ),
+    )
+    .limit(1);
+  if (!row) throw wrongState("This record has no cash book entry to reverse.");
+  return row;
+}
+
+async function person(db: Executor, memberId: string) {
+  const [row] = await db
+    .select({ name: members.name, role: members.role })
+    .from(members)
+    .where(eq(members.id, memberId));
+  return { memberId, memberName: row!.name, memberRole: row!.role as Role };
+}
+
+const nobody = { memberId: null, memberName: null, memberRole: null };
+
+async function loadPayment(db: Executor, id: string): Promise<Loaded> {
+  const [p] = await db.select().from(payments).where(eq(payments.id, id));
+  if (!p) throw missing();
+  return {
+    target: {
+      type: "payment",
+      id,
+      amountPaise: p.amountPaise,
+      ...(await person(db, p.memberId)),
+      date: p.paidOn,
+      method: p.method,
+      reference: p.reference,
+      receiptNo: p.receiptNo,
+      href: `/payments/${id}`,
+      cashCategory: null,
+    },
+    problem:
+      p.status === "verified" ? null : wrongState("Only a verified payment can be corrected."),
+  };
+}
+
+async function loadRepayment(db: Executor, id: string): Promise<Loaded> {
+  const [row] = await db
+    .select({ r: loanRepayments, borrower: loans.memberId })
+    .from(loanRepayments)
+    .innerJoin(loans, eq(loans.id, loanRepayments.loanId))
+    .where(eq(loanRepayments.id, id));
+  if (!row) throw missing();
+  const { r } = row;
+  return {
+    target: {
+      type: "loan_repayment",
+      id,
+      amountPaise: r.amountPaise,
+      ...(await person(db, row.borrower)),
+      date: r.paidOn,
+      method: r.method,
+      reference: r.reference,
+      receiptNo: r.receiptNo,
+      href: loanLink(r.loanId),
+      cashCategory: null,
+    },
+    problem:
+      r.status === "verified" ? null : wrongState("Only a verified repayment can be corrected."),
+  };
+}
+
+async function loadExpense(db: Executor, id: string): Promise<Loaded> {
+  const [e] = await db.select().from(expenses).where(eq(expenses.id, id));
+  if (!e) throw missing();
+  let problem: AppError | null = null;
+  if (e.status !== "paid") problem = wrongState("Only a paid expense can be corrected.");
+  else if (await isLineReversed(db, (await lineOf(db, "expense", id)).id)) {
+    problem = alreadyReversed();
+  }
+  return {
+    target: {
+      type: "expense",
+      id,
+      amountPaise: e.amountPaise,
+      ...(await person(db, e.submittedBy)),
+      date: e.paidOn ?? istDate(e.createdAt),
+      method: e.method,
+      reference: e.reference,
+      receiptNo: null,
+      href: `/expenses/${id}`,
+      cashCategory: null,
+    },
+    problem,
+  };
+}
+
+async function loadCashEntry(db: Executor, id: string): Promise<Loaded> {
+  const [line] = await db.select().from(cashEntries).where(eq(cashEntries.id, id));
+  if (!line) throw missing();
+  let borrower: string | null = null;
+  if (line.sourceType === "loan") {
+    const [loan] = await db
+      .select({ memberId: loans.memberId })
+      .from(loans)
+      .where(eq(loans.id, line.sourceId!));
+    borrower = loan!.memberId;
+  }
+  let problem: AppError | null = null;
+  if (line.sourceType && line.sourceType !== "loan") {
+    problem = new AppError("invalid_input", "Correct the record behind this entry instead.", {
+      field: "targetId",
+    });
+  } else if (line.reversesEntryId) {
+    problem = wrongState("A reversing entry cannot be corrected.");
+  } else if (await isLineReversed(db, id)) {
+    problem = alreadyReversed();
+  }
+  return {
+    target: {
+      type: "cash_entry",
+      id,
+      amountPaise: line.amountPaise,
+      ...(borrower ? await person(db, borrower) : nobody),
+      date: line.entryDate,
+      method: line.account,
+      reference: null,
+      receiptNo: null,
+      href: borrower ? loanLink(line.sourceId!) : "/cashbook",
+      cashCategory: line.category,
+    },
+    problem,
+  };
+}
+
+const LOADERS: Record<CorrectionTarget, (db: Executor, id: string) => Promise<Loaded>> = {
+  payment: loadPayment,
+  loan_repayment: loadRepayment,
+  expense: loadExpense,
+  cash_entry: loadCashEntry,
+};
+
+/** What a record is, for the screens that offer to correct it. */
+export async function correctionTarget(
+  db: Executor,
+  viewer: Viewer,
+  type: CorrectionTarget,
+  id: string,
+): Promise<Loaded & { openCorrectionId: string | null }> {
+  requireStaff(viewer);
+  const loaded = await LOADERS[type](db, id);
+  return { ...loaded, openCorrectionId: await openCorrection(db, type, id) };
+}
+
+async function openCorrection(
+  db: Executor,
+  type: CorrectionTarget,
+  id: string,
+): Promise<string | null> {
+  const [row] = await db
+    .select({ id: corrections.id })
+    .from(corrections)
+    .where(
+      and(
+        eq(corrections.targetType, type),
+        eq(corrections.targetId, id),
+        eq(corrections.status, "requested"),
+      ),
+    )
+    .limit(1);
+  return row?.id ?? null;
+}
+
+/** Who decides: the President, or the Owner when the President is concerned either way. */
+export const correctionApprover = (subject: Role | null, requester: Role): "president" | "owner" =>
+  subject === "president" || requester === "president" ? "owner" : "president";
+
+/**
+ * A request nobody could decide: the person who would have to is the one asking, or the Owner
+ * would be deciding about their own entry on the President's request.
+ */
+function noDecider(subject: Role | null, requester: Role): boolean {
+  const approver = correctionApprover(subject, requester);
+  return approver === requester || (approver === "owner" && subject === "owner");
+}
+
+export async function requestCorrection(
+  tx: Tx,
+  input: { actor: Viewer; data: CorrectionRequestInput; ip?: string | null },
+): Promise<CorrectionRow> {
+  const { actor, data } = input;
+  requireStaff(actor);
+  // One lock for the whole step, so two requests for the same entry cannot both get in.
+  await lockFund(tx);
+  const { target, problem } = await LOADERS[data.targetType](tx, data.targetId);
+  if (problem) throw problem;
+  if (noDecider(target.memberRole, actor.role)) {
+    throw new AppError("forbidden", "Nobody could decide this one. Ask the Cashier to request it.");
+  }
+  if (await openCorrection(tx, data.targetType, data.targetId)) {
+    throw wrongState("A correction for this entry is already waiting.");
+  }
+  const [correction] = (await tx
+    .insert(corrections)
+    .values({ requestedBy: actor.id, ...data })
+    .returning()) as [CorrectionRow];
+  await audit.log(tx, {
+    actorId: actor.id,
+    action: "correction.request",
+    entityType: "corrections",
+    entityId: correction.id,
+    after: { ...data, amountPaise: target.amountPaise, status: "requested" },
+    ip: input.ip,
+  });
+  const approvers = await holdersOf(tx, correctionApprover(target.memberRole, actor.role));
+  await notify(
+    tx,
+    approvers.map((memberId) => ({
+      memberId,
+      type: "correction_requested",
+      params: { amountPaise: target.amountPaise, reason: data.reason },
+      link: correctionLink(correction.id),
+    })),
+  );
+  return correction;
+}
+
+interface By {
+  actorId: string;
+  now: Date;
+  ip?: string | null;
+}
+
+/** Add the line that cancels another: same account, amount and category, the other direction. */
+async function reverseLine(tx: Tx, line: CashLine, by: By): Promise<void> {
+  if (line.direction === "in" && line.amountPaise > (await fundBalance(tx))) {
+    throw new AppError(
+      "insufficient_funds",
+      "The fund no longer holds this money, so it cannot be taken back out.",
+    );
+  }
+  await postCash(tx, {
+    account: line.account,
+    direction: line.direction === "in" ? "out" : "in",
+    amountPaise: line.amountPaise,
+    category: line.category,
+    sourceType: line.sourceType,
+    sourceId: line.sourceId,
+    entryDate: istDate(by.now),
+    narration: `Reversal: ${line.narration ?? line.category}`,
+    createdBy: by.actorId,
+    reversesEntryId: line.id,
+  });
+}
+
+const note = (
+  tx: Tx,
+  by: By,
+  entry: { action: string; entityType: string; entityId: string; before: object; after: object },
+) => audit.log(tx, { actorId: by.actorId, ip: by.ip, ...entry });
+
+async function reversePayment(tx: Tx, id: string, by: By): Promise<void> {
+  const [peek] = await tx.select().from(payments).where(eq(payments.id, id));
+  await lockMemberPayments(tx, peek!.memberId);
+  const [p] = await tx.select().from(payments).where(eq(payments.id, id)).for("update");
+  if (p!.status !== "verified") throw alreadyReversed();
+  // The months it paid are owed again. What was applied stays in the audit log.
+  const allocations = await tx
+    .delete(paymentAllocations)
+    .where(eq(paymentAllocations.paymentId, id))
+    .returning({ dueId: paymentAllocations.dueId, amountPaise: paymentAllocations.amountPaise });
+  await tx.update(payments).set({ status: "reversed" }).where(eq(payments.id, id));
+  const [reversal] = await tx
+    .insert(payments)
+    .values({
+      memberId: p!.memberId,
+      amountPaise: p!.amountPaise,
+      method: p!.method,
+      paidOn: istDate(by.now),
+      status: "reversed",
+      recordedBy: by.actorId,
+      recordedAt: by.now,
+      verifiedBy: by.actorId,
+      verifiedAt: by.now,
+      verifiedVia: "staff",
+      reversesPaymentId: id,
+    })
+    .returning({ id: payments.id });
+  await reverseLine(tx, await lineOf(tx, "payment", id), by);
+  await note(tx, by, {
+    action: "payment.reverse",
+    entityType: "payments",
+    entityId: id,
+    before: { status: "verified", allocations },
+    after: { status: "reversed", reversalId: reversal!.id },
+  });
+}
+
+async function reverseRepayment(tx: Tx, id: string, by: By): Promise<void> {
+  const [peek] = await tx.select().from(loanRepayments).where(eq(loanRepayments.id, id));
+  const loan = await lockLoan(tx, peek!.loanId);
+  const [r] = await tx.select().from(loanRepayments).where(eq(loanRepayments.id, id)).for("update");
+  if (r!.status !== "verified") throw alreadyReversed();
+  await tx.update(loanRepayments).set({ status: "reversed" }).where(eq(loanRepayments.id, id));
+  const [reversal] = await tx
+    .insert(loanRepayments)
+    .values({
+      loanId: loan.id,
+      amountPaise: r!.amountPaise,
+      method: r!.method,
+      paidOn: istDate(by.now),
+      status: "reversed",
+      recordedBy: by.actorId,
+      recordedAt: by.now,
+      verifiedBy: by.actorId,
+      verifiedAt: by.now,
+      verifiedVia: "staff",
+      reversesRepaymentId: id,
+    })
+    .returning({ id: loanRepayments.id });
+  await reverseLine(tx, await lineOf(tx, "loan_repayment", id), by);
+  await note(tx, by, {
+    action: "repayment.reverse",
+    entityType: "loan_repayments",
+    entityId: id,
+    before: { status: "verified" },
+    after: { status: "reversed", reversalId: reversal!.id },
+  });
+  if (loan.status !== "closed") return;
+  const [other] = await tx
+    .select({ id: loans.id })
+    .from(loans)
+    .where(
+      and(
+        eq(loans.memberId, loan.memberId),
+        inArray(loans.status, ACTIVE_LOAN_STATUSES),
+        ne(loans.id, loan.id),
+      ),
+    )
+    .limit(1);
+  if (other) {
+    throw new AppError(
+      "loan_active_exists",
+      "This would reopen a closed loan, and the member has another one. Finish that one first.",
+    );
+  }
+  await tx.update(loans).set({ status: "disbursed" }).where(eq(loans.id, loan.id));
+  await note(tx, by, {
+    action: "loan.reopen",
+    entityType: "loans",
+    entityId: loan.id,
+    before: { status: "closed" },
+    after: { status: "disbursed" },
+  });
+}
+
+async function reverseExpense(tx: Tx, id: string, by: By): Promise<void> {
+  await tx.select({ id: expenses.id }).from(expenses).where(eq(expenses.id, id)).for("update");
+  await reverseLine(tx, await lineOf(tx, "expense", id), by);
+  // The expense keeps its row as it was; the reversing cash line is what marks it reversed.
+  await note(tx, by, {
+    action: "expense.reverse",
+    entityType: "expenses",
+    entityId: id,
+    before: { status: "paid" },
+    after: { status: "reversed" },
+  });
+}
+
+/** A loan payout or an opening balance: the two kinds of cash line with no record to reverse. */
+async function reverseCashEntry(tx: Tx, id: string, by: By): Promise<void> {
+  const [line] = await tx.select().from(cashEntries).where(eq(cashEntries.id, id));
+  if (line!.sourceType === "loan") {
+    const loan = await lockLoan(tx, line!.sourceId!);
+    const [repaid] = await tx
+      .select({ id: loanRepayments.id })
+      .from(loanRepayments)
+      .where(
+        and(
+          eq(loanRepayments.loanId, loan.id),
+          inArray(loanRepayments.status, ["pending_verification", "verified"]),
+        ),
+      )
+      .limit(1);
+    if (repaid || loan.status !== "disbursed") {
+      throw wrongState("Reject or correct the repayments on this loan first.");
+    }
+    await tx
+      .update(loans)
+      .set({
+        status: "approved",
+        disbursedOn: null,
+        disbursedBy: null,
+        disbursementMethod: null,
+        disbursementRef: null,
+      })
+      .where(eq(loans.id, loan.id));
+    await note(tx, by, {
+      action: "loan.payout_reverse",
+      entityType: "loans",
+      entityId: loan.id,
+      before: {
+        status: "disbursed",
+        disbursedOn: loan.disbursedOn,
+        method: loan.disbursementMethod,
+        reference: loan.disbursementRef,
+      },
+      after: { status: "approved" },
+    });
+  }
+  await reverseLine(tx, line!, by);
+  await note(tx, by, {
+    action: "cash_entry.reverse",
+    entityType: "cash_entries",
+    entityId: id,
+    before: { direction: line!.direction, amountPaise: line!.amountPaise },
+    after: { reversed: true },
+  });
+}
+
+const REVERSERS: Record<CorrectionTarget, (tx: Tx, id: string, by: By) => Promise<void>> = {
+  payment: reversePayment,
+  loan_repayment: reverseRepayment,
+  expense: reverseExpense,
+  cash_entry: reverseCashEntry,
+};
+
+export async function decideCorrection(
+  tx: Tx,
+  input: {
+    actor: Viewer;
+    correctionId: string;
+    data: CorrectionDecisionInput;
+    now?: Date;
+    ip?: string | null;
+  },
+): Promise<CorrectionRow> {
+  const now = input.now ?? new Date();
+  const { actor, data } = input;
+  await lockFund(tx);
+  const [correction] = await tx
+    .select()
+    .from(corrections)
+    .where(eq(corrections.id, input.correctionId))
+    .for("update");
+  if (!correction) throw new AppError("not_found", "That correction does not exist.");
+  const type = correction.targetType as CorrectionTarget;
+  const { target, problem } = await LOADERS[type](tx, correction.targetId);
+  const requester = await person(tx, correction.requestedBy);
+  const approver = correctionApprover(target.memberRole, requester.memberRole);
+  if (actor.id === correction.requestedBy) {
+    throw new AppError("forbidden", "You cannot decide a correction you asked for.");
+  }
+  if (actor.role !== approver) {
+    throw new AppError("forbidden", `This correction is for the ${approver} to decide.`);
+  }
+  if (correction.status !== "requested") {
+    throw wrongState("This correction is no longer waiting for a decision.");
+  }
+  if (data.decision === "approve") {
+    if (problem) throw problem;
+    await REVERSERS[type](tx, correction.targetId, { actorId: actor.id, now, ip: input.ip });
+  }
+  const status = data.decision === "approve" ? "approved" : "rejected";
+  const decisionNote = data.note || null;
+  const [updated] = await tx
+    .update(corrections)
+    .set({ status, decidedBy: actor.id, decidedAt: now, decisionNote })
+    .where(eq(corrections.id, correction.id))
+    .returning();
+  await audit.log(tx, {
+    actorId: actor.id,
+    action: `correction.${data.decision}`,
+    entityType: "corrections",
+    entityId: correction.id,
+    before: { status: correction.status },
+    after: { status, note: decisionNote },
+    ip: input.ip,
+  });
+  // The Cashier and whoever asked read it in Corrections; the member reads their own record.
+  const staff = others([...(await holdersOf(tx, "cashier")), correction.requestedBy], actor.id);
+  const affected = others([target.memberId], actor.id).filter((id) => !staff.includes(id));
+  const message = (memberId: string, link: string) => ({
+    memberId,
+    type: `correction_${status}`,
+    params: { amountPaise: target.amountPaise, reason: decisionNote },
+    link,
+  });
+  await notify(tx, [
+    ...staff.map((id) => message(id, correctionLink(correction.id))),
+    ...affected.map((id) => message(id, target.href)),
+  ]);
+  return updated!;
+}
+
+export interface CorrectionItem {
+  id: string;
+  status: CorrectionStatus;
+  reason: string;
+  requestedBy: string;
+  requestedByName: string;
+  createdAt: Date;
+  target: CorrectionTargetInfo;
+  /** Who is to decide it. */
+  approverRole: "president" | "owner";
+  /** May this viewer decide it now? */
+  canDecide: boolean;
+}
+
+async function rows(db: Executor, viewer: Viewer, where: ReturnType<typeof eq> | undefined) {
+  const requester = alias(members, "requester");
+  const decider = alias(members, "decider");
+  const found = await db
+    .select({
+      c: corrections,
+      requesterName: requester.name,
+      requesterRole: requester.role,
+      deciderName: decider.name,
+    })
+    .from(corrections)
+    .innerJoin(requester, eq(requester.id, corrections.requestedBy))
+    .leftJoin(decider, eq(decider.id, corrections.decidedBy))
+    .where(where)
+    .orderBy(desc(corrections.createdAt), desc(corrections.id));
+  const list = [];
+  for (const { c, requesterName, requesterRole, deciderName } of found) {
+    const { target } = await LOADERS[c.targetType as CorrectionTarget](db, c.targetId);
+    const approverRole = correctionApprover(target.memberRole, requesterRole as Role);
+    const item: CorrectionItem = {
+      id: c.id,
+      status: c.status as CorrectionStatus,
+      reason: c.reason,
+      requestedBy: c.requestedBy,
+      requestedByName: requesterName,
+      createdAt: c.createdAt,
+      target,
+      approverRole,
+      canDecide:
+        c.status === "requested" && viewer.role === approverRole && viewer.id !== c.requestedBy,
+    };
+    list.push({ item, row: c, deciderName });
+  }
+  return list;
+}
+
+/** Corrections, newest first. Not for members. */
+export async function listCorrections(
+  db: Executor,
+  input: { viewer: Viewer; status?: CorrectionStatus },
+): Promise<CorrectionItem[]> {
+  requireStaff(input.viewer);
+  const where = input.status ? eq(corrections.status, input.status) : undefined;
+  return (await rows(db, input.viewer, where)).map((r) => r.item);
+}
+
+export interface CorrectionDetail extends CorrectionItem {
+  decidedByName: string | null;
+  decidedAt: Date | null;
+  decisionNote: string | null;
+  /** The cash line that cancels the original, once approved. */
+  reversal: { amountPaise: number; direction: "in" | "out"; entryDate: string } | null;
+  viewer: { canDecide: boolean; isRequester: boolean };
+}
+
+export async function getCorrection(
+  db: Executor,
+  viewer: Viewer,
+  correctionId: string,
+): Promise<CorrectionDetail> {
+  requireStaff(viewer);
+  const [found] = await rows(db, viewer, eq(corrections.id, correctionId));
+  if (!found) throw new AppError("not_found", "That correction does not exist.");
+  const { item, row, deciderName } = found;
+  let reversal: CorrectionDetail["reversal"] = null;
+  if (row.status === "approved") {
+    const [line] = await db
+      .select()
+      .from(cashEntries)
+      .where(
+        item.target.type === "cash_entry"
+          ? eq(cashEntries.reversesEntryId, item.target.id)
+          : and(
+              eq(cashEntries.sourceType, item.target.type),
+              eq(cashEntries.sourceId, item.target.id),
+              isNotNull(cashEntries.reversesEntryId),
+            ),
+      )
+      .limit(1);
+    if (line) {
+      reversal = {
+        amountPaise: line.amountPaise,
+        direction: line.direction as "in" | "out",
+        entryDate: line.entryDate,
+      };
+    }
+  }
+  return {
+    ...item,
+    decidedByName: deciderName,
+    decidedAt: row.decidedAt,
+    decisionNote: row.decisionNote,
+    reversal,
+    viewer: { canDecide: item.canDecide, isRequester: row.requestedBy === viewer.id },
+  };
+}

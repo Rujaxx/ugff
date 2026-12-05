@@ -4,7 +4,8 @@
     "approved": "Approved",
     "rejected": "Rejected",
     "paid": "Paid",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "reversed": "Reversed"
   },
   "list": {
     "title": "Expenses",

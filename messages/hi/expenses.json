@@ -4,7 +4,8 @@
     "approved": "स्वीकृत",
     "rejected": "अस्वीकृत",
     "paid": "भुगतान हुआ",
-    "cancelled": "रद्द"
+    "cancelled": "रद्द",
+    "reversed": "पलटा गया"
   },
   "list": {
     "title": "खर्च",
