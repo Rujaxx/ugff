@@ -63,6 +63,7 @@ const API: Record<ApprovalKind, string> = {
   payment: "/api/payments",
   repayment: "/api/loan-repayments",
   loan: "/api/loans",
+  expense: "/api/expenses",
 };
 
 /** The most that goes in one bulk call. */

@@ -5,13 +5,13 @@ import { useState } from "react";
 import { ConfirmSheet } from "@/components/ui/confirm-sheet";
 import type en from "@/messages/en/loans.json";
 
-/** The borrower withdraws a request that is still waiting. */
+/** Whoever asked for a loan or an expense withdraws it while it is still waiting. */
 export function CancelRequest({
-  loanId,
+  url,
   labels,
   body,
 }: {
-  loanId: string;
+  url: string;
   labels: (typeof en)["actions"];
   /** The sheet text, with the amount already in it. */
   body: string;
@@ -26,7 +26,7 @@ export function CancelRequest({
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(`/api/loans/${loanId}/cancel`, { method: "POST" });
+      const response = await fetch(url, { method: "POST" });
       if (!response.ok) setError(response.status === 409 ? labels.changed : labels.failed);
       router.refresh();
     } catch {

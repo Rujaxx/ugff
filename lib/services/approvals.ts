@@ -2,8 +2,9 @@ import { and, desc, eq, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db, Tx } from "@/lib/db/client";
 import type { Role } from "@/lib/auth/roles";
-import { loanRepayments, loans, members, payments } from "@/lib/db/schema";
+import { expenses, loanRepayments, loans, members, payments } from "@/lib/db/schema";
 import { mayDecide } from "@/lib/approver";
+import { expenseLink } from "@/lib/services/expenses";
 import { loanLink } from "@/lib/services/loans";
 import { AppError } from "@/lib/http/errors";
 import type { Viewer } from "@/lib/services/dues";
@@ -15,7 +16,7 @@ import { getSettings } from "@/lib/services/settings";
  * self-approval rules themselves; this list only says what is worth showing.
  */
 
-export type ApprovalKind = "loan" | "repayment" | "payment";
+export type ApprovalKind = "loan" | "expense" | "repayment" | "payment";
 
 export interface ApprovalItem {
   kind: ApprovalKind;
@@ -118,6 +119,35 @@ export async function approvalQueue(db: Db | Tx, viewer: Viewer): Promise<Approv
       requestedByName: row.memberName,
       requestedAt: row.createdAt,
       href: loanLink(row.id),
+      selectable: false,
+      ownRecording: false,
+      disputed: false,
+    });
+  }
+
+  const spending = await db
+    .select({
+      id: expenses.id,
+      memberId: expenses.submittedBy,
+      memberName: members.name,
+      memberRole: members.role,
+      amountPaise: expenses.amountPaise,
+      createdAt: expenses.createdAt,
+    })
+    .from(expenses)
+    .innerJoin(members, eq(members.id, expenses.submittedBy))
+    .where(eq(expenses.status, "requested"))
+    .orderBy(desc(expenses.createdAt), desc(expenses.id));
+  for (const row of spending) {
+    if (!mayDecide(viewer, { id: row.memberId, role: row.memberRole as Role })) continue;
+    queue.waiting.push({
+      kind: "expense",
+      id: row.id,
+      memberName: row.memberName,
+      amountPaise: row.amountPaise,
+      requestedByName: row.memberName,
+      requestedAt: row.createdAt,
+      href: expenseLink(row.id),
       selectable: false,
       ownRecording: false,
       disputed: false,

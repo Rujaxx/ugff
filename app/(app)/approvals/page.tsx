@@ -10,7 +10,7 @@ import { istDate } from "@/lib/services/dues";
 import { ApprovalList, type ApprovalLabels, type ApprovalRow } from "./approval-list";
 
 /** The types that have items today; each later module adds its own. */
-const KINDS: ApprovalKind[] = ["loan", "repayment", "payment"];
+const KINDS: ApprovalKind[] = ["loan", "expense", "repayment", "payment"];
 
 /** S07: what is waiting for the Owner or President. */
 export default async function ApprovalsPage({ searchParams }: PageProps<"/approvals">) {
@@ -29,7 +29,7 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/approv
     title: t(`item.${item.kind}`, { name: item.memberName }),
     memberName: item.memberName,
     amountPaise: item.amountPaise,
-    meta: `${t(item.kind === "loan" ? "askedBy" : "recordedBy", { name: item.requestedByName })} · ${t(
+    meta: `${t(item.kind === "loan" || item.kind === "expense" ? "askedBy" : "recordedBy", { name: item.requestedByName })} · ${t(
       "age",
       {
         days: Math.max(0, daysBetween(istDate(item.requestedAt), today)),

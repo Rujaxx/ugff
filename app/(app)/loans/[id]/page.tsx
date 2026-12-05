@@ -4,6 +4,9 @@ import { getLocale } from "next-intl/server";
 import { LoanBadge } from "@/components/loans/loan-badge";
 import { RepaymentList } from "@/components/loans/repayment-list";
 import { Badge, type Tone } from "@/components/ui/badge";
+import { CancelRequest } from "@/components/ui/cancel-request";
+import { PayoutSheet } from "@/components/ui/payout-sheet";
+import { Timeline, type TimelineEvent } from "@/components/ui/timeline";
 import { requireSession } from "@/lib/auth/server-session";
 import { getDb } from "@/lib/db/client";
 import { fill } from "@/lib/fill";
@@ -15,9 +18,7 @@ import { formatRupees } from "@/lib/money";
 import { istDate } from "@/lib/services/dues";
 import { getLoanDetail } from "@/lib/services/loans";
 import { getSettings } from "@/lib/services/settings";
-import { CancelRequest } from "./cancel-request";
 import { Decision } from "./decision";
-import { Disburse } from "./disburse";
 import { RecordRepayment } from "./record-repayment";
 
 const INSTALLMENT_TONE: Record<InstallmentStatus, Tone> = {
@@ -26,15 +27,6 @@ const INSTALLMENT_TONE: Record<InstallmentStatus, Tone> = {
   due: "neutral",
   overdue: "bad",
 };
-
-interface Event {
-  key: string;
-  label: string;
-  who: string | null;
-  when: string;
-  note?: string | null;
-  open?: boolean;
-}
 
 /** S16: one loan, what happened to it and what this viewer may do with it. */
 export default async function LoanPage({ params, searchParams }: PageProps<"/loans/[id]">) {
@@ -67,7 +59,7 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
       : ([[text.asked, formatRupees(loan.requestedPaise)]] as [string, string][])),
   ];
 
-  const events: Event[] = [
+  const events: TimelineEvent[] = [
     {
       key: "requested",
       label: text.requested,
@@ -178,29 +170,7 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
         </section>
       ) : null}
 
-      <section className="space-y-2" aria-label={text.timeline}>
-        <h2 className="font-serif text-lead">{text.timeline}</h2>
-        <ol className="space-y-2">
-          {events.map((event) => (
-            <li key={event.key} className="flex gap-3 text-body">
-              <span
-                aria-hidden="true"
-                className={`mt-2 size-2 shrink-0 rounded-full border border-accent ${
-                  event.open ? "" : "bg-accent"
-                }`}
-              />
-              <span className="min-w-0 flex-1 break-words">
-                {event.label}
-                {event.who ? <span className="text-ink-muted"> · {event.who}</span> : null}
-                {event.note ? (
-                  <span className="block text-meta text-ink-muted">{event.note}</span>
-                ) : null}
-              </span>
-              <span className="text-meta text-ink-muted">{event.when}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <Timeline title={text.timeline} events={events} />
 
       {loan.installments.length > 0 ? (
         <section className="space-y-2" aria-label={text.schedule}>
@@ -273,8 +243,9 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
       ) : null}
 
       {loan.viewer.canDisburse && balance !== null ? (
-        <Disburse
-          loanId={loan.id}
+        <PayoutSheet
+          url={`/api/loans/${loan.id}/disburse`}
+          dateField="disbursedOn"
           amount={formatRupees(loan.approvedPaise!)}
           balancePaise={balance}
           today={today}
@@ -286,7 +257,7 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
 
       {loan.viewer.canCancel ? (
         <CancelRequest
-          loanId={loan.id}
+          url={`/api/loans/${loan.id}/cancel`}
           labels={labels.actions}
           body={fill(labels.actions.cancelBody, { amount: formatRupees(loan.requestedPaise) })}
         />

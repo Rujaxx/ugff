@@ -213,6 +213,7 @@
     "date": "Date",
     "submit": "Record payout",
     "errReference": "Enter the UPI or bank reference.",
+    "errDuplicate": "This reference was already used.",
     "errDate": "The date must be between the approval and today.",
     "errFunds": "The group balance is now {amount}, less than the loan."
   }

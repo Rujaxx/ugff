@@ -55,8 +55,16 @@
     "mine": "My loan",
     "confirm": "{amount} repaid is waiting to be confirmed."
   },
+  "expenses": {
+    "title": "Expenses",
+    "all": "All expenses",
+    "toPay": "Approved, to pay",
+    "new": "Submit an expense",
+    "mine": "My expenses"
+  },
   "waiting": {
     "loan": "Loan requests",
+    "expense": "Expenses to decide",
     "repayment": "Repayments to verify",
     "title": "Waiting for you",
     "none": "Nothing is waiting for you.",

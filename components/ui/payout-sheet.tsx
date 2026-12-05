@@ -13,9 +13,10 @@ import type en from "@/messages/en/loans.json";
 
 type Method = "cash" | "upi" | "bank";
 
-/** S16, once approved: record that the money left the fund. */
-export function Disburse({
-  loanId,
+/** For an approved loan (S16) or expense (S17): record that the money left the fund. */
+export function PayoutSheet({
+  url,
+  dateField,
   amount,
   balancePaise,
   today,
@@ -23,7 +24,9 @@ export function Disburse({
   labels,
   common,
 }: {
-  loanId: string;
+  url: string;
+  /** What the route calls the day the money left. */
+  dateField: "disbursedOn" | "paidOn";
   /** The approved amount, formatted. */
   amount: string;
   balancePaise: number;
@@ -38,9 +41,9 @@ export function Disburse({
   const [reference, setReference] = useState("");
   const [date, setDate] = useState(today);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<"reference" | "date" | "funds" | "changed" | "failed" | null>(
-    null,
-  );
+  const [error, setError] = useState<
+    "reference" | "duplicate" | "date" | "funds" | "changed" | "failed" | null
+  >(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,13 +53,13 @@ export function Disburse({
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(`/api/loans/${loanId}/disburse`, {
+      const response = await fetch(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           method,
           reference: reference.trim() || undefined,
-          disbursedOn: date,
+          [dateField]: date,
         }),
       });
       if (response.ok) {
@@ -69,7 +72,13 @@ export function Disburse({
       } | null;
       const code = json?.error?.code;
       setError(
-        code === "insufficient_funds" ? "funds" : code === "wrong_state" ? "changed" : "failed",
+        code === "insufficient_funds"
+          ? "funds"
+          : code === "duplicate_payment"
+            ? "duplicate"
+            : code === "wrong_state"
+              ? "changed"
+              : "failed",
       );
       router.refresh();
     } catch {
@@ -81,6 +90,7 @@ export function Disburse({
 
   const message = {
     reference: labels.errReference,
+    duplicate: labels.errDuplicate,
     date: labels.errDate,
     // After a refusal the page is refreshed, so this is the balance as it is now.
     funds: fill(labels.errFunds, { amount: formatRupees(balancePaise) }),

@@ -4,6 +4,7 @@
     "label": "प्रकार के अनुसार छाँटें",
     "all": "सभी",
     "loan": "ऋण",
+    "expense": "खर्च",
     "repayment": "अदायगी",
     "payment": "भुगतान"
   },
@@ -12,6 +13,7 @@
   "disputed": "आपत्ति दर्ज, पहले से गिने गए",
   "item": {
     "loan": "ऋण अनुरोध · {name}",
+    "expense": "खर्च · {name}",
     "repayment": "अदायगी · {name}",
     "payment": "भुगतान · {name}"
   },

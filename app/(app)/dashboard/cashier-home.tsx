@@ -10,6 +10,7 @@ import { dmy } from "@/lib/format";
 import { formatRupees } from "@/lib/money";
 import { overdueMembers, pendingCount, recentRecordedBy } from "@/lib/services/dashboard";
 import { duesSummary } from "@/lib/services/dues";
+import { listExpenses } from "@/lib/services/expenses";
 import { listLoans } from "@/lib/services/loans";
 import { getSettings } from "@/lib/services/settings";
 
@@ -27,6 +28,7 @@ export async function CashierHome({ session }: { session: Session }) {
   const overdue = await overdueMembers(db, now);
   const recent = await recentRecordedBy(db, session.memberId);
   const running = await listLoans(db, { viewer, now });
+  const toPay = await listExpenses(db, { viewer, status: "approved" });
 
   return (
     <>
@@ -114,6 +116,26 @@ export async function CashierHome({ session }: { session: Session }) {
             <span className="font-serif text-title">
               {running.filter((l) => l.status === "disbursed").length}
             </span>
+          </RowLink>
+        </ul>
+      </Panel>
+
+      <Panel
+        title={t("expenses.title")}
+        testId="home-expenses"
+        aside={
+          <Link href="/expenses" className={quietLink}>
+            {t("expenses.all")}
+          </Link>
+        }
+      >
+        <ul className={list}>
+          <RowLink href="/expenses?status=approved">
+            <span className="text-body">{t("expenses.toPay")}</span>
+            <span className="font-serif text-title">{toPay.length}</span>
+          </RowLink>
+          <RowLink href="/expenses/new">
+            <span className="text-body">{t("expenses.new")}</span>
           </RowLink>
         </ul>
       </Panel>

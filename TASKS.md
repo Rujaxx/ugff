@@ -466,11 +466,12 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 ### T8.1 Expenses: service and API (M)
 **Acceptance:** [x] AT-10; submit, cancel, decide (balance check, ROLE-03), pay once with one `out` entry under the fund lock; member switch honoured.
 **Depends:** T7.4.
-**Done 2026-12-05:** Expenses service and API: `/api/expenses` (list, submit), `/api/expenses/:id` with cancel, decision and pay. Members submit only while the setting is on; the ROLE-03 approver decides within the fund balance; payment re-checks the balance under the fund lock and writes one `expense` `out` entry, once. Any of Cashier, President or Owner may record the payment (CAS-08 over the FRD). The cash book names the submitter and links to the expense. 163 unit and 785 integration tests pass. The phone browser tests did NOT finish for this task: the run was stopped because the PC was low on memory; run `npm run test:e2e`.
+**Done 2026-12-05:** Expenses service and API: `/api/expenses` (list, submit), `/api/expenses/:id` with cancel, decision and pay. Members submit only while the setting is on; the ROLE-03 approver decides within the fund balance; payment re-checks the balance under the fund lock and writes one `expense` `out` entry, once. Any of Cashier, President or Owner may record the payment (CAS-08 over the FRD). The cash book names the submitter and links to the expense. 163 unit and 785 integration tests pass. The first phone browser run was stopped because the PC was low on memory; a rerun later the same day passed all 110 tests.
 
 ### T8.2 Expense screens (M)
-**Acceptance:** [ ] S17; expenses in Approvals and the menu.
+**Acceptance:** [x] S17; expenses in Approvals and the menu.
 **Depends:** T8.1.
+**Done 2026-12-05:** S17 screens: `/expenses` (status chips, cards with category, funds tag), `/expenses/new` (category from settings, group balance for staff) and `/expenses/[id]` (timeline; approve or reject by the ROLE-03 approver, approval above the balance blocked; record payment; submitter cancels). Expenses are in Approvals, on the Owner/President home and in More. The Cashier (no More menu) gets an Expenses panel on the home; a member gets one only while they may submit or have submitted before. Timeline, cancel and payout sheet are now shared with loans; a reused payout reference now says so on loans too. 167 unit, 786 integration, 113 phone browser tests pass.
 
 ### T8.3 Corrections: service and API (M) — **TF**
 **Acceptance:** [ ] AT-11 for payment, repayment, expense and cash entry: reversing rows, original marked reversed with amounts unchanged, allocations undone, loan reopened if needed; President decides, Owner for the President's own.

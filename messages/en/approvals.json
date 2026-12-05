@@ -4,6 +4,7 @@
     "label": "Filter by type",
     "all": "All",
     "loan": "Loans",
+    "expense": "Expenses",
     "repayment": "Repayments",
     "payment": "Payments"
   },
@@ -12,6 +13,7 @@
   "disputed": "Disputed, already counted",
   "item": {
     "loan": "Loan request · {name}",
+    "expense": "Expense · {name}",
     "repayment": "Repayment · {name}",
     "payment": "Payment · {name}"
   },

@@ -10,6 +10,7 @@ import { toLocale } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
 import { fundView } from "@/lib/services/cashbook";
 import { ownMonth } from "@/lib/services/dashboard";
+import { listExpenses, maySubmitExpense } from "@/lib/services/expenses";
 import { ACTIVE_LOAN_STATUSES, listLoans } from "@/lib/services/loans";
 import { listPayments } from "@/lib/services/payment-queries";
 
@@ -36,6 +37,9 @@ export async function MemberHome({ session }: { session: Session }) {
   const loan = (await listLoans(db, { viewer: { ...viewer, role: "member" }, now })).find((l) =>
     ACTIVE_LOAN_STATUSES.includes(l.status),
   );
+  // A member's way to expenses: there while they may submit one, or have submitted one before.
+  const maySubmit = await maySubmitExpense(db, viewer);
+  const spent = (await listExpenses(db, { viewer: { ...viewer, role: "member" } })).length;
   const due = month.current;
   const paidInFull = due?.status === "paid";
 
@@ -116,6 +120,22 @@ export async function MemberHome({ session }: { session: Session }) {
       ) : null}
 
       <Tile label={t("fund.title")} value={formatRupees(fund.totalPaise)} testId="fund-tile" />
+
+      {maySubmit || spent > 0 ? (
+        <Panel title={t("expenses.title")} testId="home-expenses">
+          <ul className={list}>
+            <RowLink href="/expenses">
+              <span className="text-body">{t("expenses.mine")}</span>
+              <span className="font-serif text-title">{spent}</span>
+            </RowLink>
+            {maySubmit ? (
+              <RowLink href="/expenses/new">
+                <span className="text-body">{t("expenses.new")}</span>
+              </RowLink>
+            ) : null}
+          </ul>
+        </Panel>
+      ) : null}
 
       <Panel
         title={t("recent.title")}

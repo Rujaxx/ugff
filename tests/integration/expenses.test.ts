@@ -7,6 +7,7 @@ import { cashEntries, members, notifications } from "@/lib/db/schema";
 import { checkFund } from "@/lib/fund";
 import { listCashbook, setOpeningBalance } from "@/lib/services/cashbook";
 import type { Viewer } from "@/lib/services/dues";
+import { approvalQueue } from "@/lib/services/approvals";
 import {
   cancelExpense,
   decideExpense,
@@ -127,6 +128,19 @@ describe.skipIf(!testUrl)("expenses (AT-10)", () => {
     expect(book.entries.find((e) => e.category === "expense")?.memberName).toBe("Chetan");
     const report = await checkFund(handle.db);
     expect(report).toMatchObject({ problems: [], balancePaise: 40000 });
+  });
+
+  it("puts a waiting expense in its approver's queue only", async () => {
+    const theirs = await submit(president, 300);
+    const other = await submit(cashier, 400);
+    const ids = async (viewer: Viewer) =>
+      (await approvalQueue(handle.db, viewer)).waiting
+        .filter((item) => item.kind === "expense")
+        .map((item) => item.id);
+    expect(await ids(owner)).toContain(theirs.id);
+    expect(await ids(owner)).not.toContain(other.id);
+    expect(await ids(president)).toContain(other.id);
+    expect(await ids(president)).not.toContain(theirs.id);
   });
 
   it("refuses a reused reference and tells the people involved", async () => {
