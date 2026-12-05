@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { CorrectionEntry } from "@/components/corrections/correction-entry";
 import { PaymentActions } from "@/components/payments/payment-actions";
 import { ReceiptDownload } from "@/components/payments/receipt-download";
 import { Badge, type Tone } from "@/components/ui/badge";
@@ -48,6 +50,7 @@ export default async function PaymentDetailPage({ params }: PageProps<"/payments
   const statusKey = p.status as "pending_verification" | "verified" | "rejected" | "reversed";
   const pending = p.status === "pending_verification";
   const verified = p.status === "verified";
+  const reversal = p.reversesPaymentId !== null;
 
   // What this viewer can do. The recorder cannot verify their own entry while confirmation is ON.
   const selfBlocked = settings.requireMemberConfirmation && p.viewer.isRecorder;
@@ -68,7 +71,7 @@ export default async function PaymentDetailPage({ params }: PageProps<"/payments
       at: p.recordedAt,
     },
   ];
-  if (verified && p.verifiedVia) {
+  if ((verified || (p.status === "reversed" && !reversal)) && p.verifiedVia) {
     events.push({
       key: "verified",
       label: t(
@@ -88,6 +91,14 @@ export default async function PaymentDetailPage({ params }: PageProps<"/payments
       label: t("detail.events.rejected"),
       who: p.verifiedBy?.name ?? null,
       at: p.verifiedAt,
+    });
+  }
+  if (p.reversed) {
+    events.push({
+      key: "reversed",
+      label: t("detail.events.reversed"),
+      who: p.reversed.by,
+      at: p.reversed.at,
     });
   }
   if (p.disputeCleared) {
@@ -113,7 +124,12 @@ export default async function PaymentDetailPage({ params }: PageProps<"/payments
   );
 
   const rows: [string, string][] = [
-    [t("detail.appliedTo"), applied.length > 0 ? applied.join(", ") : t("detail.notApplied")],
+    [
+      t("detail.appliedTo"),
+      applied.length > 0
+        ? applied.join(", ")
+        : t(p.status === "reversed" ? "detail.appliedReversed" : "detail.notApplied"),
+    ],
     [t("detail.reference"), p.reference ?? t("detail.noReference")],
     [
       t("detail.recordedBy"),
@@ -168,7 +184,9 @@ export default async function PaymentDetailPage({ params }: PageProps<"/payments
           <Badge tone={TONE[statusKey] ?? "neutral"}>{t(`list.status.${statusKey}`)}</Badge>
           {disputed ? <Badge tone="bad">{t("list.status.disputed")}</Badge> : null}
         </div>
-        <p className="text-meta text-ink-muted">{t(`detail.statusHint.${statusKey}`)}</p>
+        <p className="text-meta text-ink-muted">
+          {reversal ? t("detail.reversalHint") : t(`detail.statusHint.${statusKey}`)}
+        </p>
       </header>
 
       <dl className="divide-y divide-line rounded-card border border-line bg-surface">
@@ -228,6 +246,20 @@ export default async function PaymentDetailPage({ params }: PageProps<"/payments
           ))}
         </ol>
       </section>
+
+      {reversal ? (
+        <Link
+          href={`/payments/${p.reversesPaymentId}`}
+          className="inline-flex min-h-11 items-center text-body underline"
+        >
+          {t("detail.original")}
+        </Link>
+      ) : null}
+      <CorrectionEntry
+        viewer={{ id: session.memberId, role: session.role }}
+        type="payment"
+        id={p.reversesPaymentId ?? p.id}
+      />
 
       <div className="sticky bottom-16 space-y-2 border-t border-line bg-page pt-3 md:bottom-0">
         {canDownload ? (

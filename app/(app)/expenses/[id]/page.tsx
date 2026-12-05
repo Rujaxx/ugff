@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
+import { CorrectionEntry } from "@/components/corrections/correction-entry";
 import { ExpenseBadge } from "@/components/expenses/expense-badge";
 import { Badge } from "@/components/ui/badge";
 import { CancelRequest } from "@/components/ui/cancel-request";
@@ -135,6 +136,7 @@ export default async function ExpensePage({ params, searchParams }: PageProps<"/
       ) : null}
 
       <Timeline title={text.timeline} events={events} />
+      {expense.paidOn ? <CorrectionEntry viewer={viewer} type="expense" id={expense.id} /> : null}
 
       {expense.viewer.isSubmitter && leader && expense.status === "requested" ? (
         <p className="text-body text-ink-muted">{text.own}</p>

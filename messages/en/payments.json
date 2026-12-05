@@ -69,7 +69,8 @@
     "emptyFiltered": "No payments match these filters.",
     "record": "Record a payment",
     "showOlder": "Show older",
-    "receipt": "Receipt {no}"
+    "receipt": "Receipt {no}",
+    "reversal": "Reversal"
   },
   "detail": {
     "title": "Payment",
@@ -88,7 +89,8 @@
       "verified": "Verified",
       "rejected": "Rejected",
       "disputed": "Disputed",
-      "disputeCleared": "Dispute cleared"
+      "disputeCleared": "Dispute cleared",
+      "reversed": "Reversed"
     },
     "rejectReason": "Why it was rejected",
     "clearedTitle": "Dispute looked into and cleared",
@@ -143,7 +145,10 @@
     "errNote": "Please write a few words (up to 300 characters).",
     "errWrongState": "Someone already decided this payment. The page was refreshed.",
     "errFailed": "Could not do that. Please try again.",
-    "errDownload": "Could not make the receipt image. Please try again."
+    "errDownload": "Could not make the receipt image. Please try again.",
+    "appliedReversed": "Reversed by a correction, so no longer applied",
+    "reversalHint": "This entry cancels an earlier payment. It is not counted.",
+    "original": "See the original payment"
   },
   "receipt": {
     "heading": "Payment receipt",

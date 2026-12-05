@@ -62,9 +62,15 @@
     "new": "Submit an expense",
     "mine": "My expenses"
   },
+  "corrections": {
+    "title": "Corrections",
+    "all": "All corrections",
+    "waiting": "Waiting for a decision"
+  },
   "waiting": {
     "loan": "Loan requests",
     "expense": "Expenses to decide",
+    "correction": "Corrections to decide",
     "repayment": "Repayments to verify",
     "title": "Waiting for you",
     "none": "Nothing is waiting for you.",

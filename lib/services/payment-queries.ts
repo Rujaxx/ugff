@@ -24,6 +24,8 @@ export interface PaymentListItem {
   receiptNo: string | null;
   recordedAt: Date;
   batchId: string | null;
+  /** Set on the row that a correction added to cancel another payment. */
+  reversesPaymentId: string | null;
 }
 
 const isStaff = (viewer: Viewer) => viewer.role !== "member";
@@ -71,6 +73,7 @@ export async function listPayments(
       receiptNo: payments.receiptNo,
       recordedAt: payments.recordedAt,
       batchId: payments.batchId,
+      reversesPaymentId: payments.reversesPaymentId,
     })
     .from(payments)
     .innerJoin(members, eq(members.id, payments.memberId))
@@ -109,7 +112,11 @@ export interface PaymentDetail {
   verifiedAt: Date | null;
   verifiedVia: string | null;
   verifiedBy: { id: string; name: string } | null;
-  /** The months it was applied to; empty until the payment is verified. */
+  /** Set on the row that a correction added to cancel another payment. */
+  reversesPaymentId: string | null;
+  /** When a correction reversed this payment, and who approved it, from the audit log. */
+  reversed: { at: Date; by: string } | null;
+  /** The months it was applied to; empty until the payment is verified, and once reversed. */
   allocations: { period: string; amountPaise: number }[];
   /** What the screen needs to choose its buttons. */
   viewer: {
@@ -185,7 +192,11 @@ export async function getPaymentDetail(
   const cleared =
     p.memberResponse === "disputed" ? undefined : await lastEntry("payment.clear_dispute");
 
+  const reversed = p.status === "reversed" ? await lastEntry("payment.reverse") : undefined;
+
   return {
+    reversesPaymentId: p.reversesPaymentId,
+    reversed: reversed ? { at: reversed.at, by: reversed.by ?? "" } : null,
     id: p.id,
     memberId: p.memberId,
     memberName: row.memberName,

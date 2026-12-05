@@ -188,6 +188,21 @@ async function loadExpense(db: Executor, id: string): Promise<Loaded> {
   };
 }
 
+/** Repayments that still count, or may yet. */
+async function hasRepayments(db: Executor, loanId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: loanRepayments.id })
+    .from(loanRepayments)
+    .where(
+      and(
+        eq(loanRepayments.loanId, loanId),
+        inArray(loanRepayments.status, ["pending_verification", "verified"]),
+      ),
+    )
+    .limit(1);
+  return !!row;
+}
+
 async function loadCashEntry(db: Executor, id: string): Promise<Loaded> {
   const [line] = await db.select().from(cashEntries).where(eq(cashEntries.id, id));
   if (!line) throw missing();
@@ -208,6 +223,8 @@ async function loadCashEntry(db: Executor, id: string): Promise<Loaded> {
     problem = wrongState("A reversing entry cannot be corrected.");
   } else if (await isLineReversed(db, id)) {
     problem = alreadyReversed();
+  } else if (line.sourceType === "loan" && (await hasRepayments(db, line.sourceId!))) {
+    problem = wrongState("Reject or correct the repayments on this loan first.");
   }
   return {
     target: {
@@ -233,22 +250,12 @@ const LOADERS: Record<CorrectionTarget, (db: Executor, id: string) => Promise<Lo
   cash_entry: loadCashEntry,
 };
 
-/** What a record is, for the screens that offer to correct it. */
-export async function correctionTarget(
-  db: Executor,
-  viewer: Viewer,
-  type: CorrectionTarget,
-  id: string,
-): Promise<Loaded & { openCorrectionId: string | null }> {
-  requireStaff(viewer);
-  const loaded = await LOADERS[type](db, id);
-  return { ...loaded, openCorrectionId: await openCorrection(db, type, id) };
-}
-
-async function openCorrection(
+/** The newest correction of one record in one state, if any. */
+async function correctionOf(
   db: Executor,
   type: CorrectionTarget,
   id: string,
+  status: "requested" | "approved",
 ): Promise<string | null> {
   const [row] = await db
     .select({ id: corrections.id })
@@ -257,9 +264,10 @@ async function openCorrection(
       and(
         eq(corrections.targetType, type),
         eq(corrections.targetId, id),
-        eq(corrections.status, "requested"),
+        eq(corrections.status, status),
       ),
     )
+    .orderBy(desc(corrections.createdAt))
     .limit(1);
   return row?.id ?? null;
 }
@@ -277,6 +285,24 @@ function noDecider(subject: Role | null, requester: Role): boolean {
   return approver === requester || (approver === "owner" && subject === "owner");
 }
 
+/** What a record is, and what this viewer may do about correcting it. */
+export async function correctionTarget(
+  db: Executor,
+  viewer: Viewer,
+  type: CorrectionTarget,
+  id: string,
+) {
+  requireStaff(viewer);
+  const { target, problem } = await LOADERS[type](db, id);
+  const openCorrectionId = await correctionOf(db, type, id, "requested");
+  return {
+    target,
+    openCorrectionId,
+    approvedCorrectionId: await correctionOf(db, type, id, "approved"),
+    canRequest: !problem && !openCorrectionId && !noDecider(target.memberRole, viewer.role),
+  };
+}
+
 export async function requestCorrection(
   tx: Tx,
   input: { actor: Viewer; data: CorrectionRequestInput; ip?: string | null },
@@ -290,7 +316,7 @@ export async function requestCorrection(
   if (noDecider(target.memberRole, actor.role)) {
     throw new AppError("forbidden", "Nobody could decide this one. Ask the Cashier to request it.");
   }
-  if (await openCorrection(tx, data.targetType, data.targetId)) {
+  if (await correctionOf(tx, data.targetType, data.targetId, "requested")) {
     throw wrongState("A correction for this entry is already waiting.");
   }
   const [correction] = (await tx
@@ -465,17 +491,8 @@ async function reverseCashEntry(tx: Tx, id: string, by: By): Promise<void> {
   const [line] = await tx.select().from(cashEntries).where(eq(cashEntries.id, id));
   if (line!.sourceType === "loan") {
     const loan = await lockLoan(tx, line!.sourceId!);
-    const [repaid] = await tx
-      .select({ id: loanRepayments.id })
-      .from(loanRepayments)
-      .where(
-        and(
-          eq(loanRepayments.loanId, loan.id),
-          inArray(loanRepayments.status, ["pending_verification", "verified"]),
-        ),
-      )
-      .limit(1);
-    if (repaid || loan.status !== "disbursed") {
+    // Asked again under the loan's lock: a repayment may have been recorded just now.
+    if ((await hasRepayments(tx, loan.id)) || loan.status !== "disbursed") {
       throw wrongState("Reject or correct the repayments on this loan first.");
     }
     await tx

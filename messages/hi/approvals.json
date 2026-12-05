@@ -5,6 +5,7 @@
     "all": "सभी",
     "loan": "ऋण",
     "expense": "खर्च",
+    "correction": "सुधार",
     "repayment": "अदायगी",
     "payment": "भुगतान"
   },
@@ -14,6 +15,8 @@
   "item": {
     "loan": "ऋण अनुरोध · {name}",
     "expense": "खर्च · {name}",
+    "correction": "सुधार · {name}",
+    "openingCorrection": "सुधार · आरंभिक शेष",
     "repayment": "अदायगी · {name}",
     "payment": "भुगतान · {name}"
   },

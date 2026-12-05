@@ -1,9 +1,16 @@
-import { and, asc, desc, eq, inArray, sql, sum } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql, sum } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { approverRoleFor, mayDecide } from "@/lib/approver";
 import type { Role } from "@/lib/auth/roles";
 import type { Db, Tx } from "@/lib/db/client";
-import { auditLog, loanInstallments, loanRepayments, loans, members } from "@/lib/db/schema";
+import {
+  auditLog,
+  cashEntries,
+  loanInstallments,
+  loanRepayments,
+  loans,
+  members,
+} from "@/lib/db/schema";
 import { fundBalance } from "@/lib/fund";
 import { AppError } from "@/lib/http/errors";
 import { scheduleState, type InstallmentState } from "@/lib/loan-schedule";
@@ -509,6 +516,8 @@ export async function listLoans(
 
 export interface LoanRepaymentLine {
   id: string;
+  /** Set on the row that a correction added to cancel another repayment. */
+  reversesRepaymentId: string | null;
   amountPaise: number;
   method: string;
   reference: string | null;
@@ -533,6 +542,8 @@ export interface LoanDetail extends LoanListItem {
   disbursedBy: string | null;
   disbursementMethod: string | null;
   disbursementRef: string | null;
+  /** The cash line of the payout, while it stands. A correction of the payout targets it. */
+  payoutEntryId: string | null;
   /** Who is to decide it (ROLE-03). */
   approverRole: "president" | "owner";
   /** Staff only: cash plus bank today. */
@@ -546,6 +557,24 @@ export interface LoanDetail extends LoanListItem {
     /** Owner or President: may verify, reject and clear disputes on repayments. */
     canVerify: boolean;
   };
+}
+
+/** The cash line of the payout that stands (a corrected one is followed by a new one). */
+async function payoutEntry(db: Db | Tx, loan: LoanRow): Promise<string | null> {
+  if (!loan.disbursedOn) return null;
+  const [line] = await db
+    .select({ id: cashEntries.id })
+    .from(cashEntries)
+    .where(
+      and(
+        eq(cashEntries.sourceType, "loan"),
+        eq(cashEntries.sourceId, loan.id),
+        isNull(cashEntries.reversesEntryId),
+        sql`not exists (select 1 from cash_entries r where r.reverses_entry_id = ${cashEntries.id})`,
+      ),
+    )
+    .limit(1);
+  return line?.id ?? null;
 }
 
 /** One loan with its schedule and repayments. A member can open only their own. */
@@ -606,8 +635,10 @@ export async function getLoanDetail(
 
   return {
     ...item!,
+    payoutEntryId: await payoutEntry(db, loan),
     repayments: repayments.map(({ r, recorderName }) => ({
       id: r.id,
+      reversesRepaymentId: r.reversesRepaymentId,
       amountPaise: r.amountPaise,
       method: r.method,
       reference: r.reference,

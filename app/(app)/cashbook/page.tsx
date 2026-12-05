@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { CorrectionEntry } from "@/components/corrections/correction-entry";
 import { Badge } from "@/components/ui/badge";
 import { inputClass } from "@/components/ui/field";
 import { buttonClass } from "@/components/ui/state-panel";
@@ -88,6 +89,15 @@ export default async function CashbookPage({ searchParams }: PageProps<"/cashboo
         ) : (
           body
         )}
+        {entry.category === "opening" && !entry.reversesEntryId ? (
+          <div className="px-4 pb-2">
+            <CorrectionEntry
+              viewer={{ id: session.memberId, role: session.role }}
+              type="cash_entry"
+              id={entry.id}
+            />
+          </div>
+        ) : null}
       </li>
     );
   };

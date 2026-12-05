@@ -1,0 +1,81 @@
+{
+  "status": {
+    "requested": "Requested",
+    "approved": "Approved",
+    "rejected": "Rejected"
+  },
+  "kind": {
+    "payment": "Payment",
+    "loan_repayment": "Loan repayment",
+    "expense": "Expense",
+    "opening": "Opening balance",
+    "loan_out": "Loan payout",
+    "other": "Cash book entry"
+  },
+  "entry": {
+    "request": "Request correction",
+    "start": "Start correction",
+    "requestPayout": "Request correction of the payout",
+    "startPayout": "Start correction of the payout",
+    "waiting": "A correction is waiting",
+    "done": "See the correction"
+  },
+  "list": {
+    "title": "Corrections",
+    "chipsLabel": "Filter by status",
+    "all": "All",
+    "empty": "No corrections.",
+    "askedBy": "Asked by {name}"
+  },
+  "new": {
+    "title": "Request a correction",
+    "back": "Back to the entry",
+    "explain": "A correction reverses the whole entry once it is approved. The right entry is then recorded as a new one.",
+    "reason": "Why is it wrong?",
+    "submit": "Send request",
+    "working": "Sending…",
+    "errReason": "Write why it is wrong.",
+    "errChanged": "This entry can no longer be corrected.",
+    "errNobody": "Nobody could decide this one. Ask the Cashier to request it.",
+    "errFailed": "Could not send. Please try again.",
+    "unavailable": "This entry cannot be corrected now."
+  },
+  "detail": {
+    "title": "Correction",
+    "back": "Back to corrections",
+    "entry": "Entry",
+    "member": "Member",
+    "date": "Date",
+    "reference": "Reference",
+    "receipt": "Receipt",
+    "askedBy": "Asked by",
+    "reason": "Reason",
+    "open": "Open the entry",
+    "original": "Original",
+    "reversing": "Reversing entry",
+    "reversedBadge": "Reversed",
+    "in": "In",
+    "out": "Out",
+    "decidedBy": "{status} by {name}, {at}",
+    "waitingFor": "Waiting for the {role} to decide.",
+    "owner": "Owner",
+    "president": "President"
+  },
+  "decide": {
+    "approve": "Approve…",
+    "reject": "Reject…",
+    "confirmTitle": "Reverse {amount}?",
+    "confirmBody": "{what}. A reversing entry is added to the cash book. The original stays, marked reversed.",
+    "confirm": "Reverse it",
+    "rejectTitle": "Reject this correction",
+    "rejectReason": "Why?",
+    "rejectSubmit": "Reject",
+    "cancel": "Cancel",
+    "working": "Saving…",
+    "errNote": "Write why it is rejected.",
+    "errFunds": "The fund no longer holds this money, so it cannot be taken back out.",
+    "errLoan": "This would reopen a closed loan, and the member has another one. Finish that one first.",
+    "errChanged": "This cannot be reversed as things are now. For a loan payout, reject or correct its repayments first.",
+    "errFailed": "Could not save. Please try again."
+  }
+}

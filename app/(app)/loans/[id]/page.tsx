@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale } from "next-intl/server";
+import { CorrectionEntry } from "@/components/corrections/correction-entry";
 import { LoanBadge } from "@/components/loans/loan-badge";
 import { RepaymentList } from "@/components/loans/repayment-list";
 import { Badge, type Tone } from "@/components/ui/badge";
@@ -171,6 +172,14 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
       ) : null}
 
       <Timeline title={text.timeline} events={events} />
+      {loan.payoutEntryId ? (
+        <CorrectionEntry
+          viewer={{ id: session.memberId, role: session.role }}
+          type="cash_entry"
+          id={loan.payoutEntryId}
+          payout
+        />
+      ) : null}
 
       {loan.installments.length > 0 ? (
         <section className="space-y-2" aria-label={text.schedule}>
@@ -200,7 +209,7 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
         <RepaymentList
           loan={loan}
           messages={messages}
-          viewerId={session.memberId}
+          viewer={{ id: session.memberId, role: session.role }}
           needsConfirmation={settings.requireMemberConfirmation}
         />
       ) : null}

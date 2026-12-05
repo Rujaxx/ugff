@@ -4,6 +4,7 @@ import type { Db, Tx } from "@/lib/db/client";
 import type { Role } from "@/lib/auth/roles";
 import { expenses, loanRepayments, loans, members, payments } from "@/lib/db/schema";
 import { mayDecide } from "@/lib/approver";
+import { correctionLink, listCorrections } from "@/lib/services/corrections";
 import { expenseLink } from "@/lib/services/expenses";
 import { loanLink } from "@/lib/services/loans";
 import { AppError } from "@/lib/http/errors";
@@ -16,12 +17,12 @@ import { getSettings } from "@/lib/services/settings";
  * self-approval rules themselves; this list only says what is worth showing.
  */
 
-export type ApprovalKind = "loan" | "expense" | "repayment" | "payment";
+export type ApprovalKind = "loan" | "expense" | "correction" | "repayment" | "payment";
 
 export interface ApprovalItem {
   kind: ApprovalKind;
   id: string;
-  /** Whose money it is. */
+  /** Whose money it is; empty for a correction of the opening balance. */
   memberName: string;
   amountPaise: number;
   /** Who recorded or asked for it. */
@@ -148,6 +149,22 @@ export async function approvalQueue(db: Db | Tx, viewer: Viewer): Promise<Approv
       requestedByName: row.memberName,
       requestedAt: row.createdAt,
       href: expenseLink(row.id),
+      selectable: false,
+      ownRecording: false,
+      disputed: false,
+    });
+  }
+
+  for (const item of await listCorrections(db, { viewer, status: "requested" })) {
+    if (!item.canDecide) continue;
+    queue.waiting.push({
+      kind: "correction",
+      id: item.id,
+      memberName: item.target.memberName ?? "",
+      amountPaise: item.target.amountPaise,
+      requestedByName: item.requestedByName,
+      requestedAt: item.createdAt,
+      href: correctionLink(item.id),
       selectable: false,
       ownRecording: false,
       disputed: false,

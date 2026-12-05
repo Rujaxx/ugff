@@ -224,7 +224,7 @@ function PaymentRow({
         <div className="flex flex-col items-end gap-1">
           <p className="font-serif text-lead">{formatRupees(item.amountPaise)}</p>
           <Badge tone={look.tone} icon={look.icon}>
-            {t(`list.status.${statusKey}`)}
+            {item.reversesPaymentId ? t("list.reversal") : t(`list.status.${statusKey}`)}
           </Badge>
           {item.memberResponse === "disputed" ? (
             <Badge tone="bad" icon={Flag}>

@@ -1,9 +1,11 @@
+import { CorrectionEntry } from "@/components/corrections/correction-entry";
 import { PaymentActions } from "@/components/payments/payment-actions";
 import { Badge, type Tone } from "@/components/ui/badge";
 import { fill } from "@/lib/fill";
 import { dmy } from "@/lib/format";
 import type { Messages } from "@/lib/i18n";
 import { formatRupees } from "@/lib/money";
+import type { Viewer } from "@/lib/services/dues";
 import type { LoanDetail, LoanRepaymentLine } from "@/lib/services/loans";
 
 const TONE: Record<string, Tone> = {
@@ -20,12 +22,12 @@ type Action = "confirm" | "dispute" | "verify" | "reject" | "clear-dispute";
 export function RepaymentList({
   loan,
   messages,
-  viewerId,
+  viewer,
   needsConfirmation,
 }: {
   loan: LoanDetail;
   messages: Messages;
-  viewerId: string;
+  viewer: Viewer;
   needsConfirmation: boolean;
 }) {
   const text = messages.loans.detail;
@@ -37,7 +39,7 @@ export function RepaymentList({
     const pending = r.status === "pending_verification";
     const verified = r.status === "verified";
     const disputed = r.memberResponse === "disputed";
-    const selfBlocked = needsConfirmation && r.recordedBy.id === viewerId;
+    const selfBlocked = needsConfirmation && r.recordedBy.id === viewer.id;
     const actions: Action[] = [];
     if (loan.viewer.isBorrower && pending) actions.push("confirm");
     if (loan.viewer.canVerify && pending && !selfBlocked) actions.push("verify", "reject");
@@ -75,7 +77,9 @@ export function RepaymentList({
                   <span className="font-medium">{formatRupees(r.amountPaise)}</span>
                   <span className="flex gap-2">
                     <Badge tone={TONE[r.status] ?? "neutral"}>
-                      {payments.list.status[r.status as Status]}
+                      {r.reversesRepaymentId
+                        ? payments.list.reversal
+                        : payments.list.status[r.status as Status]}
                     </Badge>
                     {r.memberResponse === "disputed" ? (
                       <Badge tone="bad">{payments.list.status.disputed}</Badge>
@@ -107,6 +111,9 @@ export function RepaymentList({
                   <p className="text-meta text-ink-muted">
                     {fill(repay.waiting, { name: loan.memberName })}
                   </p>
+                ) : null}
+                {r.status === "verified" || (r.status === "reversed" && !r.reversesRepaymentId) ? (
+                  <CorrectionEntry viewer={viewer} type="loan_repayment" id={r.id} />
                 ) : null}
                 {actions.length > 0 ? (
                   <PaymentActions

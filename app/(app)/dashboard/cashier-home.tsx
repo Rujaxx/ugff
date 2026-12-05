@@ -6,6 +6,7 @@ import { Remind } from "@/components/home/remind";
 import { buttonClass } from "@/components/ui/state-panel";
 import type { Session } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
+import { listCorrections } from "@/lib/services/corrections";
 import { dmy } from "@/lib/format";
 import { formatRupees } from "@/lib/money";
 import { overdueMembers, pendingCount, recentRecordedBy } from "@/lib/services/dashboard";
@@ -29,6 +30,7 @@ export async function CashierHome({ session }: { session: Session }) {
   const recent = await recentRecordedBy(db, session.memberId);
   const running = await listLoans(db, { viewer, now });
   const toPay = await listExpenses(db, { viewer, status: "approved" });
+  const asked = await listCorrections(db, { viewer, status: "requested" });
 
   return (
     <>
@@ -136,6 +138,23 @@ export async function CashierHome({ session }: { session: Session }) {
           </RowLink>
           <RowLink href="/expenses/new">
             <span className="text-body">{t("expenses.new")}</span>
+          </RowLink>
+        </ul>
+      </Panel>
+
+      <Panel
+        title={t("corrections.title")}
+        testId="home-corrections"
+        aside={
+          <Link href="/corrections" className={quietLink}>
+            {t("corrections.all")}
+          </Link>
+        }
+      >
+        <ul className={list}>
+          <RowLink href="/corrections?status=requested">
+            <span className="text-body">{t("corrections.waiting")}</span>
+            <span className="font-serif text-title">{asked.length}</span>
           </RowLink>
         </ul>
       </Panel>

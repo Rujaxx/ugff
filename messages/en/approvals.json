@@ -5,6 +5,7 @@
     "all": "All",
     "loan": "Loans",
     "expense": "Expenses",
+    "correction": "Corrections",
     "repayment": "Repayments",
     "payment": "Payments"
   },
@@ -14,6 +15,8 @@
   "item": {
     "loan": "Loan request · {name}",
     "expense": "Expense · {name}",
+    "correction": "Correction · {name}",
+    "openingCorrection": "Correction · Opening balance",
     "repayment": "Repayment · {name}",
     "payment": "Payment · {name}"
   },
