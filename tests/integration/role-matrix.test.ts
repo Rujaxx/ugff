@@ -64,6 +64,9 @@ import { POST as correctionAsk } from "@/app/api/corrections/route";
 import { GET as correctionOne } from "@/app/api/corrections/[id]/route";
 import { POST as correctionApprove } from "@/app/api/corrections/[id]/approve/route";
 import { POST as correctionReject } from "@/app/api/corrections/[id]/reject/route";
+import { GET as reportStatement } from "@/app/api/reports/statement/route";
+import { GET as reportCollection } from "@/app/api/reports/collection/route";
+import { GET as reportFundPosition } from "@/app/api/reports/fund-position/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
@@ -574,6 +577,27 @@ const MATRIX: Row[] = [
     path: `/api/corrections/${ANY_UUID}/reject`,
     handler: correctionReject as Handler,
     allowed: ["owner", "president"],
+  },
+  {
+    file: "reports/statement/route.ts",
+    method: "GET",
+    path: `/api/reports/statement`,
+    handler: reportStatement as Handler,
+    allowed: ["member", "cashier", "president", "owner"],
+  },
+  {
+    file: "reports/collection/route.ts",
+    method: "GET",
+    path: `/api/reports/collection`,
+    handler: reportCollection as Handler,
+    allowed: ["cashier", "president", "owner"],
+  },
+  {
+    file: "reports/fund-position/route.ts",
+    method: "GET",
+    path: `/api/reports/fund-position`,
+    handler: reportFundPosition as Handler,
+    allowed: ["cashier", "president", "owner"],
   },
 ];
 

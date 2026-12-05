@@ -489,8 +489,9 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 ## Step 9: Reports and audit
 
 ### T9.1 Reports: APIs and fund invariant (M)
-**Acceptance:** [ ] statement, collection, fund position; AT-13 as a randomised sequence of payments, loans, expenses and corrections.
+**Acceptance:** [x] statement, collection, fund position; AT-13 as a randomised sequence of payments, loans, expenses and corrections.
 **Depends:** T8.3.
+**Done 2026-12-05:** `/api/reports/statement` (a member reads only their own), `/collection` and `/fund-position`. AT-13 runs three seeded sequences of 60 payments, loans, repayments, expenses and corrections and checks the fund against the records after every step. **Decisions to check:** the statement lists this month's and earlier dues plus later months already paid ahead, shows unverified entries without counting them and leaves rejected ones out; the fund position is read from the cash book, so a correction counts on the day it is approved. 850 integration tests pass.
 
 ### T9.2 Report screens and printing (M)
 **Acceptance:** [ ] S23 including the month collection list (CAS-23); A4 print stylesheet.
