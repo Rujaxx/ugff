@@ -94,7 +94,7 @@ export function Nav({ nav, labels, navLabel, logo }: Props) {
     <>
       <nav
         aria-label={navLabel}
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-page pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-page pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
       >
         <ul className="flex">
           {nav.primary.map((entry) => (
@@ -110,7 +110,7 @@ export function Nav({ nav, labels, navLabel, logo }: Props) {
       </nav>
       <nav
         aria-label={navLabel}
-        className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col gap-4 overflow-y-auto border-r border-line bg-page p-4 md:flex"
+        className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col gap-4 overflow-y-auto border-r border-line bg-page p-4 md:flex print:hidden"
       >
         <Image src={logo.src} alt={logo.alt} width={64} height={64} className="rounded-full" />
         <ul className="flex flex-col gap-1">

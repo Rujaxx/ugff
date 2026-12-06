@@ -43,6 +43,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "payments",
       "expenses",
       "corrections",
+      "reports",
       "settings",
       "profile",
     ]);
@@ -66,6 +67,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "payments",
       "expenses",
       "corrections",
+      "reports",
       "settings",
       "profile",
     ]);

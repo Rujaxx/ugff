@@ -104,6 +104,9 @@ test("a rejected correction leaves the entry as it was, with the reason", async 
   await page.getByRole("button", { name: "Reject…" }).click();
   await page.getByRole("dialog").getByLabel("Why?").fill("The amount is right");
   await page.getByRole("dialog").getByRole("button", { name: "Reject", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByTestId("correction-amount")).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("Rejected");
   await expect(page.getByRole("main")).toContainText("The amount is right");
   await page.goto(`/payments/${paymentIds[1]}`);
   await expect(page.getByRole("main")).toContainText("Counted in the fund.");

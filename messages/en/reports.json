@@ -1,0 +1,102 @@
+{
+  "title": "Reports",
+  "back": "Back to reports",
+  "print": "Print / Save as PDF",
+  "generated": "Made on {date}",
+  "show": "Show",
+  "month": "Month",
+  "fromLabel": "From",
+  "toLabel": "To",
+  "from": "From {date}",
+  "to": "To {date}",
+  "allDates": "All dates",
+  "noDues": "No dues for this month.",
+  "dueStatus": {
+    "upcoming": "Upcoming",
+    "due": "Due",
+    "partial": "Part paid",
+    "paid": "Paid",
+    "overdue": "Overdue"
+  },
+  "statement": {
+    "title": "My statement",
+    "about": "Dues, payments, loans and repayments in date order",
+    "member": "Member",
+    "entries": "Entries",
+    "empty": "Nothing in these dates.",
+    "partPaid": "Part paid: {amount}",
+    "kinds": {
+      "due": "Due for {month}",
+      "payment": "Payment",
+      "loan": "Loan paid out",
+      "repayment": "Loan repayment"
+    },
+    "status": {
+      "upcoming": "Upcoming",
+      "due": "Due",
+      "partial": "Part paid",
+      "paid": "Paid",
+      "overdue": "Overdue",
+      "pending_verification": "Awaiting, not counted",
+      "verified": "Verified",
+      "reversed": "Reversed, not counted",
+      "reversal": "Reversal, not counted",
+      "disbursed": "Being repaid",
+      "closed": "Repaid in full"
+    },
+    "totals": {
+      "due": "Dues",
+      "paid": "Paid",
+      "borrowed": "Borrowed",
+      "repaid": "Repaid",
+      "duesNow": "Dues unpaid today",
+      "loanNow": "Loan to repay today"
+    },
+    "columns": {
+      "entry": "Entry",
+      "date": "Date",
+      "amount": "Amount",
+      "status": "Status"
+    }
+  },
+  "collection": {
+    "title": "Collection summary",
+    "about": "Expected, collected and pending for a month",
+    "expected": "Expected",
+    "collected": "Collected",
+    "pending": "Pending",
+    "paidCount": "Paid in full",
+    "partialCount": "Part paid",
+    "overdueCount": "Overdue",
+    "members": "By member",
+    "member": "Member",
+    "status": "Status"
+  },
+  "fund": {
+    "title": "Fund position",
+    "about": "Cash, bank, loans and expenses for a period",
+    "brought": "Brought forward",
+    "in": "Money in",
+    "out": "Money out",
+    "closing": "Balance at the end",
+    "cash": "In cash",
+    "bank": "In bank",
+    "loans": "Loans not yet repaid",
+    "movement": "Movement by kind",
+    "kind": "Kind",
+    "net": "Net",
+    "noMovement": "No money moved in these dates.",
+    "expenses": "Expenses by category: {amount}",
+    "category": "Category",
+    "amount": "Amount",
+    "noExpenses": "No expenses in these dates."
+  },
+  "list": {
+    "title": "Month collection list",
+    "about": "Paid, part paid and pending, for meetings",
+    "paid": "Paid ({count})",
+    "partial": "Part paid ({count})",
+    "pending": "Pending ({count})",
+    "none": "No one."
+  }
+}

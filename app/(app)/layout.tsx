@@ -39,7 +39,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   >;
 
   return (
-    <div className="flex min-h-dvh flex-1 flex-col md:pl-60">
+    <div className="flex min-h-dvh flex-1 flex-col md:pl-60 print:min-h-0 print:pl-0">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-30 focus:rounded-card focus:bg-page focus:px-3 focus:py-2"
@@ -60,7 +60,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       />
       <main
         id="main"
-        className="mx-auto w-full max-w-[960px] flex-1 scroll-mt-16 px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-4 md:pb-8"
+        className="mx-auto w-full max-w-[960px] flex-1 scroll-mt-16 px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-4 md:pb-8 print:max-w-none print:p-0"
       >
         {children}
       </main>

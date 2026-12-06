@@ -71,6 +71,22 @@ body {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+/* Reports on paper (S23): A4 with page numbers. The app around a page is hidden with print:hidden. */
+@page {
+  size: A4;
+  margin: 14mm;
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font-size: 9pt;
+  }
+}
+
+@media print {
+  body {
+    min-height: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

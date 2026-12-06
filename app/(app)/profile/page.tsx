@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { LanguageToggle } from "@/components/app-shell/language-toggle";
 import { SignOutButton } from "@/components/app-shell/sign-out-button";
@@ -25,6 +26,9 @@ export default async function ProfilePage() {
           <span>{profile.phone.replace(/^\+91/, "+91 ")}</span>
         </div>
         <p className="text-meta text-ink-muted">{t("profile.phoneNote")}</p>
+        <Link href="/reports" className="inline-flex min-h-11 items-center text-body underline">
+          {c("nav.reports")}
+        </Link>
       </header>
 
       <div className="space-y-3">

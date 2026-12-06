@@ -23,7 +23,7 @@ export function TopBar({ appName, mark, titles, unread, labels }: Props) {
   const detail = isDetailPath(pathname);
 
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-page">
+    <header className="sticky top-0 z-10 border-b border-line bg-page print:hidden">
       <div className="flex h-14 items-center gap-3 px-4">
         {detail ? (
           <button

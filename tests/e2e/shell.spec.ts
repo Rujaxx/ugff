@@ -112,7 +112,7 @@ test("the Owner's More tab opens the rest of the menu, with Settings", async ({ 
   await page.goto("/dashboard");
   await nav(page).getByRole("link", { name: "More" }).click();
   await expect(page).toHaveURL(/\/more$/);
-  for (const label of ["Dues", "Payments", "Expenses", "Corrections", "Profile"]) {
+  for (const label of ["Dues", "Payments", "Expenses", "Corrections", "Reports", "Profile"]) {
     await expect(page.getByRole("link", { name: label })).toBeVisible();
   }
   await expect(page.getByRole("link", { name: "Settings" })).toBeVisible();

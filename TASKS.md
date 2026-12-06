@@ -494,8 +494,9 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 **Done 2026-12-05:** `/api/reports/statement` (a member reads only their own), `/collection` and `/fund-position`. AT-13 runs three seeded sequences of 60 payments, loans, repayments, expenses and corrections and checks the fund against the records after every step. **Decisions to check:** the statement lists this month's and earlier dues plus later months already paid ahead, shows unverified entries without counting them and leaves rejected ones out; the fund position is read from the cash book, so a correction counts on the day it is approved. 850 integration tests pass.
 
 ### T9.2 Report screens and printing (M)
-**Acceptance:** [ ] S23 including the month collection list (CAS-23); A4 print stylesheet.
+**Acceptance:** [x] S23 including the month collection list (CAS-23); A4 print stylesheet.
 **Depends:** T9.1.
+**Done 2026-12-05:** S23 at `/reports`: My statement (everyone, a member only their own), Collection summary, Fund position and the Month collection list (CAS-23), each with a period selector as a plain GET form and a Print / Save as PDF button. On a phone the rows are cards; on wide screens and on paper they are ruled tables. Print: A4, header with logo, group name and date made, page numbers from an `@page` margin box, app bars hidden. Members and the Cashier have no More menu, so they reach Reports from Profile. **Check on a real printer or Save as PDF:** page numbers rely on a Chrome-style `@page` margin box. 175 unit and 121 phone tests pass.
 
 ### T9.3 Audit log (M)
 **Acceptance:** [ ] `GET /api/audit` with role scoping; S27 with plain-words entries, batch grouping, before and after values.
