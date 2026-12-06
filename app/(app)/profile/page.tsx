@@ -26,9 +26,14 @@ export default async function ProfilePage() {
           <span>{profile.phone.replace(/^\+91/, "+91 ")}</span>
         </div>
         <p className="text-meta text-ink-muted">{t("profile.phoneNote")}</p>
-        <Link href="/reports" className="inline-flex min-h-11 items-center text-body underline">
-          {c("nav.reports")}
-        </Link>
+        <div className="flex flex-wrap gap-x-5">
+          <Link href="/reports" className="inline-flex min-h-11 items-center text-body underline">
+            {c("nav.reports")}
+          </Link>
+          <Link href="/audit" className="inline-flex min-h-11 items-center text-body underline">
+            {c("nav.audit")}
+          </Link>
+        </div>
       </header>
 
       <div className="space-y-3">

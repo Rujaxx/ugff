@@ -499,8 +499,9 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 **Done 2026-12-05:** S23 at `/reports`: My statement (everyone, a member only their own), Collection summary, Fund position and the Month collection list (CAS-23), each with a period selector as a plain GET form and a Print / Save as PDF button. On a phone the rows are cards; on wide screens and on paper they are ruled tables. Print: A4, header with logo, group name and date made, page numbers from an `@page` margin box, app bars hidden. Members and the Cashier have no More menu, so they reach Reports from Profile. **Check on a real printer or Save as PDF:** page numbers rely on a Chrome-style `@page` margin box. 175 unit and 121 phone tests pass.
 
 ### T9.3 Audit log (M)
-**Acceptance:** [ ] `GET /api/audit` with role scoping; S27 with plain-words entries, batch grouping, before and after values.
+**Acceptance:** [x] `GET /api/audit` with role scoping; S27 with plain-words entries, batch grouping, before and after values.
 **Depends:** T8.4.
+**Done 2026-12-05:** `GET /api/audit?entity=&actor=&from=&to=&before=` and S27 at `/audit`. Scope: the Owner reads everything; the President loans, repayments, expenses, payments, corrections and member changes (no settings, logins or owner setup rows); the Cashier and members only their own actions, and an `actor` filter from them is ignored. Entries read in plain words (Chetan Cashier recorded a payment of ₹1,000 for Asha Verma), filter chips by entity, actor and date, a bulk action shown as one "Batch of N" that opens to its items, and a sheet with before and after in two columns with changed values marked. Paged by a cursor. Members and the Cashier reach it from Profile. **Decisions to check:** field names in the before and after sheet are in English in Hindi too; a batch cut by a page end is shown whole on that page and may appear again on the next. 183 unit, 862 integration and 122 phone tests pass.
 
 ## Step 10: Ready for real money
 
