@@ -14,6 +14,7 @@
   "email_taken": "That email address is already in use.",
   "loan_active_exists": "This member already has an active loan.",
   "insufficient_funds": "The fund does not have enough money for this.",
+  "period_closed": "That month is closed. Record an adjustment in the open month instead.",
   "limit_exceeded": "This is over the allowed limit.",
   "self_approval": "You cannot approve your own request.",
   "last_owner": "The group must always have an Owner.",

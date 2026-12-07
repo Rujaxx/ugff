@@ -4,6 +4,7 @@ import type { Tx } from "@/lib/db/client";
 import { cashEntries, members } from "@/lib/db/schema";
 import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/services/audit";
+import { assertPeriodOpen } from "@/lib/services/period-lock";
 import { notify } from "@/lib/services/notifications";
 import { nextReceiptNo } from "@/lib/services/receipts";
 import { getSettings } from "@/lib/services/settings";
@@ -28,6 +29,7 @@ export const accountFor = (method: string): "cash" | "bank" =>
 
 /** Add one line to the cash book. Rows there are never changed or removed. */
 export async function postCash(tx: Tx, entry: typeof cashEntries.$inferInsert): Promise<string> {
+  await assertPeriodOpen(tx, entry.entryDate);
   const [row] = await tx.insert(cashEntries).values(entry).returning({ id: cashEntries.id });
   return row!.id;
 }

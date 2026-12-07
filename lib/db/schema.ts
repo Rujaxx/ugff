@@ -614,3 +614,51 @@ export const pushSubscriptions = pgTable(
     index("push_subscriptions_member_idx").on(t.memberId),
   ],
 );
+
+/**
+ * One closing per calendar month (YYYY-MM). The Cashier counts cash and reads the bank balance,
+ * the Owner or President confirms, and a closed month refuses new cash entries dated in it. The
+ * figures are stored on the row each time it is saved and frozen when it closes.
+ */
+export const periodClosings = pgTable(
+  "period_closings",
+  {
+    id: id(),
+    period: text("period").notNull(),
+    status: text("status").notNull().default("draft"),
+    openingCashPaise: integer("opening_cash_paise").notNull().default(0),
+    openingBankPaise: integer("opening_bank_paise").notNull().default(0),
+    /** Everything that came into the account in the month, transfers included. */
+    inCashPaise: integer("in_cash_paise").notNull().default(0),
+    inBankPaise: integer("in_bank_paise").notNull().default(0),
+    outCashPaise: integer("out_cash_paise").notNull().default(0),
+    outBankPaise: integer("out_bank_paise").notNull().default(0),
+    /** Receipts and payments with the moves between cash and bank left out. */
+    receiptsPaise: integer("receipts_paise").notNull().default(0),
+    paymentsPaise: integer("payments_paise").notNull().default(0),
+    expectedCashPaise: integer("expected_cash_paise").notNull().default(0),
+    expectedBankPaise: integer("expected_bank_paise").notNull().default(0),
+    countedCashPaise: integer("counted_cash_paise"),
+    countedBankPaise: integer("counted_bank_paise"),
+    differenceNote: text("difference_note"),
+    preparedBy: uuid("prepared_by").references(() => members.id, { onDelete: "restrict" }),
+    submittedBy: uuid("submitted_by").references(() => members.id, { onDelete: "restrict" }),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    reviewedBy: uuid("reviewed_by").references(() => members.id, { onDelete: "restrict" }),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("period_closings_period_key").on(t.period),
+    index("period_closings_prepared_by_idx").on(t.preparedBy),
+    index("period_closings_submitted_by_idx").on(t.submittedBy),
+    index("period_closings_reviewed_by_idx").on(t.reviewedBy),
+    check("period_closings_period_check", sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check("period_closings_status_check", sql`${t.status} in ('draft', 'submitted', 'closed')`),
+    check(
+      "period_closings_closed_check",
+      sql`${t.status} <> 'closed' or (${t.reviewedBy} is not null and ${t.closedAt} is not null and ${t.countedCashPaise} is not null and ${t.countedBankPaise} is not null)`,
+    ),
+  ],
+);

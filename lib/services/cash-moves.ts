@@ -9,6 +9,7 @@ import { lockFund, type Account } from "@/lib/services/cashbook";
 import { istDate } from "@/lib/services/dues";
 import { postCash } from "@/lib/services/posted-money";
 import type { IncomeInput, TransferInput } from "@/lib/validation/cashbook.schema";
+import type { AdjustmentInput } from "@/lib/validation/closing.schema";
 
 interface Who {
   id: string;
@@ -141,4 +142,45 @@ export async function transferLegs(tx: Pick<Tx, "select">, transferId: string) {
         sql`${cashEntries.reversesEntryId} is null`,
       ),
     );
+}
+
+/**
+ * A fix to the books that is not a reversal: a signed `adjustment` entry dated today, with the
+ * reason. It is how a closed month is put right, since entries dated in it are refused. Owner or
+ * President only; taking money out needs the account to hold it.
+ */
+export async function recordAdjustment(
+  tx: Tx,
+  input: { actor: Who; data: AdjustmentInput; now?: Date; ip?: string | null },
+): Promise<{ id: string }> {
+  const { actor, data } = input;
+  if (actor.role !== "owner" && actor.role !== "president") {
+    throw new AppError("forbidden", "Only the Owner or President can record an adjustment.");
+  }
+  const now = input.now ?? new Date();
+  await lockFund(tx);
+  if (data.direction === "out" && (await accountBalance(tx, data.account)) < data.amountPaise) {
+    throw new AppError("insufficient_funds", `There is not enough in ${data.account} for this.`, {
+      field: "amountPaise",
+    });
+  }
+  const entryDate = istDate(now);
+  const id = await postCash(tx, {
+    account: data.account,
+    direction: data.direction,
+    amountPaise: data.amountPaise,
+    category: "adjustment",
+    entryDate,
+    narration: `Adjustment: ${data.reason}`,
+    createdBy: actor.id,
+  });
+  await audit.log(tx, {
+    actorId: actor.id,
+    action: "cashbook.adjustment",
+    entityType: "cash_entries",
+    entityId: id,
+    after: { ...data, entryDate },
+    ip: input.ip,
+  });
+  return { id };
 }

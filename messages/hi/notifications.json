@@ -42,6 +42,8 @@
     "expense_rejected": "आपका {amount} का खर्च अस्वीकार हुआ: {reason}",
     "expense_to_pay": "{memberName} का {amount} का खर्च स्वीकृत है, भुगतान बाकी है।",
     "expense_paid": "{memberName} के {amount} के खर्च का भुगतान हो गया।",
-    "unknown": "आपके लिए एक नई सूचना है।"
+    "unknown": "आपके लिए एक नई सूचना है।",
+    "closing_submitted": "{period} का समापन आपकी पुष्टि के लिए तैयार है।",
+    "closing_complete": "{period} का समापन पूरा हुआ। यह महीना अब बंद है।"
   }
 }

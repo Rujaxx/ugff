@@ -90,7 +90,8 @@ describe.skipIf(!testUrl)("seed, export and fund check", () => {
     it("includes every table, found from the catalogue", async () => {
       const data = await exportAllTables(handle.db, new Date("2026-11-30T10:00:00Z"));
       const tables = await listTables(handle.db);
-      expect(tables).toHaveLength(18);
+      // Grows with each Release 2 table; the point is that the export follows the catalogue.
+      expect(tables.length).toBeGreaterThanOrEqual(19);
       expect(Object.keys(data.tables).sort()).toEqual(tables);
       expect(data.exportedAt).toBe("2026-11-30T10:00:00.000Z");
     });

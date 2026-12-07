@@ -70,6 +70,12 @@ import { GET as reportFundPosition } from "@/app/api/reports/fund-position/route
 import { GET as auditList } from "@/app/api/audit/route";
 import { POST as incomePost } from "@/app/api/cashbook/income/route";
 import { POST as transferPost } from "@/app/api/cashbook/transfers/route";
+import { GET as closingList } from "@/app/api/closing/route";
+import { GET as closingGet } from "@/app/api/closing/[period]/route";
+import { POST as closingPrepare } from "@/app/api/closing/[period]/route";
+import { POST as closingSubmit } from "@/app/api/closing/[period]/submit/route";
+import { POST as closingConfirm } from "@/app/api/closing/[period]/confirm/route";
+import { POST as adjustmentPost } from "@/app/api/cashbook/adjustments/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
@@ -88,7 +94,10 @@ const ORIGIN = "http://ugff.test";
 const ROLES = ["anonymous", "member", "cashier", "president", "owner"] as const;
 type Who = (typeof ROLES)[number];
 
-type Handler = (req: Request, ctx: { params: Promise<{ id: string }> }) => Promise<Response>;
+type Handler = (
+  req: Request,
+  ctx: { params: Promise<{ id: string; period: string }> },
+) => Promise<Response>;
 
 interface Row {
   file: string;
@@ -623,6 +632,48 @@ const MATRIX: Row[] = [
     handler: transferPost as Handler,
     allowed: STAFF,
   },
+  {
+    file: "closing/route.ts",
+    method: "GET",
+    path: `/api/closing`,
+    handler: closingList as Handler,
+    allowed: STAFF,
+  },
+  {
+    file: "closing/[period]/route.ts",
+    method: "GET",
+    path: `/api/closing/2026-11`,
+    handler: closingGet as Handler,
+    allowed: STAFF,
+  },
+  {
+    file: "closing/[period]/route.ts",
+    method: "POST",
+    path: `/api/closing/2026-11`,
+    handler: closingPrepare as Handler,
+    allowed: STAFF,
+  },
+  {
+    file: "closing/[period]/submit/route.ts",
+    method: "POST",
+    path: `/api/closing/2026-11/submit`,
+    handler: closingSubmit as Handler,
+    allowed: STAFF,
+  },
+  {
+    file: "closing/[period]/confirm/route.ts",
+    method: "POST",
+    path: `/api/closing/2026-11/confirm`,
+    handler: closingConfirm as Handler,
+    allowed: ["president", "owner"],
+  },
+  {
+    file: "cashbook/adjustments/route.ts",
+    method: "POST",
+    path: `/api/cashbook/adjustments`,
+    handler: adjustmentPost as Handler,
+    allowed: ["president", "owner"],
+  },
 ];
 
 describe.skipIf(!testUrl)("role matrix", () => {
@@ -683,7 +734,7 @@ describe.skipIf(!testUrl)("role matrix", () => {
             body: row.method === "GET" ? undefined : "{}",
           });
           const response = await row.handler(request, {
-            params: Promise.resolve({ id: ANY_UUID }),
+            params: Promise.resolve({ id: ANY_UUID, period: "2026-11" }),
           });
           if (allowed) {
             expect([401, 403]).not.toContain(response.status);

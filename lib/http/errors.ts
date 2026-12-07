@@ -19,6 +19,7 @@ export const ERROR_STATUS = {
   email_taken: 409,
   loan_active_exists: 409,
   insufficient_funds: 422,
+  period_closed: 422,
   installments_mismatch: 422,
   limit_exceeded: 422,
   self_approval: 422,

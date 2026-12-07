@@ -5,6 +5,7 @@ import { cashEntries, expenses, loanRepayments, loans, members, payments } from 
 import { checkFund } from "@/lib/fund";
 import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/services/audit";
+import { assertPeriodOpen } from "@/lib/services/period-lock";
 import type { Viewer } from "@/lib/services/dues";
 import type { OpeningBalanceInput } from "@/lib/validation/cashbook.schema";
 
@@ -268,6 +269,7 @@ export async function setOpeningBalance(
     { account: "bank", amountPaise: input.bankPaise },
   ].filter((line) => line.amountPaise > 0);
 
+  await assertPeriodOpen(tx, entryDate);
   await tx.insert(cashEntries).values(
     lines.map((line) => ({
       ...line,

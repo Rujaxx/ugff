@@ -20,6 +20,7 @@ import { accountBalance, transferLegs } from "@/lib/services/cash-moves";
 import { istDate, type Viewer } from "@/lib/services/dues";
 import { ACTIVE_LOAN_STATUSES, holdersOf, loanLink, lockLoan } from "@/lib/services/loans";
 import { notify } from "@/lib/services/notifications";
+import { assertPeriodOpen } from "@/lib/services/period-lock";
 import { lockMemberPayments } from "@/lib/services/payments";
 import { others, postCash } from "@/lib/services/posted-money";
 import type {
@@ -314,6 +315,8 @@ export async function requestCorrection(
   await lockFund(tx);
   const { target, problem } = await LOADERS[data.targetType](tx, data.targetId);
   if (problem) throw problem;
+  // A closed month is fixed with an adjustment, not by reversing what is in it.
+  await assertPeriodOpen(tx, target.date);
   if (noDecider(target.memberRole, actor.role)) {
     throw new AppError("forbidden", "Nobody could decide this one. Ask the Cashier to request it.");
   }
@@ -355,6 +358,7 @@ interface By {
 
 /** Add the line that cancels another: same account, amount and category, the other direction. */
 async function reverseLine(tx: Tx, line: CashLine, by: By): Promise<void> {
+  await assertPeriodOpen(tx, line.entryDate);
   if (line.direction === "in" && line.amountPaise > (await fundBalance(tx))) {
     throw new AppError(
       "insufficient_funds",

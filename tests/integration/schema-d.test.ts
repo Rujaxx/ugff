@@ -27,7 +27,7 @@ describe.skipIf(!testUrl)("schema D", () => {
     await handle.pool.end();
   });
 
-  it("has the 17 FRD tables plus receipt_counters", async () => {
+  it("has the FRD tables plus receipt_counters and the Release 2 tables", async () => {
     const result = await run(
       sql`select table_name from information_schema.tables
           where table_schema = 'public' and table_type = 'BASE TABLE' order by table_name`,
@@ -48,6 +48,7 @@ describe.skipIf(!testUrl)("schema D", () => {
       "notifications",
       "payment_allocations",
       "payments",
+      "period_closings",
       "push_subscriptions",
       "receipt_counters",
       "sessions",

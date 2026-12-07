@@ -42,6 +42,8 @@
     "expense_rejected": "Your expense of {amount} was rejected: {reason}",
     "expense_to_pay": "An expense of {amount} by {memberName} is approved and waiting to be paid.",
     "expense_paid": "The expense of {amount} by {memberName} has been paid.",
-    "unknown": "You have a new update."
+    "unknown": "You have a new update.",
+    "closing_submitted": "The {period} closing is ready for you to confirm.",
+    "closing_complete": "The {period} closing is complete. The month is now closed."
   }
 }
