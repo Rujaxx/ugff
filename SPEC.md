@@ -256,16 +256,16 @@ These deliberately change SPEC section 1 (out of scope) and the FRD: **file atta
 | Authentication, invite, reset, session expiry | built; OTP/MFA out of scope (client choice) |
 | Member management | built |
 | Contribution rules ₹500 → ₹1,000, due date, dues | built (section 9) |
-| Manual payments, receipts, duplicates, reversal | built; proof attachments T13.5 |
+| Manual payments, receipts, duplicates, reversal | built; proof attachments T15.2 |
 | Online payment gateway | out of scope (client choice of provider) |
-| Loans, repayments, disbursement | built; documents T13.5; interest out of scope |
-| Expenses | built; bill attachment T13.5 |
+| Loans, repayments, disbursement | built; documents T15.2; interest out of scope |
+| Expenses | built; bill attachment T15.2 |
 | Voting | T14.2, T14.3 |
 | Fines | T14.4, T14.5 |
 | Investments | T14.6, T14.7 |
 | Income and expenses; transfers; cash and bank book | built; income and transfers T12.2, T12.3 |
 | Monthly closing and reconciliation | T13.1, T13.2 |
-| Reports (statement, collection, fund) | built; dues aging, loan and expense registers, annual, Excel: T13.3, T13.4 |
+| Reports (statement, collection, fund) | built; dues aging, loan and expense registers, annual: T13.3; screens and Excel: T15.1 |
 | Notifications (due, payment, loans, expenses) | built; vote, closing, fines, announcements added; phone alerts in step 11 |
 | Announcements | T14.1 |
 | Audit log | built |

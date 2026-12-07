@@ -593,25 +593,8 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 **Verify:** `npm run test:int -- reports-more`; AT-20.
 **Depends:** T12.2.
 
-### T13.4 Report screens and Excel export (M)
-**Acceptance:** [ ] the four reports on S23 beside the existing ones, with print; every report (new and existing) has "Download Excel" producing an `.xlsx` whose totals equal the screen; the file name carries the report and the period.
-**Dependency (ask first at the start of this task):** an XLSX writer library (suggested `exceljs`), or a hand-written minimal writer if the size cost is too high.
-**Verify:** Playwright `reports` plus a unit test that reads the produced file back.
-**Depends:** T13.3.
-
-### T13.5 Attachments: storage and API (M) — **TF**
-**Acceptance:** [ ] a payment (proof), an expense (bill) and a loan request (documents) accept up to 3 files, JPG, PNG or PDF, each up to 2 MB after the browser has shrunk images; type is checked by content, not name; files are private: only the owner of the record, the Owner, the President and the Cashier can read them, a member never reads another member's; every upload and read is audited by id. Stored in Postgres (no new service); attachments are insert-only.
-**Schema (approved):** table `attachments` (owner_type, owner_id, filename, mime, size_bytes, data bytea, uploaded_by); a trigger rejects update and delete.
-**Verify:** `npm run test:int -- attachments`; AT-21.
-**Depends:** T12.2 · **Files:** migration, `lib/services/attachments.ts`, `app/api/attachments/**`.
-
-### T13.6 Attachments in the screens (M)
-**Acceptance:** [ ] the record-payment, expense and loan-request forms can add photos or PDFs (camera on a phone); the detail screens show them as thumbnails that open full size; removing one before submitting works; the FRD line "Attachments: not in the MVP" is replaced.
-**Verify:** Playwright `attachments` at 360 px.
-**Depends:** T13.5.
-
 ### Checkpoint 13
-- [ ] AT-19, AT-20, AT-21 pass; **review with you**: close a month with a counted difference, export a report to Excel, attach a UPI screenshot to a payment.
+- [ ] AT-19, AT-20 pass; **review with you**: close a month with a counted difference and read the new report figures on the API. (Report screens, Excel export and attachments moved to Step 15, built last.)
 
 ---
 
@@ -644,10 +627,10 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 **Verify:** Playwright `fines`. **Depends:** T14.4.
 
 ### T14.6 Investments: service and API (M) — **TF**
-**Acceptance:** [ ] Owner or President records an investment (type, name, amount, date, expected maturity); the other of the two approves it (nobody approves their own); the fund balance is checked under the fund lock as for loans; the payout is one cash `out` entry with category `investment`. Later: value updates (audited), and a redemption or return that creates a cash `in` entry (`investment_return`) and closes it. Members see the group's invested total, not details. Documents attach through T13.5.
+**Acceptance:** [ ] Owner or President records an investment (type, name, amount, date, expected maturity); the other of the two approves it (nobody approves their own); the fund balance is checked under the fund lock as for loans; the payout is one cash `out` entry with category `investment`. Later: value updates (audited), and a redemption or return that creates a cash `in` entry (`investment_return`) and closes it. Members see the group's invested total, not details. Documents attach through T15.3 once Step 15 is built.
 **Schema (approved):** table `investments` and `investment_events`; `cash_entries.category` gains `investment` and `investment_return`.
 **Verify:** `npm run test:int -- investments`; AT-24; AT-13 extended.
-**Depends:** T13.5, T12.2.
+**Depends:** T12.2. Documents attach once Step 15 (T15.3) is built.
 
 ### T14.7 Investment screens (M)
 **Acceptance:** [ ] S32 `/investments` for Owner and President (and Cashier read only); detail with value history; fund position and Owner home show the invested amount; both languages.
@@ -661,3 +644,29 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 - [ ] AT-22 to AT-25 pass; **review with you** on a phone: run a vote with three members, fine a member and take payment, record a fixed deposit and its return, post an announcement.
 
 After Checkpoint 14, **Step 10** (Hindi review, accessibility, security pass, CI, runbook, restore drill) covers everything, then Step 11 and the trial month.
+
+---
+
+## Step 15: Deferred, built last (reports on screen, Excel, attachments)
+
+Moved here on 2026-12-08 at the user's request, so Steps 12 to 14 finish first. Build only after Checkpoint 14. The ask-first note on the `.xlsx` library still applies at T15.1. T14.6 investments take documents through T15.2 and T15.3 once they exist.
+
+### T15.1 Report screens and Excel export (M)
+**Acceptance:** [ ] the four reports on S23 beside the existing ones, with print; every report (new and existing) has "Download Excel" producing an `.xlsx` whose totals equal the screen; the file name carries the report and the period.
+**Dependency (ask first at the start of this task):** an XLSX writer library (suggested `exceljs`), or a hand-written minimal writer if the size cost is too high.
+**Verify:** Playwright `reports` plus a unit test that reads the produced file back.
+**Depends:** T13.3 (built in Release 2).
+
+### T15.2 Attachments: storage and API (M) — **TF**
+**Acceptance:** [ ] a payment (proof), an expense (bill) and a loan request (documents) accept up to 3 files, JPG, PNG or PDF, each up to 2 MB after the browser has shrunk images; type is checked by content, not name; files are private: only the owner of the record, the Owner, the President and the Cashier can read them, a member never reads another member's; every upload and read is audited by id. Stored in Postgres (no new service); attachments are insert-only.
+**Schema (approved):** table `attachments` (owner_type, owner_id, filename, mime, size_bytes, data bytea, uploaded_by); a trigger rejects update and delete.
+**Verify:** `npm run test:int -- attachments`; AT-21.
+**Depends:** T12.2 · **Files:** migration, `lib/services/attachments.ts`, `app/api/attachments/**`.
+
+### T15.3 Attachments in the screens (M)
+**Acceptance:** [ ] the record-payment, expense and loan-request forms can add photos or PDFs (camera on a phone); the detail screens show them as thumbnails that open full size; removing one before submitting works; the FRD line "Attachments: not in the MVP" is replaced.
+**Verify:** Playwright `attachments` at 360 px.
+**Depends:** T15.2.
+
+### Checkpoint 15
+- [ ] AT-21 passes; **review with you**: export a report to Excel, attach a UPI screenshot to a payment.
