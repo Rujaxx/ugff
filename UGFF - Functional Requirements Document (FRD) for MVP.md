@@ -14,6 +14,7 @@ Nov 29, 2026 · @ru jan
 > - **Bulk actions (new):** collection sheet, bulk verify, bulk repayments, bulk reminders, bulk member import, bulk contribution rules, with a shared `batch_id`.
 > - **Brand:** white and light grey, logo `ugff-logo.jpeg`, changeable in one place.
 > - **Repository:** `ugff-management-system` (private).
+> - **Release 2 (2026-12-07), from the client's workbook:** attachments, Excel export, voting, fines, investments, announcements, monthly closing, other income and cash/bank transfers are now in scope (sections 5.9 to 5.14, AT-17 to AT-26); corrections follow the order of roles Owner, President, Cashier, Member (5.6); payment allocations are kept, not deleted. Section 1 "Attachments: not in the MVP" and "Excel export comes later" are superseded. The online gateway, OTP/MFA and loan interest stay out until the client chooses.
 
 ## 1. Scope & Technical Decisions
 
@@ -198,7 +199,7 @@ Expense categories come from `settings` and start as Meeting, Administration, Ch
 
 ### 5.6 Corrections
 
-No one deletes or edits a posted payment, repayment, expense or cash entry. The Cashier asks for a correction and the President approves it. The Owner approves only when the entry is the President's own.
+No one deletes or edits a posted payment, repayment, expense or cash entry. The Cashier asks for a correction and the President approves it. The Owner ranks above the President and may decide anything the President may; the Owner asking about anyone else's entry is applied at once, and the Owner's own entry goes to the President. Nobody decides their own request or their own entry (Release 2, T12.1).
 
 | Endpoint | Who | What it does and the rules |
 | --- | --- | --- |
@@ -228,6 +229,87 @@ Reports are shown on screen and printed to PDF from the browser; Excel export co
 | NOTE-03 | Reminders for dues (3 days before the due date and when overdue) and installments are created on demand by `ensureReminders()`, keyed on member, type, item and date so they are never duplicated. |
 | AUD-01 | Logged: login (success and failure), logout, password change, member create and change, rule change, every create, decision, verification and correction, and settings changes. Each row holds who, what, when, before and after. |
 | AUD-02 | `GET /api/audit?entity=&actor=&from=`: O sees all; P sees loans, expenses, payments, corrections and member changes; C and M see only their own actions. |
+
+### 5.9 Other income and transfers (Release 2)
+
+| Endpoint | Who | What it does and the rules |
+| --- | --- | --- |
+| `POST /api/cashbook/income` | O, P, C | `account` (`cash`, `bank`), `amountPaise`, `source` (1 to 60 characters, required), `entryDate` (not in the future). One `in` entry, category `income`. |
+| `POST /api/cashbook/transfers` | O, P, C | `from`, `to` (different), `amountPaise`, `entryDate`. Two entries sharing one source id: `out` on `from`, `in` on `to`, category `transfer`. The `from` account's own balance must cover it (`insufficient_funds`). The fund total does not change. |
+
+Corrections (5.6) reverse an income entry as one entry and a transfer as both legs together.
+
+### 5.10 Monthly closing (Release 2)
+
+Table `period_closings`: period (unique), status (`draft`, `submitted`, `closed`), opening, receipts, payments, expected and counted cash and bank, difference note, prepared_by, reviewed_by, closed_at.
+
+| Endpoint | Who | What it does and the rules |
+| --- | --- | --- |
+| `GET /api/closing`, `GET /api/closing/:period` | O, P, C | List and detail with the computed figures |
+| `POST /api/closing/:period` | C (O, P) | Prepare or update a draft: counted cash and bank balance, note for any difference |
+| `POST /api/closing/:period/submit` | C (O, P) | Moves to `submitted` |
+| `POST /api/closing/:period/confirm` | O, P, never the preparer | Closes and locks the period; notifies O, P, C (`closing_complete`) |
+
+Opening plus receipts minus payments must equal the expected closing for each account. After closing, any entry dated in the period is refused (`period_closed`); a fix is an `adjustment` cash entry in the open month with a reason.
+
+### 5.11 Reports and export (Release 2)
+
+New: `GET /api/reports/dues-aging`, `/loan-register`, `/expense-register`, `/annual` (O, P, C). Each report, new and existing, is also available as `.xlsx` (`?format=xlsx`) with the same totals as the screen. Browser Print / Save as PDF stays.
+
+### 5.12 Attachments (Release 2)
+
+Table `attachments` (owner_type: `payment`, `expense`, `loan`; owner_id; filename; mime; size_bytes; data; uploaded_by), insert-only. `POST /api/attachments` (multipart, up to 3 per record, JPG/PNG/PDF, 2 MB each, type checked by content), `GET /api/attachments/:id` (the record's owner, O, P, C only; audited). Replaces "Attachments: not in the MVP" in section 1.
+
+### 5.13 Announcements and voting (Release 2)
+
+| Endpoint | Who | What it does and the rules |
+| --- | --- | --- |
+| `GET/POST /api/announcements`, `POST /api/announcements/:id/end` | all read; O, P write | Title, text up to 1,000 characters, optional end date, pin; a notification to all members |
+| `GET/POST /api/proposals`, `GET /api/proposals/:id` | all read; O, P create | Title, description, window, quorum % (default 50), approval % (default 50). Eligible voters snapshotted at opening. |
+| `POST /api/proposals/:id/vote` | eligible members | `choice` (`yes`, `no`, `abstain`); one per member, final. 409 if already voted, 403 if not eligible, 409 outside the window. |
+
+Result, once at the end of the window: **Passed** (turnout at or above quorum and yes above the approval % of yes plus no), **Not passed**, or **Expired** (turnout below quorum). Who voted what is visible to O and P; others see counts. No money moves.
+
+### 5.14 Fines and investments (Release 2)
+
+| Endpoint | Who | What it does and the rules |
+| --- | --- | --- |
+| `GET/POST /api/fines`, `GET /api/fines/:id` | O, P create and read all; C read all; M own | Member, reason, amount, due date |
+| `POST /api/fines/:id/payments` and the confirm, verify, reject, dispute steps | C, P, O record; same rules as payments (ROLE-04) | One cash `in` entry, category `fine`, receipt number |
+| `POST /api/fines/:id/waive`, `/waive/approve`, `/waive/reject` | O or P asks; the other of O, P decides | Reason required; nobody approves their own |
+| `GET/POST /api/investments`, `GET /api/investments/:id` | O, P write; C read; M group total only | Type, name, amount, date, expected maturity |
+| `POST /api/investments/:id/decision` | the other of O, P | Approve (balance checked under the fund lock, one `out` entry, category `investment`) or reject |
+| `POST /api/investments/:id/value`, `/return` | O, P | Update the value (audited); record a return or redemption (one `in` entry, category `investment_return`) |
+
+### Data model additions (Release 2)
+
+| Table | Key columns | Notes |
+| --- | --- | --- |
+| `payment_allocations` (changed) | + reversed_at, reversed_by_correction_id | Corrections mark rows reversed; `DELETE` rejected by trigger |
+| `cash_entries` (changed) | category also `income`, `transfer`, `fine`, `investment`, `investment_return`, `adjustment` now writable | Transfer legs share source type `transfer` and one source id |
+| `period_closings` | see 5.10 | Unique on period |
+| `attachments` | see 5.12 | Insert-only |
+| `announcements` | title, body, pinned, ends_on, created_by | |
+| `proposals`, `proposal_voters`, `proposal_votes` | proposal: title, description, opens_at, closes_at, quorum_percent, approval_percent, result; votes unique on (proposal, member) | Voter snapshot kept |
+| `fines`, `fine_payments` | fine: member_id, reason, amount_paise, due_date, status (`unpaid`, `paid`, `waived`), waiver fields; payments mirror `loan_repayments` | |
+| `investments`, `investment_events` | investment: type, name, amount_paise, invested_on, matures_on, status, created_by, decided_by; events: value updates and returns | |
+
+The database now has 28 tables or so; the exact count is whatever the migrations create.
+
+### Release 2 acceptance tests (every one must pass before real money)
+
+| ID | Test | Pass when |
+| --- | --- | --- |
+| AT-17 | Role order in corrections | The Owner decides a Cashier's request; the Owner's request about a member's entry is applied at once with two audit rows; the Owner's own entry waits for the President; nobody decides their own; the President asking about the Owner's entry is refused |
+| AT-18 | Allocations kept | Correcting a payment leaves its allocation rows, marked reversed; dues owe the money again; `DELETE` on `payment_allocations` is rejected |
+| AT-19 | Income and transfers | Income raises the fund by its amount; a transfer leaves the fund total unchanged and moves the two accounts; a transfer above the source account's balance gives 422; the AT-13 random sequence holds with both |
+| AT-20 | Monthly closing | Opening + receipts − payments equals the expected closing; the preparer cannot confirm; an entry dated in a closed month is refused; an adjustment in the open month works |
+| AT-21 | Reports and Excel | The four new reports reconcile with the existing ones; an `.xlsx` has the same totals as the screen; a member gets 403 |
+| AT-22 | Attachments | A file with a wrong type or over 2 MB is refused; a member cannot read another member's file; every read is audited |
+| AT-23 | Voting | Only voters in the snapshot vote; one vote each; the result follows the quorum and approval %; a vote after the window is refused; a late joiner is not eligible |
+| AT-24 | Fines | A paid fine has one `in` entry and a receipt; a waiver needs a second person; a member sees only their own fines |
+| AT-25 | Investments | Nobody approves their own; approval above the balance gives 422; a return creates one `in` entry; the fund invariant holds |
+| AT-26 | Announcements | O and P post; every member sees it; an ended one disappears from Home |
 
 ## 6. Screens & Navigation
 
@@ -334,5 +416,7 @@ Build in ten steps, each ending in something the group can use or you can test. 
 | AT-14 | Member views | Statement and lists show only own rows; `/api/fund` gives a member the total only |
 | AT-15 | Login safety | 5 wrong passwords lock for 15 minutes; an invite works once; a deactivated member's session stops working |
 | AT-16 | Language and layout | Hindi persists after logout and login; amounts show Indian grouping; every screen is usable at 360 px |
+
+Release 2 adds steps 12 to 14 and acceptance tests AT-17 to AT-26 (section 5.14), to pass before real money like the rest.
 
 Hosting facts in Section 1 and Section 7 were taken from the linked vendor pages on 29 Nov 2026 and can change; recheck before deploying.

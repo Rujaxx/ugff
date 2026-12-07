@@ -24,7 +24,7 @@ Give a private group of ~11 friends a trustworthy, mobile-first web app to run i
 
 **Success looks like:** the group runs one trial month with test money, every acceptance test AT-01…AT-16 passes, and the fund balance equals opening balance + Σin − Σout at all times.
 
-**Out of scope for MVP:** moving or collecting money of any kind, SMS/email/OTP, file attachments, Excel export, public sign-up, online payment gateways, more than one daily scheduled job, multi-group, dark mode, native mobile apps, SMS or email notifications.
+**Out of scope for MVP:** moving or collecting money of any kind, SMS/email/OTP, public sign-up, online payment gateways, more than one daily scheduled job, multi-group, dark mode, native mobile apps, SMS or email notifications. (Release 2, decided 2026-12-07, brings file attachments, Excel export, voting, fines, investments, announcements, monthly closing, other income and cash/bank transfers into scope: section 10.)
 
 ## 1A. Product principles (from the group)
 
@@ -229,3 +229,46 @@ These override the FRD where they differ. Each is a setting or rule, not a hard-
 
 ### Action needed
 - **Repository:** create `ugff-management-system` (private) under your GitHub account. `gh` is not installed here and `origin` still points to `Rujaxx/ugff`; I will repoint `origin` once the new repo exists and will not push until asked.
+
+
+## 10. Release 2: closing the gaps against the client's sheet (decided 2026-12-07)
+
+The client's workbook `UGFF_App_Development_Specification.xlsx` is the requirement list. After T9.3 it was compared with the build. Where the sheet is clear we build it; the client is asked only about what the sheet itself lists as open. Task breakdown: `TASKS.md` steps 12 to 14. Behaviour: FRD 5.9 to 5.14. Tests: AT-17 to AT-26.
+
+These deliberately change SPEC section 1 (out of scope) and the FRD: **file attachments, Excel export, voting, fines, investments, announcements, monthly closing, other income and cash/bank transfers move into scope.** Still out of scope: online payment gateways, SMS/email/OTP/MFA, loan interest and charges, native apps, multi-group, dark mode.
+
+### Decisions
+1. **Role order: Owner, President, Cashier, Member.** Where the sheet is silent, a higher role may do what a lower role does. Applied to **corrections** (the Owner decides anything the President can; nobody decides their own request or their own entry; the Owner's request about someone else's entry is applied at once). **Not applied to loan and expense approval**: the sheet says the Owner does not approve them; ROLE-03 stays (the Owner decides only the President's own).
+2. **Due date and Cashier verify stay as decided in section 9** (5th is on time; ROLE-04). The sheet's wording ("before the 5th", "Cashier verifies") is read through those group decisions.
+3. **Other income** is a cash-book category `income` with a required source text; **transfers** are two linked entries. A transfer checks the source account's own balance; the fund total never moves on a transfer.
+4. **Corrections never delete rows.** Payment allocations are marked reversed instead of deleted (the only physical deletes left are sessions).
+5. **Monthly closing:** the Cashier prepares with counted cash and bank balances; the Owner or President confirms; a closed month refuses new entries dated in it; later fixes are `adjustment` entries in the open month.
+6. **Reports:** dues aging, loan register, expense register and annual report are added; every report exports to `.xlsx` and prints to PDF from the browser. A new dependency for the XLSX file is asked at that task.
+7. **Attachments** are stored in Postgres (no new service), JPG, PNG or PDF, 3 per record, 2 MB each, checked by content, private to the record's owner and staff.
+8. **Voting** (defaults, per proposal and changeable by the proposer): quorum 50% of eligible, approval above 50% of yes plus no, abstentions count for quorum only; eligible voters are the active members at opening; one vote each, final; the result is worked out once at the end of the window; no money moves.
+9. **Fines** are created by the Owner or President, paid through the same record, confirm and verify steps as a payment, and waived only with a reason and another person's approval.
+10. **Investments** are recorded by the Owner or President and approved by the other; the balance is checked under the fund lock as for loans; returns come back as cash `in` entries.
+11. **Announcements** are posted by the Owner or President and read by everyone.
+12. Everything is in English and Hindi, every route has a role-matrix row, every write is audited in the same transaction, and money is only integer paise.
+
+### Client sheet traceability
+| Sheet item | Status after Release 2 |
+| --- | --- |
+| Authentication, invite, reset, session expiry | built; OTP/MFA out of scope (client choice) |
+| Member management | built |
+| Contribution rules ₹500 → ₹1,000, due date, dues | built (section 9) |
+| Manual payments, receipts, duplicates, reversal | built; proof attachments T13.5 |
+| Online payment gateway | out of scope (client choice of provider) |
+| Loans, repayments, disbursement | built; documents T13.5; interest out of scope |
+| Expenses | built; bill attachment T13.5 |
+| Voting | T14.2, T14.3 |
+| Fines | T14.4, T14.5 |
+| Investments | T14.6, T14.7 |
+| Income and expenses; transfers; cash and bank book | built; income and transfers T12.3, T12.4 |
+| Monthly closing and reconciliation | T13.1, T13.2 |
+| Reports (statement, collection, fund) | built; dues aging, loan and expense registers, annual, Excel: T13.3, T13.4 |
+| Notifications (due, payment, loans, expenses) | built; vote, closing, fines, announcements added; phone alerts in step 11 |
+| Announcements | T14.1 |
+| Audit log | built |
+| Role matrix | built; corrections follow the order of roles (T12.1) |
+| No hard delete | built; allocations fixed in T12.2 |
