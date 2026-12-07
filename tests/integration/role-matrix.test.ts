@@ -76,6 +76,10 @@ import { POST as closingPrepare } from "@/app/api/closing/[period]/route";
 import { POST as closingSubmit } from "@/app/api/closing/[period]/submit/route";
 import { POST as closingConfirm } from "@/app/api/closing/[period]/confirm/route";
 import { POST as adjustmentPost } from "@/app/api/cashbook/adjustments/route";
+import { GET as duesAgingGet } from "@/app/api/reports/dues-aging/route";
+import { GET as loanRegisterGet } from "@/app/api/reports/loan-register/route";
+import { GET as expenseRegisterGet } from "@/app/api/reports/expense-register/route";
+import { GET as annualGet } from "@/app/api/reports/annual/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
@@ -673,6 +677,34 @@ const MATRIX: Row[] = [
     path: `/api/cashbook/adjustments`,
     handler: adjustmentPost as Handler,
     allowed: ["president", "owner"],
+  },
+  {
+    file: "reports/dues-aging/route.ts",
+    method: "GET",
+    path: `/api/reports/dues-aging`,
+    handler: duesAgingGet as Handler,
+    allowed: STAFF,
+  },
+  {
+    file: "reports/loan-register/route.ts",
+    method: "GET",
+    path: `/api/reports/loan-register`,
+    handler: loanRegisterGet as Handler,
+    allowed: STAFF,
+  },
+  {
+    file: "reports/expense-register/route.ts",
+    method: "GET",
+    path: `/api/reports/expense-register`,
+    handler: expenseRegisterGet as Handler,
+    allowed: STAFF,
+  },
+  {
+    file: "reports/annual/route.ts",
+    method: "GET",
+    path: `/api/reports/annual`,
+    handler: annualGet as Handler,
+    allowed: STAFF,
   },
 ];
 
