@@ -8,7 +8,7 @@ Detail lives in `UGFF - Functional Requirements Document (FRD) for MVP.md` (beha
 
 1. Package manager is **npm** and Node is **22 LTS**; Windows dev machine, so scripts must work in PowerShell and Git Bash (no bash-only scripts in `package.json`).
 2. Next.js **16 App Router** (installed 16.4), React 19, TypeScript `strict`, Tailwind CSS 4 for styling. **Cache Components is turned off** (`cacheComponents: false`): all screens are per-user and dynamic, and the mode keeps hidden routes mounted and forces Suspense around every session read; revisit when Next makes it the default.
-3. **argon2id** for passwords if it builds on Vercel; otherwise `bcryptjs` (cost 12).
+2. **argon2id** for passwords if it builds on Vercel; otherwise `bcryptjs` (cost 12).
 4. DB driver is **node-postgres (`pg`) with Drizzle** over Neon's pooled connection string, the same driver locally, in tests and in production, because the MVP needs real interactive transactions. (Decided in T1.3; replaces the earlier Neon WebSocket-driver assumption.) Local development uses an embedded Postgres 17 on port 54329 (`npm run db:dev`); CI uses a Postgres service container.
 5. Tests use a **real Postgres** (a separate Neon branch for CI, a local Docker/Postgres for dev), never mocks of the DB.
 6. The group is ~11 people, one deployment, one group; no multi-tenancy.
@@ -29,9 +29,9 @@ Give a private group of ~11 friends a trustworthy, mobile-first web app to run i
 ## 1A. Product principles (from the group)
 
 1. **Record book, not a payment platform.** No money moves through the app. Decisions are made in person; members record the outcome afterwards so the group has one auditable history. "Approve", "disburse", "pay" and "verify" mean *record that it happened*. The recorder enters the real date (not in the future); the recording time is stored separately and cannot be edited.
-2. **Transparency with members.** A member sees their own rows plus group totals only (FRD ROLE-05 stands). Every entry shows who recorded it and when, and who verified, decided or confirmed it. Owner and President see the audit log.
-3. **Make the Cashier's job easy: bulk actions.** Collection sheet (record many payments at once), bulk verify/reject, bulk loan repayments, bulk in-app reminders, bulk member import, bulk contribution-rule change. A bulk action creates the same individual rows and audit rows as the single action, tags them with one `batch_id`, shows a review step first, and returns per-item results (failed items listed with a reason; the rest succeed).
-4. **Maker-checker as audit protection.** ROLE-03 stays (nobody approves their own request). ROLE-04 (the Cashier cannot verify their own payment entry; another authorised person, preferably the President, verifies) applies while **member confirmation is ON**; the Owner can turn that setting OFF, in which case a recorded payment posts immediately and the member can still dispute it. Because no money moves, any of Owner, President or Cashier may *record* a disbursement or expense payment, including for the Cashier's own loan or expense; the audit log shows who.
+1. **Transparency with members.** A member sees their own rows plus group totals only (FRD ROLE-05 stands). Every entry shows who recorded it and when, and who verified, decided or confirmed it. Owner and President see the audit log.
+2. **Make the Cashier's job easy: bulk actions.** Collection sheet (record many payments at once), bulk verify/reject, bulk loan repayments, bulk in-app reminders, bulk member import, bulk contribution-rule change. A bulk action creates the same individual rows and audit rows as the single action, tags them with one `batch_id`, shows a review step first, and returns per-item results (failed items listed with a reason; the rest succeed).
+3. **Maker-checker as audit protection.** ROLE-03 stays (nobody approves their own request). ROLE-04 (the Cashier cannot verify their own payment entry; another authorised person, preferably the President, verifies) applies while **member confirmation is ON**; the Owner can turn that setting OFF, in which case a recorded payment posts immediately and the member can still dispute it. Because no money moves, any of Owner, President or Cashier may *record* a disbursement or expense payment, including for the Cashier's own loan or expense; the audit log shows who.
 
 ## 2. Tech stack
 
@@ -204,21 +204,21 @@ export async function verify(tx: Tx, actor: Session, id: string) {
 These override the FRD where they differ. Each is a setting or rule, not a hard-coded constant, unless noted.
 
 1. **Due date (overrides DUE-02):** paid **up to and including the 5th** is on time; **from the 6th** it is overdue. `due_day` = 5 is the last on-time day. Status updates automatically from the IST date (computed, not stored). Tests: 5th is on time, 6th is overdue (replaces the 4th/5th tests).
-2. **Loans (settles GAP-01):**
+1. **Loans (settles GAP-01):**
    - One active loan per member; no new request or disbursement until it is fully repaid (hard rule, `loan_active_exists` error). Other members may still apply while someone else has an active loan.
    - Approval and disbursement depend on the available balance (cash + bank) at the time. The system checks it automatically and blocks any approval or disbursement above it (`insufficient_funds`).
    - If the request exceeds the balance, the **President may approve a lower amount**, or leave the request pending until funds exist. The President has final authority over the approved and disbursed amount.
    - The balance is re-checked at disbursement as well as approval (balance can change between the two).
-3. **Cashier verify (settles GAP-04):** keep ROLE-04. The Cashier cannot verify or approve their own payment entry; another authorised person, preferably the President, verifies. Full audit log kept.
-4. **Contact details:** phone is **mandatory and unique**; email is **optional** (unique when given). **Login is by phone number only** (10-digit Indian mobile, stored as E.164 `+91…`) plus password; lockout is counted per phone. Email is optional contact info, never a login. The first Owner is created by `setup-owner` from `OWNER_PHONE` and `OWNER_PASSWORD`. Owner, President and Cashier are also members: one `members` row each with one role, they pay dues, appear on the collection sheet and may request loans and expenses. This changes the FRD members table and AUTH-01/02/04.
-5. **Repository:** name `ugff-management-system`, private, under the user's GitHub account. Not created yet: `gh` is not installed here; existing `origin` points to `Rujaxx/ugff` and stays unchanged until the new repo exists.
-6. **Brand:** colours **white and light grey**; the logo is `ugff-logo.jpeg` (replaces the temporary text logo). Logo and colours live in one place (`lib/brand.ts` + CSS variables + `public/brand/`) so they are easy to change later.
+2. **Cashier verify (settles GAP-04):** keep ROLE-04. The Cashier cannot verify or approve their own payment entry; another authorised person, preferably the President, verifies. Full audit log kept.
+3. **Contact details:** phone is **mandatory and unique**; email is **optional** (unique when given). **Login is by phone number only** (10-digit Indian mobile, stored as E.164 `+91…`) plus password; lockout is counted per phone. Email is optional contact info, never a login. The first Owner is created by `setup-owner` from `OWNER_PHONE` and `OWNER_PASSWORD`. Owner, President and Cashier are also members: one `members` row each with one role, they pay dues, appear on the collection sheet and may request loans and expenses. This changes the FRD members table and AUTH-01/02/04.
+4. **Repository:** name `ugff-management-system`, private, under the user's GitHub account. Not created yet: `gh` is not installed here; existing `origin` points to `Rujaxx/ugff` and stays unchanged until the new repo exists.
+5. **Brand:** colours **white and light grey**; the logo is `ugff-logo.jpeg` (replaces the temporary text logo). Logo and colours live in one place (`lib/brand.ts` + CSS variables + `public/brand/`) so they are easy to change later.
 
-7. **Notifications (new):** in-app notifications stay the source of truth. Phone alerts use **Web Push with the `web-push` library and VAPID keys** (free; no Firebase project). Members opt in once from Profile; payloads are generic. On iPhone (iOS/iPadOS 16.4 or later) web push works only after the member adds the app to the Home Screen, so the app ships a web manifest and an "Install on iPhone" hint; Android Chrome works without installing.
-8. **Scheduled job (revises the FRD's "no scheduled job"):** one daily Vercel cron (`vercel.json`), because Hobby allows once a day, with timing precision of about an hour (runs any time within the scheduled hour), UTC, best effort and no retries. Schedule `0 3 * * *` UTC (runs about 08:30–09:29 IST). It runs `ensureDues`, `ensureReminders`, and sends reminder pushes. It is an optimisation: all of it is idempotent and still runs on demand when pages load, so a missed run costs nothing. Source: Vercel cron docs (Hobby limits as read on 29 Nov 2026; recheck when deploying).
+6. **Notifications (new):** in-app notifications stay the source of truth. Phone alerts use **Web Push with the `web-push` library and VAPID keys** (free; no Firebase project). Members opt in once from Profile; payloads are generic. On iPhone (iOS/iPadOS 16.4 or later) web push works only after the member adds the app to the Home Screen, so the app ships a web manifest and an "Install on iPhone" hint; Android Chrome works without installing.
+7. **Scheduled job (revises the FRD's "no scheduled job"):** one daily Vercel cron (`vercel.json`), because Hobby allows once a day, with timing precision of about an hour (runs any time within the scheduled hour), UTC, best effort and no retries. Schedule `0 3 * * *` UTC (runs about 08:30–09:29 IST). It runs `ensureDues`, `ensureReminders`, and sends reminder pushes. It is an optimisation: all of it is idempotent and still runs on demand when pages load, so a missed run costs nothing. Source: Vercel cron docs (Hobby limits as read on 29 Nov 2026; recheck when deploying).
 
-9. **Member confirmation is a setting (new, Owner-controlled):** `require_member_confirmation`, default **ON**. ON: payments and loan repayments wait for the member's confirmation or an Owner/President verification (ROLE-04 applies). OFF: they post as `verified` in the recording transaction (receipt number, allocations, cash entry), with `verified_via = 'auto'` in the audit log. Members can **dispute any entry at any time, including after verification**; a dispute flags it for the Owner/President and never reverses it by itself (a correction does). The setting changes only entries recorded afterwards.
-10. **Receipts:** no receipt page and no PDF. The payment detail screen shows the receipt details and a "Download receipt (JPG)" button (generated in the browser). Receipt numbers `UGFF-YYYY-NNNN` are still assigned when a payment becomes verified. Reports keep browser Print / Save as PDF.
+8. **Member confirmation is a setting (new, Owner-controlled):** `require_member_confirmation`, default **ON**. ON: payments and loan repayments wait for the member's confirmation or an Owner/President verification (ROLE-04 applies). OFF: they post as `verified` in the recording transaction (receipt number, allocations, cash entry), with `verified_via = 'auto'` in the audit log. Members can **dispute any entry at any time, including after verification**; a dispute flags it for the Owner/President and never reverses it by itself (a correction does). The setting changes only entries recorded afterwards.
+9. **Receipts:** no receipt page and no PDF. The payment detail screen shows the receipt details and a "Download receipt (JPG)" button (generated in the browser). Receipt numbers `UGFF-YYYY-NNNN` are still assigned when a payment becomes verified. Reports keep browser Print / Save as PDF.
 
 ### Defaults applied to the remaining questions (change if wrong)
 - **Accent colour:** copper from the logo (about `#B87A56`; darkened as needed to reach 4.5:1 text contrast) is the single accent; surfaces are white and light grey.
@@ -233,22 +233,21 @@ These override the FRD where they differ. Each is a setting or rule, not a hard-
 
 ## 10. Release 2: closing the gaps against the client's sheet (decided 2026-12-07)
 
-The client's workbook `UGFF_App_Development_Specification.xlsx` is the requirement list. After T9.3 it was compared with the build. Where the sheet is clear we build it; the client is asked only about what the sheet itself lists as open. Task breakdown: `TASKS.md` steps 12 to 14. Behaviour: FRD 5.9 to 5.14. Tests: AT-17 to AT-26.
+The client's workbook `UGFF_App_Development_Specification.xlsx` is the requirement list. After T9.3 it was compared with the build. Where the sheet is clear we build it; the client is asked only about what the sheet itself lists as open. Task breakdown: `TASKS.md` steps 12 to 14. Behaviour: FRD 5.9 to 5.14. Tests: AT-17 to AT-25.
 
 These deliberately change SPEC section 1 (out of scope) and the FRD: **file attachments, Excel export, voting, fines, investments, announcements, monthly closing, other income and cash/bank transfers move into scope.** Still out of scope: online payment gateways, SMS/email/OTP/MFA, loan interest and charges, native apps, multi-group, dark mode.
 
 ### Decisions
-1. **Role order: Owner, President, Cashier, Member.** Where the sheet is silent, a higher role may do what a lower role does. Applied to **corrections** (the Owner decides anything the President can; nobody decides their own request or their own entry; the Owner's request about someone else's entry is applied at once). **Not applied to loan and expense approval**: the sheet says the Owner does not approve them; ROLE-03 stays (the Owner decides only the President's own).
-2. **Due date and Cashier verify stay as decided in section 9** (5th is on time; ROLE-04). The sheet's wording ("before the 5th", "Cashier verifies") is read through those group decisions.
-3. **Other income** is a cash-book category `income` with a required source text; **transfers** are two linked entries. A transfer checks the source account's own balance; the fund total never moves on a transfer.
-4. **Corrections never delete rows.** Payment allocations are marked reversed instead of deleted (the only physical deletes left are sessions).
-5. **Monthly closing:** the Cashier prepares with counted cash and bank balances; the Owner or President confirms; a closed month refuses new entries dated in it; later fixes are `adjustment` entries in the open month.
-6. **Reports:** dues aging, loan register, expense register and annual report are added; every report exports to `.xlsx` and prints to PDF from the browser. A new dependency for the XLSX file is asked at that task.
-7. **Attachments** are stored in Postgres (no new service), JPG, PNG or PDF, 3 per record, 2 MB each, checked by content, private to the record's owner and staff.
-8. **Voting** (defaults, per proposal and changeable by the proposer): quorum 50% of eligible, approval above 50% of yes plus no, abstentions count for quorum only; eligible voters are the active members at opening; one vote each, final; the result is worked out once at the end of the window; no money moves.
-9. **Fines** are created by the Owner or President, paid through the same record, confirm and verify steps as a payment, and waived only with a reason and another person's approval.
-10. **Investments** are recorded by the Owner or President and approved by the other; the balance is checked under the fund lock as for loans; returns come back as cash `in` entries.
-11. **Announcements** are posted by the Owner or President and read by everyone.
+1. **Due date and Cashier verify stay as decided in section 9** (5th is on time; ROLE-04). The sheet's wording ("before the 5th", "Cashier verifies") is read through those group decisions.
+2. **Other income** is a cash-book category `income` with a required source text; **transfers** are two linked entries. A transfer checks the source account's own balance; the fund total never moves on a transfer.
+3. **Corrections never delete rows.** Payment allocations are marked reversed instead of deleted (the only physical deletes left are sessions).
+4. **Monthly closing:** the Cashier prepares with counted cash and bank balances; the Owner or President confirms; a closed month refuses new entries dated in it; later fixes are `adjustment` entries in the open month.
+5. **Reports:** dues aging, loan register, expense register and annual report are added; every report exports to `.xlsx` and prints to PDF from the browser. A new dependency for the XLSX file is asked at that task.
+6. **Attachments** are stored in Postgres (no new service), JPG, PNG or PDF, 3 per record, 2 MB each, checked by content, private to the record's owner and staff.
+7. **Voting** (defaults, per proposal and changeable by the proposer): quorum 50% of eligible, approval above 50% of yes plus no, abstentions count for quorum only; eligible voters are the active members at opening; one vote each, final; the result is worked out once at the end of the window; no money moves.
+8. **Fines** are created by the Owner or President, paid through the same record, confirm and verify steps as a payment, and waived only with a reason and another person's approval.
+9. **Investments** are recorded by the Owner or President and approved by the other; the balance is checked under the fund lock as for loans; returns come back as cash `in` entries.
+10. **Announcements** are posted by the Owner or President and read by everyone.
 12. Everything is in English and Hindi, every route has a role-matrix row, every write is audited in the same transaction, and money is only integer paise.
 
 ### Client sheet traceability
@@ -264,11 +263,11 @@ These deliberately change SPEC section 1 (out of scope) and the FRD: **file atta
 | Voting | T14.2, T14.3 |
 | Fines | T14.4, T14.5 |
 | Investments | T14.6, T14.7 |
-| Income and expenses; transfers; cash and bank book | built; income and transfers T12.3, T12.4 |
+| Income and expenses; transfers; cash and bank book | built; income and transfers T12.2, T12.3 |
 | Monthly closing and reconciliation | T13.1, T13.2 |
 | Reports (statement, collection, fund) | built; dues aging, loan and expense registers, annual, Excel: T13.3, T13.4 |
 | Notifications (due, payment, loans, expenses) | built; vote, closing, fines, announcements added; phone alerts in step 11 |
 | Announcements | T14.1 |
 | Audit log | built |
-| Role matrix | built; corrections follow the order of roles (T12.1) |
-| No hard delete | built; allocations fixed in T12.2 |
+| Role matrix | built |
+| No hard delete | built; allocations fixed in T12.1 |

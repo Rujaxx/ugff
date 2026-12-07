@@ -14,7 +14,7 @@ Nov 29, 2026 · @ru jan
 > - **Bulk actions (new):** collection sheet, bulk verify, bulk repayments, bulk reminders, bulk member import, bulk contribution rules, with a shared `batch_id`.
 > - **Brand:** white and light grey, logo `ugff-logo.jpeg`, changeable in one place.
 > - **Repository:** `ugff-management-system` (private).
-> - **Release 2 (2026-12-07), from the client's workbook:** attachments, Excel export, voting, fines, investments, announcements, monthly closing, other income and cash/bank transfers are now in scope (sections 5.9 to 5.14, AT-17 to AT-26); corrections follow the order of roles Owner, President, Cashier, Member (5.6); payment allocations are kept, not deleted. Section 1 "Attachments: not in the MVP" and "Excel export comes later" are superseded. The online gateway, OTP/MFA and loan interest stay out until the client chooses.
+> - **Release 2 (2026-12-07), from the client's workbook:** attachments, Excel export, voting, fines, investments, announcements, monthly closing, other income and cash/bank transfers are now in scope (sections 5.9 to 5.14, AT-17 to AT-25); payment allocations are kept, not deleted. Section 1 "Attachments: not in the MVP" and "Excel export comes later" are superseded. The online gateway, OTP/MFA and loan interest stay out until the client chooses.
 
 ## 1. Scope & Technical Decisions
 
@@ -199,7 +199,7 @@ Expense categories come from `settings` and start as Meeting, Administration, Ch
 
 ### 5.6 Corrections
 
-No one deletes or edits a posted payment, repayment, expense or cash entry. The Cashier asks for a correction and the President approves it. The Owner ranks above the President and may decide anything the President may; the Owner asking about anyone else's entry is applied at once, and the Owner's own entry goes to the President. Nobody decides their own request or their own entry (Release 2, T12.1).
+No one deletes or edits a posted payment, repayment, expense or cash entry. The Cashier asks for a correction and the President approves it. The Owner approves only when the entry is the President's own.
 
 | Endpoint | Who | What it does and the rules |
 | --- | --- | --- |
@@ -300,16 +300,15 @@ The database now has 28 tables or so; the exact count is whatever the migrations
 
 | ID | Test | Pass when |
 | --- | --- | --- |
-| AT-17 | Role order in corrections | The Owner decides a Cashier's request; the Owner's request about a member's entry is applied at once with two audit rows; the Owner's own entry waits for the President; nobody decides their own; the President asking about the Owner's entry is refused |
-| AT-18 | Allocations kept | Correcting a payment leaves its allocation rows, marked reversed; dues owe the money again; `DELETE` on `payment_allocations` is rejected |
-| AT-19 | Income and transfers | Income raises the fund by its amount; a transfer leaves the fund total unchanged and moves the two accounts; a transfer above the source account's balance gives 422; the AT-13 random sequence holds with both |
-| AT-20 | Monthly closing | Opening + receipts − payments equals the expected closing; the preparer cannot confirm; an entry dated in a closed month is refused; an adjustment in the open month works |
-| AT-21 | Reports and Excel | The four new reports reconcile with the existing ones; an `.xlsx` has the same totals as the screen; a member gets 403 |
-| AT-22 | Attachments | A file with a wrong type or over 2 MB is refused; a member cannot read another member's file; every read is audited |
-| AT-23 | Voting | Only voters in the snapshot vote; one vote each; the result follows the quorum and approval %; a vote after the window is refused; a late joiner is not eligible |
-| AT-24 | Fines | A paid fine has one `in` entry and a receipt; a waiver needs a second person; a member sees only their own fines |
-| AT-25 | Investments | Nobody approves their own; approval above the balance gives 422; a return creates one `in` entry; the fund invariant holds |
-| AT-26 | Announcements | O and P post; every member sees it; an ended one disappears from Home |
+| AT-17 | Allocations kept | Correcting a payment leaves its allocation rows, marked reversed; dues owe the money again; `DELETE` on `payment_allocations` is rejected |
+| AT-18 | Income and transfers | Income raises the fund by its amount; a transfer leaves the fund total unchanged and moves the two accounts; a transfer above the source account's balance gives 422; the AT-13 random sequence holds with both |
+| AT-19 | Monthly closing | Opening + receipts − payments equals the expected closing; the preparer cannot confirm; an entry dated in a closed month is refused; an adjustment in the open month works |
+| AT-20 | Reports and Excel | The four new reports reconcile with the existing ones; an `.xlsx` has the same totals as the screen; a member gets 403 |
+| AT-21 | Attachments | A file with a wrong type or over 2 MB is refused; a member cannot read another member's file; every read is audited |
+| AT-22 | Voting | Only voters in the snapshot vote; one vote each; the result follows the quorum and approval %; a vote after the window is refused; a late joiner is not eligible |
+| AT-23 | Fines | A paid fine has one `in` entry and a receipt; a waiver needs a second person; a member sees only their own fines |
+| AT-24 | Investments | Nobody approves their own; approval above the balance gives 422; a return creates one `in` entry; the fund invariant holds |
+| AT-25 | Announcements | O and P post; every member sees it; an ended one disappears from Home |
 
 ## 6. Screens & Navigation
 
@@ -417,6 +416,6 @@ Build in ten steps, each ending in something the group can use or you can test. 
 | AT-15 | Login safety | 5 wrong passwords lock for 15 minutes; an invite works once; a deactivated member's session stops working |
 | AT-16 | Language and layout | Hindi persists after logout and login; amounts show Indian grouping; every screen is usable at 360 px |
 
-Release 2 adds steps 12 to 14 and acceptance tests AT-17 to AT-26 (section 5.14), to pass before real money like the rest.
+Release 2 adds steps 12 to 14 and acceptance tests AT-17 to AT-25 (section 5.14), to pass before real money like the rest.
 
 Hosting facts in Section 1 and Section 7 were taken from the linked vendor pages on 29 Nov 2026 and can change; recheck before deploying.

@@ -170,16 +170,16 @@ Matches FRD section 8. Each step has: **deliverable → tests that must pass →
 - **Tests:** AT-16, Lighthouse/axe on 5 key pages, full Playwright suite on a Pixel-class 360 px profile and desktop.
 
 ### Step 12 — Release 2, group A: small gaps (decided 2026-12-07)
-- Corrections follow the order of roles (Owner above President), payment allocations are kept instead of deleted, other income and cash/bank transfers (cash book). Schema: allocation reversal columns, new cash categories.
-- **Tests:** AT-17, AT-18, AT-19; the AT-13 random sequence extended with income and transfers.
+- Payment allocations are kept instead of deleted, other income and cash/bank transfers (cash book). Schema: allocation reversal columns, new cash categories.
+- **Tests:** AT-17, AT-18; the AT-13 random sequence extended with income and transfers.
 
 ### Step 13 — Release 2, group B: closing, reports, attachments
 - Monthly closing and reconciliation (`period_closings`, lock, adjustments), dues aging / loan register / expense register / annual reports, Excel export, attachments stored in Postgres.
-- **Tests:** AT-20, AT-21, AT-22. New dependency for `.xlsx` asked at the task.
+- **Tests:** AT-19, AT-20, AT-21. New dependency for `.xlsx` asked at the task.
 
 ### Step 14 — Release 2, group C: new modules
 - Announcements, voting (snapshot of eligible voters, quorum and approval %), fines (paid through the posted-money helper, waiver with a second approver), investments (approved by the other of Owner and President, fund-lock balance check).
-- **Tests:** AT-23 to AT-26; the AT-13 random sequence covers every money feature.
+- **Tests:** AT-22 to AT-25; the AT-13 random sequence covers every money feature.
 
 **Order:** steps 12, 13 and 14 are built before Step 10, so the Hindi review, accessibility, security pass, CI and restore drill cover the new screens; Step 11 (phone alerts, daily job) stays last, after the deploy. The first deploy for client testing can happen now. Rules and defaults: `SPEC.md` section 10; tasks: `TASKS.md` steps 12 to 14.
 
@@ -301,7 +301,7 @@ Follow FRD section 7 steps 1–5. Environment variables also include `VAPID_PUBL
 - One export taken and a test restore performed into a scratch Neon branch.
 - Hosting facts in the FRD (Vercel limits, Neon backup window) rechecked on first deploy.
 - The temporary `app/dev/tokens` page is deleted.
-- Release 2 (steps 12 to 14, AT-17 to AT-26) is built and passes before the trial month.
+- Release 2 (steps 12 to 14, AT-17 to AT-25) is built and passes before the trial month.
 
 ## 13. First actions (next session)
 

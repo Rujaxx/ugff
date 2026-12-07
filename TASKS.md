@@ -535,7 +535,7 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 
 # Release 2: closing the gaps against the client's sheet (steps 12 to 14)
 
-Status: **approved to start 2026-12-07** (the user accepted groups A, B and C and every schema change listed below, which satisfies "ask first" in SPEC section 7). Source: the client's workbook `UGFF_App_Development_Specification.xlsx`, compared with the build after T9.3. Rules and defaults are in `SPEC.md` section 10; behaviour and endpoints in FRD sections 5.9 to 5.14; tests AT-17 to AT-26 in FRD section 8.
+Status: **approved to start 2026-12-07** (the user accepted groups A, B and C and every schema change listed below, which satisfies "ask first" in SPEC section 7). Source: the client's workbook `UGFF_App_Development_Specification.xlsx`, compared with the build after T9.3. Rules and defaults are in `SPEC.md` section 10; behaviour and endpoints in FRD sections 5.9 to 5.14; tests AT-17 to AT-25 in FRD section 8.
 
 ## Order and rules for this release
 - Steps 12, 13 and 14 are built **before** Step 10 (Hindi review, security pass, CI, runbook), so those passes cover the new screens. Step 11 (phone alerts and the daily job) stays last, after the deploy.
@@ -552,31 +552,25 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 
 ## Step 12: Group A, small gaps
 
-### T12.1 Role hierarchy in corrections (S) — **TF**
-**Acceptance:** [ ] Owner ranks above President. The Owner may decide anything the President may. Nobody decides a correction they asked for, and nobody decides one about their own entry. The Owner asking about anyone else's entry is applied at once (a `correction.request` and a `correction.approve` row, both by the Owner). The Owner's own entry goes to the President; the President's own entry or request goes to the Owner; a request nobody could decide is refused up front. Waiting requests the Owner could now decide show a decide button. FRD 5.6 and AT-11 text updated.
-**Verify:** `npm run test:int -- corrections` (extend the approver cases: Owner decides a Cashier's request; Owner's request about a member's entry is approved at once; about the Owner's own entry waits for the President; President asking about the Owner's entry is refused).
-**Depends:** none · **Files:** `lib/services/corrections.ts`, `tests/integration/corrections.test.ts`, correction screens' wording.
-**Decision:** loans and expenses keep ROLE-03 as the sheet says (the Owner does not approve them, except the President's own); only corrections follow the hierarchy because the sheet is silent on who approves a correction.
-
-### T12.2 Keep payment allocations when a payment is corrected (S) — **TF**
+### T12.1 Keep payment allocations when a payment is corrected (S) — **TF**
 **Acceptance:** [ ] a correction no longer deletes `payment_allocations` rows. Each is marked reversed (`reversed_at`, `reversed_by_correction_id`); the dues, the statement and the collection report ignore reversed allocations; a trigger rejects `DELETE` on the table; the audit entry still lists them. Existing data needs no backfill.
 **Schema (approved):** add `reversed_at timestamptz null` and `reversed_by_correction_id uuid null` to `payment_allocations`; the "allocations cannot exceed the payment" and "due cannot be over-allocated" checks count live rows only.
 **Verify:** `npm run test:int -- corrections allocation` plus AT-13 random sequences unchanged.
-**Depends:** T12.1 · **Files:** migration, `lib/db/schema.ts`, `lib/services/corrections.ts`, `lib/services/allocation.ts`, dues and report queries.
+**Depends:** none · **Files:** migration, `lib/db/schema.ts`, `lib/services/corrections.ts`, `lib/services/allocation.ts`, dues and report queries.
 
-### T12.3 Other income and cash/bank transfers: service and API (M) — **TF**
+### T12.2 Other income and cash/bank transfers: service and API (M) — **TF**
 **Acceptance:** [ ] `POST /api/cashbook/income` records money in with a source (interest, donation or other, text 1 to 60 characters) on cash or bank; `POST /api/cashbook/transfers` moves an amount between cash and bank as two linked entries (one `out`, one `in`, same date, one audit row). Roles: Owner, President, Cashier. Date not in the future; amount above zero; a transfer needs the two accounts to differ and the **source account's own balance** to cover it. A transfer never changes the fund total. Both are corrected through the existing corrections flow (a transfer reverses both legs together or not at all).
 **Schema (approved):** `cash_entries.category` check gains `income` and `transfer`; a transfer's legs share `source_type = 'transfer'` and one `source_id` (adjust the source uniqueness so two legs may share it); `narration` required for `income`.
-**Verify:** `npm run test:int -- cashbook-income`; AT-13 random sequence extended with income and transfers; AT-19.
-**Depends:** T12.2 · **Files:** migration, `lib/services/cashbook.ts`, `lib/validation/cashbook.schema.ts`, `app/api/cashbook/{income,transfers}/route.ts`, role-matrix rows, reports (fund position counts income).
+**Verify:** `npm run test:int -- cashbook-income`; AT-13 random sequence extended with income and transfers; AT-18.
+**Depends:** T12.1 · **Files:** migration, `lib/services/cashbook.ts`, `lib/validation/cashbook.schema.ts`, `app/api/cashbook/{income,transfers}/route.ts`, role-matrix rows, reports (fund position counts income).
 
-### T12.4 Income and transfer screens (S)
+### T12.3 Income and transfer screens (S)
 **Acceptance:** [ ] on S22 Cash book: "Record income" and "Move between cash and bank" sheets with a review step; entries read "Income: Interest" and "Moved from Cash to Bank" with both legs linked; the Cashier reaches them from the cash book on Home; both languages.
 **Verify:** Playwright `cashbook` (record income, transfer, balances move by account, fund total unchanged).
-**Depends:** T12.3.
+**Depends:** T12.2.
 
 ### Checkpoint 12
-- [ ] AT-17, AT-18, AT-19 pass; **review with you** on a phone: correct a payment as the Owner, record interest income, move ₹500 from cash to bank.
+- [ ] AT-17, AT-18 pass; **review with you** on a phone: correct a payment and see its months owed again, record interest income, move ₹500 from cash to bank.
 
 ---
 
@@ -585,8 +579,8 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 ### T13.1 Monthly closing: service and API (M) — **TF**
 **Acceptance:** [ ] one closing per month. The Cashier prepares it: the system shows opening, receipts, payments and the expected cash and bank closing; the Cashier enters the counted cash and the bank statement balance; the differences are shown and need a note when not zero. The Owner or President confirms (not the preparer). A confirmed closing locks the period: new entries dated inside it are refused, and a correction after close must be an `adjustment` entry dated in the open month, with a reason. Owner, President and Cashier are notified. Closing totals reconcile opening + receipts − payments (sheet AC-14).
 **Schema (approved):** table `period_closings` (period `YYYY-MM` unique, status `draft`, `submitted`, `closed`, opening, receipts, payments, expected and counted cash and bank in paise, difference note, prepared_by, reviewed_by, closed_at); a new `adjustment` writer in the cash book service; new notification type `closing_complete`.
-**Verify:** `npm run test:int -- closing`; AT-20.
-**Depends:** T12.3 · **Files:** migration, `lib/services/closing.ts`, `app/api/closing/**`, role-matrix rows.
+**Verify:** `npm run test:int -- closing`; AT-19.
+**Depends:** T12.2 · **Files:** migration, `lib/services/closing.ts`, `app/api/closing/**`, role-matrix rows.
 
 ### T13.2 Monthly closing screens (M)
 **Acceptance:** [ ] S29 `/closing`: list of months with status; prepare form with the counted balances; review and confirm for the Owner or President; a closed month shows its numbers and prints; back-dating into a closed month shows a clear message on the record screens. Cashier home gets "Close the month" in the last week and while one is waiting.
@@ -595,8 +589,8 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 
 ### T13.3 More reports: APIs (M)
 **Acceptance:** [ ] `GET /api/reports/dues-aging` (per member: current, 1 month, 2 months, 3 or more overdue), `/loan-register` (all loans with status, amounts, outstanding, next installment), `/expense-register` (period, category, status), `/annual` (month by month: collected, loans out, loans repaid, expenses, income, closing balance). Owner, President, Cashier; members get none (own statement stays). Figures reconcile with the existing reports.
-**Verify:** `npm run test:int -- reports-more`; AT-21.
-**Depends:** T12.3.
+**Verify:** `npm run test:int -- reports-more`; AT-20.
+**Depends:** T12.2.
 
 ### T13.4 Report screens and Excel export (M)
 **Acceptance:** [ ] the four reports on S23 beside the existing ones, with print; every report (new and existing) has "Download Excel" producing an `.xlsx` whose totals equal the screen; the file name carries the report and the period.
@@ -607,8 +601,8 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 ### T13.5 Attachments: storage and API (M) — **TF**
 **Acceptance:** [ ] a payment (proof), an expense (bill) and a loan request (documents) accept up to 3 files, JPG, PNG or PDF, each up to 2 MB after the browser has shrunk images; type is checked by content, not name; files are private: only the owner of the record, the Owner, the President and the Cashier can read them, a member never reads another member's; every upload and read is audited by id. Stored in Postgres (no new service); attachments are insert-only.
 **Schema (approved):** table `attachments` (owner_type, owner_id, filename, mime, size_bytes, data bytea, uploaded_by); a trigger rejects update and delete.
-**Verify:** `npm run test:int -- attachments`; AT-22.
-**Depends:** T12.3 · **Files:** migration, `lib/services/attachments.ts`, `app/api/attachments/**`.
+**Verify:** `npm run test:int -- attachments`; AT-21.
+**Depends:** T12.2 · **Files:** migration, `lib/services/attachments.ts`, `app/api/attachments/**`.
 
 ### T13.6 Attachments in the screens (M)
 **Acceptance:** [ ] the record-payment, expense and loan-request forms can add photos or PDFs (camera on a phone); the detail screens show them as thumbnails that open full size; removing one before submitting works; the FRD line "Attachments: not in the MVP" is replaced.
@@ -616,7 +610,7 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 **Depends:** T13.5.
 
 ### Checkpoint 13
-- [ ] AT-20, AT-21, AT-22 pass; **review with you**: close a month with a counted difference, export a report to Excel, attach a UPI screenshot to a payment.
+- [ ] AT-19, AT-20, AT-21 pass; **review with you**: close a month with a counted difference, export a report to Excel, attach a UPI screenshot to a payment.
 
 ---
 
@@ -624,14 +618,14 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 
 ### T14.1 Announcements (S)
 **Acceptance:** [ ] Owner and President post an announcement (title, text up to 1,000 characters, optional end date, pin); every member sees it on Home and in a list; new ones create a notification; the poster can end it early; audited.
-**Schema (approved):** table `announcements`. **Verify:** `npm run test:int -- announcements`, Playwright; AT-26.
+**Schema (approved):** table `announcements`. **Verify:** `npm run test:int -- announcements`, Playwright; AT-25.
 **Depends:** none · **Files:** service, `app/api/announcements/**`, `/announcements`, `messages/*/announcements.json`.
 
 ### T14.2 Voting: service and API (M) — **TF**
 **Acceptance:** [ ] Owner or President opens a proposal for a major decision (title, description, voting window, quorum % and approval % with the defaults below). Eligible voters are the active members at the moment it opens (a snapshot). One vote each (yes, no, abstain), no change after casting; the proposer may vote like anyone else. When the window ends the result is worked out once: **Passed** when turnout meets the quorum and yes is above the approval % of yes plus no; **Not passed** otherwise; **Expired** with no turnout to the quorum. Only recorded decisions: no money moves. The result and the votes counts are stored; who voted what is visible to the Owner and President only, others see counts.
 **Defaults (change if the client says otherwise):** quorum 50% of eligible members, approval more than 50% of yes plus no, abstentions count towards quorum only.
 **Schema (approved):** `proposals`, `proposal_voters` (the snapshot), `proposal_votes` (unique per proposal and member).
-**Verify:** `npm run test:int -- voting`; AT-23 (eligibility, one vote, result maths, closing at the window end by the next read).
+**Verify:** `npm run test:int -- voting`; AT-22 (eligibility, one vote, result maths, closing at the window end by the next read).
 **Depends:** T14.1.
 
 ### T14.3 Voting screens (M)
@@ -641,8 +635,8 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 ### T14.4 Fines: service and API (M) — **TF**
 **Acceptance:** [ ] Owner or President creates a fine for a member (reason, amount, due date); the member is told; the Cashier, President or Owner records payment of it through the same record, confirm and verify steps as a payment (the shared posted-money helper), giving one cash `in` entry with category `fine` and a receipt number; a fine may be waived with a reason and the waiver needs approval by another of Owner or President (nobody approves their own); a fine that was paid is only reversed by a correction. Statuses: `unpaid`, `paid`, `waived`. The member's statement and Home list open fines.
 **Schema (approved):** tables `fines` and `fine_payments`; `cash_entries.category` gains `fine`; new notification types.
-**Verify:** `npm run test:int -- fines`; AT-24; AT-13 random sequence extended.
-**Depends:** T12.3.
+**Verify:** `npm run test:int -- fines`; AT-23; AT-13 random sequence extended.
+**Depends:** T12.2.
 
 ### T14.5 Fine screens (M)
 **Acceptance:** [ ] S31 `/fines`: list with status chips, create form, detail with record payment, waive request and approval; the member sees their own; the Cashier reaches it from Home; both languages.
@@ -651,8 +645,8 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 ### T14.6 Investments: service and API (M) — **TF**
 **Acceptance:** [ ] Owner or President records an investment (type, name, amount, date, expected maturity); the other of the two approves it (nobody approves their own); the fund balance is checked under the fund lock as for loans; the payout is one cash `out` entry with category `investment`. Later: value updates (audited), and a redemption or return that creates a cash `in` entry (`investment_return`) and closes it. Members see the group's invested total, not details. Documents attach through T13.5.
 **Schema (approved):** table `investments` and `investment_events`; `cash_entries.category` gains `investment` and `investment_return`.
-**Verify:** `npm run test:int -- investments`; AT-25; AT-13 extended.
-**Depends:** T13.5, T12.3.
+**Verify:** `npm run test:int -- investments`; AT-24; AT-13 extended.
+**Depends:** T13.5, T12.2.
 
 ### T14.7 Investment screens (M)
 **Acceptance:** [ ] S32 `/investments` for Owner and President (and Cashier read only); detail with value history; fund position and Owner home show the invested amount; both languages.
@@ -663,6 +657,6 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 **Verify:** all suites. **Depends:** T14.7.
 
 ### Checkpoint 14
-- [ ] AT-23 to AT-26 pass; **review with you** on a phone: run a vote with three members, fine a member and take payment, record a fixed deposit and its return, post an announcement.
+- [ ] AT-22 to AT-25 pass; **review with you** on a phone: run a vote with three members, fine a member and take payment, record a fixed deposit and its return, post an announcement.
 
 After Checkpoint 14, **Step 10** (Hindi review, accessibility, security pass, CI, runbook, restore drill) covers everything, then Step 11 and the trial month.
