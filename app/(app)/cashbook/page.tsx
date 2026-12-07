@@ -1,19 +1,30 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { CashActions } from "@/components/cashbook/cash-actions";
 import { CorrectionEntry } from "@/components/corrections/correction-entry";
 import { Badge } from "@/components/ui/badge";
 import { inputClass } from "@/components/ui/field";
 import { buttonClass } from "@/components/ui/state-panel";
 import { requireSession } from "@/lib/auth/server-session";
 import { getDb } from "@/lib/db/client";
+import { loadMessages, toLocale } from "@/lib/i18n";
+import { istDate } from "@/lib/services/dues";
 import { dmy } from "@/lib/format";
 import { formatRupees } from "@/lib/money";
 import { listCashbook, type CashbookEntry } from "@/lib/services/cashbook";
 import { sourceHref } from "@/lib/source-link";
 import { cashbookQuerySchema } from "@/lib/validation/cashbook.schema";
 
-type Category = "opening" | "contribution" | "loan_out" | "loan_back" | "expense" | "adjustment";
+type Category =
+  | "opening"
+  | "contribution"
+  | "loan_out"
+  | "loan_back"
+  | "expense"
+  | "adjustment"
+  | "income"
+  | "transfer";
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
@@ -33,6 +44,7 @@ export default async function CashbookPage({ searchParams }: PageProps<"/cashboo
   const to = day("to");
 
   const t = await getTranslations("cashbook");
+  const messages = await loadMessages(toLocale(await getLocale()));
   const book = await listCashbook(getDb(), {
     viewer: { id: session.memberId, role: session.role },
     account,
@@ -54,13 +66,26 @@ export default async function CashbookPage({ searchParams }: PageProps<"/cashboo
   const line = (entry: CashbookEntry) => {
     const source = sourceHref(entry.sourceType, entry.sourceId, entry.loanId);
     const category = t(`categories.${entry.category as Category}`);
+    const other = account === "cash" ? "bank" : "cash";
+    const kindOf = /^(Interest|Donation|Other): (.*)$/.exec(entry.narration ?? "");
+    const title =
+      entry.category === "income" && !entry.reversesEntryId
+        ? t("incomeLine", {
+            text: kindOf
+              ? `${t(`actions.${kindOf[1]!.toLowerCase() as "interest" | "donation" | "other"}`)} · ${kindOf[2]}`
+              : (entry.narration ?? ""),
+          })
+        : entry.category === "transfer"
+          ? t("moved", {
+              from: t(`accounts.${entry.direction === "out" ? account : other}`),
+              to: t(`accounts.${entry.direction === "out" ? other : account}`),
+            })
+          : (entry.memberName ?? entry.narration ?? category);
     const body = (
       <span className="flex items-start justify-between gap-3 px-4 py-3">
         <span className="space-y-1">
           <span className="block text-meta text-ink-muted">{dmy(entry.entryDate)}</span>
-          <span className={`block text-body ${entry.reversed ? "line-through" : ""}`}>
-            {entry.memberName ?? entry.narration ?? category}
-          </span>
+          <span className={`block text-body ${entry.reversed ? "line-through" : ""}`}>{title}</span>
           <span className="flex flex-wrap gap-1">
             <Badge>{category}</Badge>
             {entry.reversed ? <Badge tone="warn">{t("reversed")}</Badge> : null}
@@ -89,7 +114,20 @@ export default async function CashbookPage({ searchParams }: PageProps<"/cashboo
         ) : (
           body
         )}
-        {entry.category === "opening" && !entry.reversesEntryId ? (
+        {entry.category === "transfer" ? (
+          <div className="px-4 pb-2">
+            <Link
+              href={`/cashbook?account=${other}`}
+              className="inline-flex min-h-11 items-center text-body text-accent underline"
+            >
+              {t("otherSide", { account: t(`accounts.${other}`) })}
+            </Link>
+          </div>
+        ) : null}
+        {!entry.reversesEntryId &&
+        (entry.category === "opening" ||
+          entry.category === "income" ||
+          (entry.category === "transfer" && entry.direction === "out")) ? (
           <div className="px-4 pb-2">
             <CorrectionEntry
               viewer={{ id: session.memberId, role: session.role }}
@@ -105,6 +143,8 @@ export default async function CashbookPage({ searchParams }: PageProps<"/cashboo
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="font-serif text-title">{t("title")}</h1>
+
+      <CashActions today={istDate(new Date())} labels={messages.cashbook.actions} />
 
       <nav aria-label={t("accounts.label")} className="flex gap-2">
         {(["cash", "bank"] as const).map((key) => (

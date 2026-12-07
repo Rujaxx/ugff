@@ -567,9 +567,10 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 **Done 2026-12-08:** migration 0009 (category check gains income and transfer); lib/services/cash-moves.ts (recordIncome, recordTransfer under the fund lock with the source account's own balance); POST /api/cashbook/income and /transfers (Owner, President, Cashier); a transfer is corrected through the cash_entry correction and reverses both legs, refused if the destination no longer holds the money; fund check knows transfers and flags unbalanced ones; fund position leaves transfer legs out of in and out; AT-13 random sequence now includes income and transfers. Verified: typecheck, lint, format, 186 unit, 884 integration. Also fixed the audit-log date test to use the IST day.
 
 ### T12.3 Income and transfer screens (S)
-**Acceptance:** [ ] on S22 Cash book: "Record income" and "Move between cash and bank" sheets with a review step; entries read "Income: Interest" and "Moved from Cash to Bank" with both legs linked; the Cashier reaches them from the cash book on Home; both languages.
+**Acceptance:** [x] on S22 Cash book: "Record income" and "Move between cash and bank" sheets with a review step; entries read "Income: Interest" and "Moved from Cash to Bank" with both legs linked; the Cashier reaches them from the cash book on Home; both languages.
 **Verify:** Playwright `cashbook` (record income, transfer, balances move by account, fund total unchanged).
 **Depends:** T12.2.
+**Done 2026-12-08:** components/cashbook/cash-actions.tsx: two sheets with a review step on S22 (Record income, Move between cash and bank), in English and Hindi; entries read Income: Interest and Moved from Cash to Bank, with a link to the other side and a correction link on income and on the out leg of a transfer; the Cashier reaches the cash book from the Home panel link. Verified: typecheck, lint, format, 186 unit, 125 phone e2e (3 new). Checkpoint 12 phone review with the user is still to do.
 
 ### Checkpoint 12
 - [ ] AT-17, AT-18 pass; **review with you** on a phone: correct a payment and see its months owed again, record interest income, move ₹500 from cash to bank.
