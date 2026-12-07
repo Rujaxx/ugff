@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/guards";
 import { withHandler } from "@/lib/http/handler";
+import { publicOrigin } from "@/lib/http/public-origin";
 import { createMember } from "@/lib/services/member-admin";
 import { listMembers } from "@/lib/services/members";
 import { createMemberSchema } from "@/lib/validation/member.schema";
@@ -31,7 +32,7 @@ export const POST = withHandler(async ({ req, requireSession, body, db, ip }) =>
   const created = await db.transaction((tx) =>
     createMember(tx, { actorId: session.memberId, data, ip }),
   );
-  const inviteUrl = `${new URL(req.url).origin}/invite/${created.inviteToken}`;
+  const inviteUrl = `${publicOrigin(req)}/invite/${created.inviteToken}`;
   return Response.json(
     { data: { member: created.member, inviteUrl, expiresAt: created.inviteExpiresAt } },
     { status: 201 },

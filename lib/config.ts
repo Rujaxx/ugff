@@ -20,6 +20,8 @@ const envSchema = z.object({
   TEST_DATABASE_URL: optional(postgresUrl),
   SESSION_SECRET: z.string().min(32, "must be at least 32 characters"),
   CRON_SECRET: optional(z.string().min(16, "must be at least 16 characters")),
+  // The public address (https://your-app.vercel.app), used in invite and reset links.
+  APP_URL: optional(z.string().url("must be a full URL such as https://your-app.vercel.app")),
   // Same rules as everywhere else a phone number is accepted; the value is normalised.
   OWNER_PHONE: optional(phoneSchema),
   OWNER_PASSWORD: optional(z.string().min(10, "must be at least 10 characters")),

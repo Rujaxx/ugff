@@ -1,5 +1,6 @@
 import { requireRole } from "@/lib/auth/guards";
 import { withHandler } from "@/lib/http/handler";
+import { publicOrigin } from "@/lib/http/public-origin";
 import { importMembers } from "@/lib/services/member-bulk";
 import { bulkMembersSchema } from "@/lib/validation/member-bulk.schema";
 
@@ -17,7 +18,7 @@ export const POST = withHandler(async ({ req, requireSession, body, db, ip }) =>
     actorId: session.memberId,
     ip,
   });
-  const origin = new URL(req.url).origin;
+  const origin = publicOrigin(req);
   return {
     ...outcome,
     links: links.map((link) => ({
