@@ -42,6 +42,7 @@ interface Labels {
   errAmount: string;
   errReference: string;
   errDate: string;
+  errClosed: string;
   errDuplicate: string;
   errLimit: string;
   errInactive: string;
@@ -230,6 +231,7 @@ export function RecordForm({
       else if (code === "limit_exceeded") setErrors({ amount: labels.errLimit });
       else if (code === "wrong_state" && field === "memberId")
         setErrors({ member: labels.errInactive });
+      else if (code === "period_closed") setErrors({ paidOn: labels.errClosed });
       else if (field === "paidOn") setErrors({ paidOn: labels.errDate });
       else if (field === "reference") setErrors({ reference: labels.errReference });
       else if (field === "amountPaise") setErrors({ amount: labels.errAmount });

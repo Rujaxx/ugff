@@ -42,7 +42,7 @@ export function PayoutSheet({
   const [date, setDate] = useState(today);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<
-    "reference" | "duplicate" | "date" | "funds" | "changed" | "failed" | null
+    "reference" | "duplicate" | "date" | "closed" | "funds" | "changed" | "failed" | null
   >(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -72,13 +72,15 @@ export function PayoutSheet({
       } | null;
       const code = json?.error?.code;
       setError(
-        code === "insufficient_funds"
-          ? "funds"
-          : code === "duplicate_payment"
-            ? "duplicate"
-            : code === "wrong_state"
-              ? "changed"
-              : "failed",
+        code === "period_closed"
+          ? "closed"
+          : code === "insufficient_funds"
+            ? "funds"
+            : code === "duplicate_payment"
+              ? "duplicate"
+              : code === "wrong_state"
+                ? "changed"
+                : "failed",
       );
       router.refresh();
     } catch {
@@ -92,6 +94,7 @@ export function PayoutSheet({
     reference: labels.errReference,
     duplicate: labels.errDuplicate,
     date: labels.errDate,
+    closed: labels.errClosed,
     // After a refusal the page is refreshed, so this is the balance as it is now.
     funds: fill(labels.errFunds, { amount: formatRupees(balancePaise) }),
     changed: common.changed,

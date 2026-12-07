@@ -3,6 +3,7 @@
 import {
   BookOpen,
   Banknote,
+  CalendarCheck,
   CalendarDays,
   ChartNoAxesColumn,
   ClipboardCheck,
@@ -39,6 +40,7 @@ const ICONS: Record<NavKey, LucideIcon> = {
   expenses: Receipt,
   corrections: PencilLine,
   reports: ChartNoAxesColumn,
+  closing: CalendarCheck,
   audit: ScrollText,
   settings: Settings,
   profile: UserRound,

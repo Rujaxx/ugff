@@ -97,6 +97,8 @@ test("the top bar has a named bell and no unnamed icon-only controls", async ({ 
   await signInAs(page, "owner");
   await page.goto("/dashboard");
   await expect(page.getByRole("link", { name: "Notifications" })).toBeVisible();
+  // Measure the finished page, not the loading skeleton.
+  await expect(page.getByTestId("home-closing")).toBeVisible();
   const unnamed = await page
     .locator("a, button")
     .evaluateAll(

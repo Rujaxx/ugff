@@ -168,6 +168,7 @@ export function CollectSheet({
 
   function messageFor(result: { code?: string; field?: string }): string {
     if (result.code === "duplicate_payment") return labels.errDuplicate!;
+    if (result.code === "period_closed") return labels.errClosed!;
     if (result.code === "limit_exceeded") return labels.errLimit!;
     if (result.code === "wrong_state" || result.code === "not_found") return labels.errInactive!;
     if (result.code === "invalid_input") {

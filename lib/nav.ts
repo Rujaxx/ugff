@@ -16,6 +16,7 @@ export type NavKey =
   | "expenses"
   | "corrections"
   | "reports"
+  | "closing"
   | "audit"
   | "settings"
   | "profile";
@@ -90,6 +91,7 @@ function plannedNav(role: Role): RoleNav {
           item("expenses", "/expenses"),
           item("corrections", "/corrections"),
           item("reports", "/reports"),
+          item("closing", "/closing"),
           item("audit", "/audit"),
           ...(role === "owner" ? [item("settings", "/settings")] : []),
           item("profile", "/profile"),
@@ -134,6 +136,7 @@ const TITLES: NavItem[] = [
   item("expenses", "/expenses"),
   item("corrections", "/corrections"),
   item("reports", "/reports"),
+  item("closing", "/closing"),
   item("audit", "/audit"),
   item("settings", "/settings"),
 ];

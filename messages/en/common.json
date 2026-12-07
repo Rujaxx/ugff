@@ -22,7 +22,8 @@
     "reports": "Reports",
     "audit": "Audit log",
     "settings": "Settings",
-    "profile": "Profile"
+    "profile": "Profile",
+    "closing": "Month closing"
   },
   "topBar": {
     "back": "Go back",

@@ -1,0 +1,79 @@
+{
+  "title": "Month closing",
+  "back": "Back to months",
+  "intro": "At the end of each month the Cashier counts the cash and checks the bank balance. The Owner or President then confirms, and the month is locked.",
+  "empty": "No entries yet, so there is nothing to close.",
+  "status": {
+    "none": "Not started",
+    "draft": "Counted, not sent",
+    "submitted": "Waiting for confirmation",
+    "closed": "Closed"
+  },
+  "notEnded": "This month has not ended yet.",
+  "open": "Open",
+  "month": "{month}",
+  "figures": {
+    "title": "The month in figures",
+    "opening": "Brought forward",
+    "receipts": "Received",
+    "payments": "Paid out",
+    "expected": "Should be in hand",
+    "cash": "Cash",
+    "bank": "Bank",
+    "total": "Total",
+    "movesNote": "Moves between cash and bank are counted under each account but not as money received or paid out."
+  },
+  "count": {
+    "title": "What was counted",
+    "cash": "Cash counted",
+    "bank": "Bank balance (from the statement)",
+    "note": "Note about any difference",
+    "notePlaceholder": "Say why the count differs, if it does",
+    "save": "Save the count",
+    "saving": "Saving…",
+    "saved": "Saved. You can send it for confirmation now.",
+    "editAgain": "Count again"
+  },
+  "diff": {
+    "title": "Difference",
+    "none": "Matches",
+    "short": "{amount} short",
+    "over": "{amount} over"
+  },
+  "submit": "Send for confirmation",
+  "submitting": "Sending…",
+  "needNote": "Write a note about the difference before sending.",
+  "confirm": {
+    "button": "Confirm and close the month",
+    "title": "Close {month}?",
+    "body": "After this, nothing can be added to {month}. A later fix is an adjustment in the open month.",
+    "yes": "Close the month",
+    "no": "Not yet",
+    "working": "Closing…",
+    "waiting": "Waiting for the Owner or President to confirm.",
+    "own": "You prepared this month, so someone else must confirm it.",
+    "changed": "The month's entries changed after it was sent. Count it again."
+  },
+  "closed": {
+    "by": "Counted by {prepared}, confirmed by {reviewed}",
+    "on": "Closed on {date}",
+    "locked": "This month is locked. Entries dated in it are refused. To put something right, record an adjustment in the open month.",
+    "print": "Print"
+  },
+  "prepared": "Counted by {name}",
+  "errors": {
+    "failed": "Could not save. Please try again.",
+    "wrong": "That is not possible in the current state.",
+    "amount": "Enter both amounts."
+  },
+  "home": {
+    "title": "Month closing",
+    "toClose": "Close {month}",
+    "waiting": "{month} is waiting for confirmation",
+    "all": "All months",
+    "none": "Nothing to close right now."
+  },
+  "adjust": {
+    "link": "Record an adjustment"
+  }
+}

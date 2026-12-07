@@ -1,6 +1,7 @@
 import { AlertCircle, Check, CircleDashed } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { ClosingPanel } from "@/components/closing/home-panel";
 import { card, list, Panel, quietLink, RowLink, Tile } from "@/components/home/parts";
 import { Badge } from "@/components/ui/badge";
 import type { Session } from "@/lib/auth/session";
@@ -94,6 +95,8 @@ export async function LeaderHome({ session }: { session: Session }) {
           ) : null}
         </div>
       </Panel>
+
+      <ClosingPanel viewer={viewer} />
 
       {owner ? (
         <>

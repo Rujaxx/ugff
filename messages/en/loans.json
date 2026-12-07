@@ -140,6 +140,7 @@
     "errAmount": "Enter an amount up to {amount}.",
     "errReference": "Enter the UPI or bank reference.",
     "errDate": "The date must be between the payout and today.",
+    "errClosed": "That month is closed. Pick a date in the open month, or ask the Owner or President for an adjustment.",
     "errDuplicate": "This reference was already used.",
     "waiting": "Waiting for {name} to confirm.",
     "rejected": "Rejected: {reason}",
@@ -215,6 +216,7 @@
     "errReference": "Enter the UPI or bank reference.",
     "errDuplicate": "This reference was already used.",
     "errDate": "The date must be between the approval and today.",
+    "errClosed": "That month is closed. Pick a date in the open month, or ask the Owner or President for an adjustment.",
     "errFunds": "The group balance is now {amount}, less than the loan."
   }
 }

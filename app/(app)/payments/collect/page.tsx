@@ -53,6 +53,7 @@ const KEYS = [
   "errLimit",
   "errReference",
   "errDate",
+  "errClosed",
   "errInactive",
   "errFailed",
   "errAll",

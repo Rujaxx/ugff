@@ -93,6 +93,8 @@ export function RecordRepayment({
       const code = json?.error?.code;
       if (code === "duplicate_payment") {
         setError({ field: "reference", text: labels.errDuplicate });
+      } else if (code === "period_closed") {
+        setError({ field: "date", text: labels.errClosed });
       } else if (code === "limit_exceeded") {
         setError({ field: "amount", text: tooMuch });
         router.refresh();

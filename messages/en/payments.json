@@ -206,6 +206,7 @@
     "errAmount": "Enter an amount above zero.",
     "errReference": "Enter the UPI or bank reference.",
     "errDate": "Choose a date that is not in the future.",
+    "errClosed": "That month is closed. Pick a date in the open month, or ask the Owner or President for an adjustment.",
     "errDuplicate": "This reference was already used.",
     "errLimit": "That is more than is owed, up to three months ahead.",
     "errInactive": "Payments can only be recorded for active members.",
@@ -257,6 +258,7 @@
     "errLimit": "More than is owed, up to three months ahead.",
     "errReference": "Enter the UPI or bank reference.",
     "errDate": "The date cannot be in the future.",
+    "errClosed": "That month is closed. Pick a date in the open month, or ask the Owner or President for an adjustment.",
     "errInactive": "Payments can only be recorded for active members.",
     "errFailed": "Could not record this one.",
     "errAll": "Could not check the sheet. Please try again."

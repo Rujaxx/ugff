@@ -24,6 +24,7 @@ export const MODULES = [
   "corrections",
   "reports",
   "audit",
+  "closing",
 ] as const;
 export type MessageModule = (typeof MODULES)[number];
 
@@ -77,6 +78,7 @@ const LOADERS: Record<Locale, { [M in MessageModule]: () => Promise<{ default: M
     corrections: () => import("@/messages/en/corrections.json"),
     reports: () => import("@/messages/en/reports.json"),
     audit: () => import("@/messages/en/audit.json"),
+    closing: () => import("@/messages/en/closing.json"),
   },
   hi: {
     common: () => import("@/messages/hi/common.json"),
@@ -94,6 +96,7 @@ const LOADERS: Record<Locale, { [M in MessageModule]: () => Promise<{ default: M
     corrections: () => import("@/messages/hi/corrections.json"),
     reports: () => import("@/messages/hi/reports.json"),
     audit: () => import("@/messages/hi/audit.json"),
+    closing: () => import("@/messages/hi/closing.json"),
   },
 };
 
@@ -115,6 +118,7 @@ export async function loadMessages(locale: Locale): Promise<Messages> {
     corrections,
     reports,
     audit,
+    closing,
   ] = await Promise.all([
     LOADERS[locale].common(),
     LOADERS[locale].auth(),
@@ -131,6 +135,7 @@ export async function loadMessages(locale: Locale): Promise<Messages> {
     LOADERS[locale].corrections(),
     LOADERS[locale].reports(),
     LOADERS[locale].audit(),
+    LOADERS[locale].closing(),
   ]);
   return {
     common: common.default,
@@ -148,10 +153,12 @@ export async function loadMessages(locale: Locale): Promise<Messages> {
     corrections: corrections.default,
     reports: reports.default,
     audit: audit.default,
+    closing: closing.default,
   };
 }
 
 export type Messages = {
+  closing: typeof import("@/messages/en/closing.json");
   audit: typeof import("@/messages/en/audit.json");
   reports: typeof import("@/messages/en/reports.json");
   corrections: typeof import("@/messages/en/corrections.json");

@@ -16,7 +16,7 @@ import type en from "@/messages/en/cashbook.json";
 type Account = "cash" | "bank";
 type Kind = "interest" | "donation" | "other";
 type Mode = "income" | "transfer";
-type Problem = "amount" | "source" | "date" | "funds" | "same" | "failed" | null;
+type Problem = "amount" | "source" | "date" | "closed" | "funds" | "same" | "failed" | null;
 
 const secondary = "min-h-12 w-full rounded-card border border-line text-body";
 
@@ -91,7 +91,13 @@ export function CashActions({
         error?: { code?: string };
       } | null;
       setReviewing(false);
-      setProblem(json?.error?.code === "insufficient_funds" ? "funds" : "failed");
+      setProblem(
+        json?.error?.code === "insufficient_funds"
+          ? "funds"
+          : json?.error?.code === "period_closed"
+            ? "closed"
+            : "failed",
+      );
       router.refresh();
     } catch {
       setReviewing(false);
@@ -105,6 +111,7 @@ export function CashActions({
     amount: labels.errAmount,
     source: labels.errSource,
     date: labels.errDate,
+    closed: labels.errClosed,
     funds: fill(labels.errFunds, { account: name(from) }),
     same: labels.errSame,
     failed: labels.errFailed,

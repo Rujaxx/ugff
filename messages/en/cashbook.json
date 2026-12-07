@@ -64,6 +64,7 @@
     "errAmount": "Enter an amount above zero.",
     "errSource": "Say where the money came from.",
     "errDate": "Choose today or an earlier date.",
+    "errClosed": "That month is closed. Pick a date in the open month, or ask the Owner or President for an adjustment.",
     "errFunds": "There is not enough in {account} for this.",
     "errSame": "Choose two different accounts.",
     "errFailed": "Could not save. Please try again."

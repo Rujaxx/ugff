@@ -51,6 +51,7 @@ export default async function NewPaymentPage({ searchParams }: PageProps<"/payme
     "errAmount",
     "errReference",
     "errDate",
+    "errClosed",
     "errDuplicate",
     "errLimit",
     "errInactive",
