@@ -553,10 +553,11 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 ## Step 12: Group A, small gaps
 
 ### T12.1 Keep payment allocations when a payment is corrected (S) — **TF**
-**Acceptance:** [ ] a correction no longer deletes `payment_allocations` rows. Each is marked reversed (`reversed_at`, `reversed_by_correction_id`); the dues, the statement and the collection report ignore reversed allocations; a trigger rejects `DELETE` on the table; the audit entry still lists them. Existing data needs no backfill.
+**Acceptance:** [x] a correction no longer deletes `payment_allocations` rows. Each is marked reversed (`reversed_at`, `reversed_by_correction_id`); the dues, the statement and the collection report ignore reversed allocations; a trigger rejects `DELETE` on the table; the audit entry still lists them. Existing data needs no backfill.
 **Schema (approved):** add `reversed_at timestamptz null` and `reversed_by_correction_id uuid null` to `payment_allocations`; the "allocations cannot exceed the payment" and "due cannot be over-allocated" checks count live rows only.
 **Verify:** `npm run test:int -- corrections allocation` plus AT-13 random sequences unchanged.
 **Depends:** none · **Files:** migration, `lib/db/schema.ts`, `lib/services/corrections.ts`, `lib/services/allocation.ts`, dues and report queries.
+**Done 2026-12-08:** migration 0008 adds reversed_at and reversed_by_correction_id; reversePayment marks rows instead of deleting; readers count live rows; the allocation check counts live rows and DELETE is refused (trigger files 004 and 005); the trigger-sync test now reads every migration. Verified: typecheck, lint, format, 186 unit, 861 of 862 integration (audit-log date filter compares a UTC date with an IST day, fails only between 00:00 and 05:30 IST, not from this change). Phone e2e run at Checkpoint 12.
 
 ### T12.2 Other income and cash/bank transfers: service and API (M) — **TF**
 **Acceptance:** [ ] `POST /api/cashbook/income` records money in with a source (interest, donation or other, text 1 to 60 characters) on cash or bank; `POST /api/cashbook/transfers` moves an amount between cash and bank as two linked entries (one `out`, one `in`, same date, one audit row). Roles: Owner, President, Cashier. Date not in the future; amount above zero; a transfer needs the two accounts to differ and the **source account's own balance** to cover it. A transfer never changes the fund total. Both are corrected through the existing corrections flow (a transfer reverses both legs together or not at all).

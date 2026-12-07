@@ -261,6 +261,9 @@ export const paymentAllocations = pgTable(
       .notNull()
       .references(() => dues.id, { onDelete: "restrict" }),
     amountPaise: integer("amount_paise").notNull(),
+    /** Set when a correction reverses the payment. The row stays; readers and checks use live rows only. */
+    reversedAt: timestamp("reversed_at", { withTimezone: true }),
+    reversedByCorrectionId: uuid("reversed_by_correction_id"),
   },
   (t) => [
     uniqueIndex("payment_allocations_payment_due_key").on(t.paymentId, t.dueId),

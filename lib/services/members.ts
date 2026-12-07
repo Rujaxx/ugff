@@ -237,7 +237,13 @@ export async function paidByDue(db: Db | Tx, dueIds: string[]): Promise<Map<stri
     .select({ dueId: paymentAllocations.dueId, paid: sum(paymentAllocations.amountPaise) })
     .from(paymentAllocations)
     .innerJoin(payments, eq(payments.id, paymentAllocations.paymentId))
-    .where(and(inArray(paymentAllocations.dueId, dueIds), eq(payments.status, "verified")))
+    .where(
+      and(
+        inArray(paymentAllocations.dueId, dueIds),
+        eq(payments.status, "verified"),
+        isNull(paymentAllocations.reversedAt),
+      ),
+    )
     .groupBy(paymentAllocations.dueId);
   return new Map(rows.map((row) => [row.dueId, Number(row.paid ?? 0)]));
 }

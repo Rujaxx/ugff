@@ -216,9 +216,16 @@ describe.skipIf(!testUrl)("corrections (AT-11)", () => {
       category: "contribution",
     });
     expect(await paidDues()).toBe(0);
-    expect(
-      await handle.db.select().from(paymentAllocations).where(eq(paymentAllocations.paymentId, id)),
-    ).toHaveLength(0);
+    // The allocation rows stay, marked reversed by this correction.
+    const kept = await handle.db
+      .select()
+      .from(paymentAllocations)
+      .where(eq(paymentAllocations.paymentId, id));
+    expect(kept.length).toBeGreaterThan(0);
+    for (const row of kept) {
+      expect(row.reversedAt).not.toBeNull();
+      expect(row.reversedByCorrectionId).not.toBeNull();
+    }
     // What was applied stays readable in the audit log.
     const [log] = await handle.db
       .select()

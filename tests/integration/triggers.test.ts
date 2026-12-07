@@ -135,7 +135,11 @@ describe.skipIf(!testUrl)("triggers", () => {
       .filter((file) => file.endsWith(".sql"))
       .sort()
       .map((file) => readFileSync(dir + file, "utf8").trim());
-    const migration = readFileSync("lib/db/migrations/0004_triggers.sql", "utf8");
+    // Later trigger changes ship in later migrations, so look at every migration file.
+    const migration = readdirSync("lib/db/migrations")
+      .filter((file) => file.endsWith(".sql"))
+      .map((file) => readFileSync("lib/db/migrations/" + file, "utf8"))
+      .join("\n");
     for (const part of source) expect(migration).toContain(part);
   });
 
@@ -331,12 +335,17 @@ describe.skipIf(!testUrl)("triggers", () => {
       );
     });
 
-    it("allows undoing an allocation (delete) to free the due again", async () => {
+    it("refuses to delete an allocation, but a reversed one frees the due", async () => {
       const due = await addDue(100000);
       const first = await addPayment(100000);
       const second = await addPayment(100000);
       await inTransaction([allocate(first, due, 100000)]);
-      await inTransaction([sql`delete from payment_allocations where payment_id = ${first}`]);
+      await expect(
+        inTransaction([sql`delete from payment_allocations where payment_id = ${first}`]),
+      ).rejects.toThrow(/insert-only|not allowed/i);
+      await inTransaction([
+        sql`update payment_allocations set reversed_at = now() where payment_id = ${first}`,
+      ]);
       await inTransaction([allocate(second, due, 100000)]);
     });
 
@@ -350,7 +359,7 @@ describe.skipIf(!testUrl)("triggers", () => {
       ]);
       expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
       const total = await run(
-        sql`select sum(amount_paise)::int as total from payment_allocations where due_id = ${due}`,
+        sql`select sum(amount_paise)::int as total from payment_allocations where due_id = ${due} and reversed_at is null`,
       );
       expect(total.rows[0]).toMatchObject({ total: 100000 });
     });

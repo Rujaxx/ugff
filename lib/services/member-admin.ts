@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne, sql, sum } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, sql, sum } from "drizzle-orm";
 import { currentPeriod, monthKey } from "@/lib/dates";
 import type { Db, Tx } from "@/lib/db/client";
 import {
@@ -296,6 +296,7 @@ export async function deactivationImpact(
             dueRows.map((row) => row.id),
           ),
           eq(payments.status, "verified"),
+          isNull(paymentAllocations.reversedAt),
         ),
       )
       .groupBy(paymentAllocations.dueId);

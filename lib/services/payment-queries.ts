@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, lt, lte, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, lt, lte, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { addMonths, currentPeriod, MAX_ADVANCE_MONTHS, monthKey } from "@/lib/dates";
 import type { Db, Tx } from "@/lib/db/client";
@@ -160,7 +160,7 @@ export async function getPaymentDetail(
     .select({ period: dues.period, amountPaise: paymentAllocations.amountPaise })
     .from(paymentAllocations)
     .innerJoin(dues, eq(dues.id, paymentAllocations.dueId))
-    .where(eq(paymentAllocations.paymentId, p.id))
+    .where(and(eq(paymentAllocations.paymentId, p.id), isNull(paymentAllocations.reversedAt)))
     .orderBy(asc(dues.period));
 
   /** The newest audit row of one action on this payment, with who did it. */

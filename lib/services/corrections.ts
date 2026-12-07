@@ -348,6 +348,8 @@ interface By {
   actorId: string;
   now: Date;
   ip?: string | null;
+  /** The correction being applied; recorded on the allocations it reverses. */
+  correctionId?: string;
 }
 
 /** Add the line that cancels another: same account, amount and category, the other direction. */
@@ -383,10 +385,11 @@ async function reversePayment(tx: Tx, id: string, by: By): Promise<void> {
   await lockMemberPayments(tx, peek!.memberId);
   const [p] = await tx.select().from(payments).where(eq(payments.id, id)).for("update");
   if (p!.status !== "verified") throw alreadyReversed();
-  // The months it paid are owed again. What was applied stays in the audit log.
+  // The months it paid are owed again. The rows stay, marked reversed, and are listed in the audit log.
   const allocations = await tx
-    .delete(paymentAllocations)
-    .where(eq(paymentAllocations.paymentId, id))
+    .update(paymentAllocations)
+    .set({ reversedAt: by.now, reversedByCorrectionId: by.correctionId ?? null })
+    .where(and(eq(paymentAllocations.paymentId, id), isNull(paymentAllocations.reversedAt)))
     .returning({ dueId: paymentAllocations.dueId, amountPaise: paymentAllocations.amountPaise });
   await tx.update(payments).set({ status: "reversed" }).where(eq(payments.id, id));
   const [reversal] = await tx
@@ -569,7 +572,12 @@ export async function decideCorrection(
   }
   if (data.decision === "approve") {
     if (problem) throw problem;
-    await REVERSERS[type](tx, correction.targetId, { actorId: actor.id, now, ip: input.ip });
+    await REVERSERS[type](tx, correction.targetId, {
+      actorId: actor.id,
+      now,
+      ip: input.ip,
+      correctionId: correction.id,
+    });
   }
   const status = data.decision === "approve" ? "approved" : "rejected";
   const decisionNote = data.note || null;
