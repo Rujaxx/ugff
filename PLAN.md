@@ -173,13 +173,17 @@ Matches FRD section 8. Each step has: **deliverable → tests that must pass →
 - Payment allocations are kept instead of deleted, other income and cash/bank transfers (cash book). Schema: allocation reversal columns, new cash categories.
 - **Tests:** AT-17, AT-18; the AT-13 random sequence extended with income and transfers.
 
-### Step 13 — Release 2, group B: closing, reports, attachments
-- Monthly closing and reconciliation (`period_closings`, lock, adjustments), dues aging / loan register / expense register / annual reports, Excel export, attachments stored in Postgres.
-- **Tests:** AT-19, AT-20, AT-21. New dependency for `.xlsx` asked at the task.
+### Step 13 — Release 2, group B: closing and report APIs
+- Monthly closing and reconciliation (`period_closings`, lock, adjustments), dues aging / loan register / expense register / annual report APIs.
+- **Tests:** AT-19, AT-20 (API figures).
 
 ### Step 14 — Release 2, group C: new modules
 - Announcements, voting (snapshot of eligible voters, quorum and approval %), fines (paid through the posted-money helper, waiver with a second approver), investments (approved by the other of Owner and President, fund-lock balance check).
 - **Tests:** AT-22 to AT-25; the AT-13 random sequence covers every money feature.
+
+### Step 15 — Deferred to last (decided 2026-12-08)
+- Report screens and Excel export (new `.xlsx` dependency asked at the task), attachments stored in Postgres and their screens. Built after Step 14.
+- **Tests:** AT-20 (Excel totals), AT-21.
 
 **Order:** steps 12, 13 and 14 are built before Step 10, so the Hindi review, accessibility, security pass, CI and restore drill cover the new screens; Step 11 (phone alerts, daily job) stays last, after the deploy. The first deploy for client testing can happen now. Rules and defaults: `SPEC.md` section 10; tasks: `TASKS.md` steps 12 to 14.
 
