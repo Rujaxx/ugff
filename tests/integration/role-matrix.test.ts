@@ -68,6 +68,8 @@ import { GET as reportStatement } from "@/app/api/reports/statement/route";
 import { GET as reportCollection } from "@/app/api/reports/collection/route";
 import { GET as reportFundPosition } from "@/app/api/reports/fund-position/route";
 import { GET as auditList } from "@/app/api/audit/route";
+import { POST as incomePost } from "@/app/api/cashbook/income/route";
+import { POST as transferPost } from "@/app/api/cashbook/transfers/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
@@ -606,6 +608,20 @@ const MATRIX: Row[] = [
     path: `/api/audit`,
     handler: auditList as Handler,
     allowed: SIGNED_IN,
+  },
+  {
+    file: "cashbook/income/route.ts",
+    method: "POST",
+    path: `/api/cashbook/income`,
+    handler: incomePost as Handler,
+    allowed: STAFF,
+  },
+  {
+    file: "cashbook/transfers/route.ts",
+    method: "POST",
+    path: `/api/cashbook/transfers`,
+    handler: transferPost as Handler,
+    allowed: STAFF,
   },
 ];
 

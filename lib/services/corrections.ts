@@ -16,6 +16,7 @@ import { fundBalance } from "@/lib/fund";
 import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/services/audit";
 import { lockFund } from "@/lib/services/cashbook";
+import { accountBalance, transferLegs } from "@/lib/services/cash-moves";
 import { istDate, type Viewer } from "@/lib/services/dues";
 import { ACTIVE_LOAN_STATUSES, holdersOf, loanLink, lockLoan } from "@/lib/services/loans";
 import { notify } from "@/lib/services/notifications";
@@ -215,7 +216,7 @@ async function loadCashEntry(db: Executor, id: string): Promise<Loaded> {
     borrower = loan!.memberId;
   }
   let problem: AppError | null = null;
-  if (line.sourceType && line.sourceType !== "loan") {
+  if (line.sourceType && line.sourceType !== "loan" && line.sourceType !== "transfer") {
     problem = new AppError("invalid_input", "Correct the record behind this entry instead.", {
       field: "targetId",
     });
@@ -489,9 +490,37 @@ async function reverseExpense(tx: Tx, id: string, by: By): Promise<void> {
   });
 }
 
+/** Both legs of a transfer go back together, or not at all. */
+async function reverseTransfer(tx: Tx, line: CashLine, by: By): Promise<void> {
+  await lockFund(tx);
+  const legs = await transferLegs(tx, line.sourceId!);
+  const entered = legs.find((leg) => leg.direction === "in")!;
+  // Taking the money back out of the account it went into must leave that account whole.
+  if ((await accountBalance(tx, entered.account as "cash" | "bank")) < entered.amountPaise) {
+    throw new AppError(
+      "insufficient_funds",
+      `The ${entered.account} account no longer holds this money, so the move cannot be undone.`,
+    );
+  }
+  for (const leg of [entered, ...legs.filter((l) => l.id !== entered.id)]) {
+    await reverseLine(tx, leg, by);
+  }
+  await note(tx, by, {
+    action: "transfer.reverse",
+    entityType: "transfers",
+    entityId: line.sourceId!,
+    before: { legs: legs.map((l) => ({ id: l.id, account: l.account, direction: l.direction })) },
+    after: { reversed: true },
+  });
+}
+
 /** A loan payout or an opening balance: the two kinds of cash line with no record to reverse. */
 async function reverseCashEntry(tx: Tx, id: string, by: By): Promise<void> {
   const [line] = await tx.select().from(cashEntries).where(eq(cashEntries.id, id));
+  if (line!.sourceType === "transfer") {
+    await reverseTransfer(tx, line!, by);
+    return;
+  }
   if (line!.sourceType === "loan") {
     const loan = await lockLoan(tx, line!.sourceId!);
     // Asked again under the loan's lock: a repayment may have been recorded just now.

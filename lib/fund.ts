@@ -100,10 +100,21 @@ export async function checkFund(db: Executor): Promise<FundReport> {
   const unknownSources = await db.execute(
     sql`select count(*)::int as n from cash_entries
         where source_type is not null
-          and source_type not in ('payment', 'loan_repayment', 'loan', 'expense')`,
+          and source_type not in ('payment', 'loan_repayment', 'loan', 'expense', 'transfer')`,
   );
   const unknown = num((unknownSources.rows[0] as { n: unknown }).n);
   if (unknown > 0) problems.push(`${unknown} cash entries have an unknown source type`);
+
+  // The legs of a transfer cancel out: what leaves one account enters the other.
+  const lopsided = await db.execute(
+    sql`select count(*)::int as n from (
+          select source_id from cash_entries where source_type = 'transfer'
+          group by source_id
+          having sum(case direction when 'in' then amount_paise else -amount_paise end) <> 0
+        ) t`,
+  );
+  const lop = num((lopsided.rows[0] as { n: unknown }).n);
+  if (lop > 0) problems.push(`${lop} transfers between cash and bank do not balance`);
 
   // A reversal must mirror its original: same account and amount, opposite direction.
   const badReversals = await db.execute(

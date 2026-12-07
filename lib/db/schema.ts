@@ -497,7 +497,7 @@ export const cashEntries = pgTable(
     direction: text("direction").notNull(),
     amountPaise: integer("amount_paise").notNull(),
     category: text("category").notNull(),
-    /** What produced the entry (payment, loan_repayment, loan, expense). Null for opening/adjustment. */
+    /** What produced the entry (payment, loan_repayment, loan, expense, transfer). Null for opening, adjustment and income. */
     sourceType: text("source_type"),
     sourceId: uuid("source_id"),
     entryDate: date("entry_date", { mode: "string" }).notNull(),
@@ -523,7 +523,7 @@ export const cashEntries = pgTable(
     check("cash_entries_amount_check", sql`${t.amountPaise} > 0`),
     check(
       "cash_entries_category_check",
-      sql`${t.category} in ('opening', 'contribution', 'loan_out', 'loan_back', 'expense', 'adjustment')`,
+      sql`${t.category} in ('opening', 'contribution', 'loan_out', 'loan_back', 'expense', 'adjustment', 'income', 'transfer')`,
     ),
     check(
       "cash_entries_source_pair_check",

@@ -1,0 +1,2 @@
+ALTER TABLE "cash_entries" DROP CONSTRAINT "cash_entries_category_check";--> statement-breakpoint
+ALTER TABLE "cash_entries" ADD CONSTRAINT "cash_entries_category_check" CHECK ("cash_entries"."category" in ('opening', 'contribution', 'loan_out', 'loan_back', 'expense', 'adjustment', 'income', 'transfer'));

@@ -7,7 +7,7 @@ import { members } from "@/lib/db/schema";
 import { audit } from "@/lib/services/audit";
 import { listAudit } from "@/lib/services/audit-log";
 import { recordPaymentsBulk } from "@/lib/services/bulk";
-import type { Viewer } from "@/lib/services/dues";
+import { istDate, type Viewer } from "@/lib/services/dues";
 import { recordPayment } from "@/lib/services/payments";
 import { updateSettings } from "@/lib/services/settings";
 import { resetDatabase } from "../helpers/db";
@@ -117,7 +117,7 @@ describe.skipIf(!testUrl)("audit log (AUD-02)", () => {
     expect(await actions(owner, { actorId: cashier.id })).toEqual(["payment.record"]);
     expect(await actions(owner, { from: "2999-01-01" })).toEqual([]);
     expect(await actions(owner, { to: "2000-01-01" })).toEqual([]);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = istDate(new Date());
     expect((await actions(owner, { from: today, to: today })).length).toBeGreaterThan(0);
   });
 

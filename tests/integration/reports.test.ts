@@ -9,6 +9,7 @@ import { checkFund, fundBalance } from "@/lib/fund";
 import { AppError } from "@/lib/http/errors";
 import { equalSplit } from "@/lib/loan-schedule";
 import { fundView, loansOutstanding, setOpeningBalance } from "@/lib/services/cashbook";
+import { recordIncome, recordTransfer } from "@/lib/services/cash-moves";
 import { decideCorrection, requestCorrection } from "@/lib/services/corrections";
 import { duesSummary, type Viewer } from "@/lib/services/dues";
 import { decideExpense, payExpense, submitExpense } from "@/lib/services/expenses";
@@ -337,6 +338,9 @@ describe.skipIf(!testUrl)("reports", () => {
   });
 
   describe("fund invariant (AT-13)", () => {
+    /** Other income still standing, tracked by hand: the records have no table for it. */
+    let extra = 0;
+    const incomeAmounts = new Map<string, number>();
     /** Add the records up on their own, without looking at the cash book. */
     async function fromRecords() {
       const total = async (rows: Promise<{ total: string | null }[]>) =>
@@ -370,7 +374,7 @@ describe.skipIf(!testUrl)("reports", () => {
       const spent = (await handle.db.select().from(expenses).where(eq(expenses.status, "paid")))
         .filter((e) => !reversed.has(e.id))
         .reduce((n, e) => n + e.amountPaise, 0);
-      return { balance: OPENING + paid - lent + back - spent, spent };
+      return { balance: OPENING + paid - lent + back - spent + extra, spent };
     }
 
     async function holds(step: string) {
@@ -393,11 +397,15 @@ describe.skipIf(!testUrl)("reports", () => {
         const people = [asha, ben, president];
         const made: { type: CorrectionTarget; id: string; subject: Viewer }[] = [];
         const open: { id: string; who: Viewer }[] = [];
-        const done = { pay: 0, lend: 0, repay: 0, spend: 0, correct: 0 };
+        const done = { pay: 0, lend: 0, repay: 0, spend: 0, correct: 0, income: 0, move: 0 };
+        extra = 0;
+        incomeAmounts.clear();
 
-        for (let step = 0; step < 60; step++) {
+        for (let step = 0; step < 90; step++) {
           const who = people[random(people.length)]!;
-          const kind = (["pay", "lend", "repay", "spend", "correct"] as const)[random(5)]!;
+          const kind = (["pay", "lend", "repay", "spend", "correct", "income", "move"] as const)[
+            random(7)
+          ]!;
           try {
             if (kind === "pay") {
               made.push({
@@ -428,10 +436,44 @@ describe.skipIf(!testUrl)("reports", () => {
                 id: await spend((random(10) + 1) * 5000, category),
                 subject: cashier,
               });
+            } else if (kind === "income") {
+              const amountPaise = (random(9) + 1) * 1000;
+              const { id } = await tx((t) =>
+                recordIncome(t, {
+                  actor: cashier,
+                  now: NOW,
+                  data: {
+                    kind: "donation",
+                    source: "Well-wisher",
+                    account: random(2) === 0 ? "cash" : "bank",
+                    amountPaise,
+                  },
+                }),
+              );
+              extra += amountPaise;
+              incomeAmounts.set(id, amountPaise);
+              made.push({ type: "cash_entry", id, subject: cashier });
+            } else if (kind === "move") {
+              const from = random(2) === 0 ? "cash" : "bank";
+              const { outId } = await tx((t) =>
+                recordTransfer(t, {
+                  actor: cashier,
+                  now: NOW,
+                  data: {
+                    from,
+                    to: from === "cash" ? "bank" : "cash",
+                    amountPaise: (random(8) + 1) * 1000,
+                  },
+                }),
+              );
+              made.push({ type: "cash_entry", id: outId, subject: cashier });
             } else {
               if (made.length === 0) continue;
               const target = made[random(made.length)]!;
               await correct(target.type, target.id, target.subject);
+              // A corrected income is taken back out of the fund.
+              extra -= incomeAmounts.get(target.id) ?? 0;
+              incomeAmounts.delete(target.id);
             }
             done[kind] += 1;
           } catch (error) {

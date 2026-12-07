@@ -234,6 +234,8 @@ const CASH_CATEGORIES = [
   "loan_back",
   "expense",
   "adjustment",
+  "income",
+  "transfer",
 ];
 const signed = sql`case c.direction when 'in' then c.amount_paise else -c.amount_paise end`;
 const num = (value: unknown) => Number(value ?? 0);
@@ -255,8 +257,8 @@ export async function fundPositionReport(
   const totals = (
     await db.execute(sql`select
         coalesce(sum(${signed}) filter (where ${before}), 0) as brought,
-        coalesce(sum(c.amount_paise) filter (where ${within} and c.direction = 'in'), 0) as total_in,
-        coalesce(sum(c.amount_paise) filter (where ${within} and c.direction = 'out'), 0) as total_out,
+        coalesce(sum(c.amount_paise) filter (where ${within} and c.direction = 'in' and c.category <> 'transfer'), 0) as total_in,
+        coalesce(sum(c.amount_paise) filter (where ${within} and c.direction = 'out' and c.category <> 'transfer'), 0) as total_out,
         coalesce(sum(${signed}) filter (where ${upTo} and c.account = 'cash'), 0) as cash,
         coalesce(sum(${signed}) filter (where ${upTo} and c.account = 'bank'), 0) as bank,
         coalesce(-sum(${signed}) filter
