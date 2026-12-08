@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { HeldNotice } from "@/components/changes/held-notice";
 import { Nav } from "@/components/app-shell/nav";
 import { TopBar } from "@/components/app-shell/top-bar";
 import { requireSession } from "@/lib/auth/server-session";
@@ -24,6 +25,7 @@ const NAV_KEYS: NavKey[] = [
   "reports",
   "closing",
   "announcements",
+  "changes",
   "audit",
   "settings",
   "profile",
@@ -33,6 +35,7 @@ const NAV_KEYS: NavKey[] = [
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const session = await requireSession();
   const t = await getTranslations("common");
+  const tc = await getTranslations("changes");
   const unread = await unreadCount(getDb(), session.memberId);
 
   const labels = Object.fromEntries(NAV_KEYS.map((key) => [key, t(`nav.${key}`)])) as Record<
@@ -66,6 +69,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       >
         {children}
       </main>
+      {session.role === "vice_chairman" ? <HeldNotice message={tc("sent")} /> : null}
       <Nav
         nav={navFor(session.role)}
         labels={labels}

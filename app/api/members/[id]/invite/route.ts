@@ -10,7 +10,7 @@ import { inviteParamsSchema } from "@/lib/validation/invite.schema";
  */
 export const POST = withHandler<{ id: string }>(async ({ req, params, requireSession, db, ip }) => {
   const session = await requireSession();
-  requireRole(session, ["chairman"]);
+  requireRole(session, ["chairman", "vice_chairman"]);
   const { id } = inviteParamsSchema.parse(params);
 
   const { token, expiresAt } = await db.transaction((tx) =>

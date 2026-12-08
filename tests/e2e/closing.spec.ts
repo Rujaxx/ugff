@@ -15,12 +15,12 @@ import {
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
 let cashier: Person;
-let vice_chairman: Person;
+let chairman: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
-  await addMember("Olive Chairman", "chairman");
-  vice_chairman = await addMember("Priya Vice Chairman", "vice_chairman");
+  chairman = await addMember("Olive Chairman", "chairman");
+  await addMember("Priya Vice Chairman", "vice_chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
   await withDb((db) =>
     db.insert(cashEntries).values([
@@ -89,7 +89,7 @@ test("the Cashier counts the month and sends it, with a note for the difference"
 });
 
 test("the Vice Chairman confirms and the month is locked", async ({ page }) => {
-  await signInAs(page, vice_chairman);
+  await signInAs(page, chairman);
   await page.goto("/dashboard");
   await page
     .getByTestId("home-closing")

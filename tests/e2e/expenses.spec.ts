@@ -16,14 +16,14 @@ import {
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
 let chairman: Person;
-let vice_chairman: Person;
+
 let cashier: Person;
 let asha: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
   chairman = await addMember("Olive Chairman", "chairman");
-  vice_chairman = await addMember("Priya Vice Chairman", "vice_chairman");
+  await addMember("Priya Vice Chairman", "vice_chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
   asha = await addMember("Asha Verma");
   await withDb((db) =>
@@ -49,7 +49,7 @@ test("an expense goes from the Cashier to the Vice Chairman and is paid", async 
   await expect(page.getByRole("main")).toContainText("Your approver has been notified.");
   const url = page.url().split("?")[0]!;
 
-  await signInAs(page, vice_chairman);
+  await signInAs(page, chairman);
   await page.goto("/approvals?type=expense");
   await page.getByRole("link", { name: /Expense · Chetan Cashier/ }).click();
   await expect(page).toHaveURL(url);
@@ -87,7 +87,7 @@ test("approving above the balance is blocked, and a rejection shows its reason",
   await expect(page.getByTestId("expense-amount")).toHaveText("₹50,000");
   const url = page.url().split("?")[0]!;
 
-  await signInAs(page, vice_chairman);
+  await signInAs(page, chairman);
   await page.goto(url);
   await page.getByRole("button", { name: "Approve…" }).click();
   const sheet = page.getByRole("dialog");

@@ -43,8 +43,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    // A production build on its own port: no clash with a developer's `next dev` on :3000.
-    command: `npm run build && npm run start -- -p ${PORT}`,
+    // A production build (rebuilt only when the source changed) on its own port, so no clash with a developer's `next dev` on :3000.
+    command: `node scripts/e2e-server.mjs`,
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: !process.env.CI,
     env: {

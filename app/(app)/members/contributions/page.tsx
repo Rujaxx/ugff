@@ -1,3 +1,4 @@
+import { isLeader } from "@/lib/auth/roles";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -32,7 +33,7 @@ const KEYS = [
 /** OWN-22: the Chairman changes what many members owe from a chosen month. */
 export default async function ContributionsPage() {
   const session = await requireSession();
-  if (session.role !== "chairman") redirect("/forbidden");
+  if (!isLeader(session.role)) redirect("/forbidden");
 
   const db = getDb();
   const month = monthKey(currentPeriod(new Date()));

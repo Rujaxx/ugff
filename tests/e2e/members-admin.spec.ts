@@ -151,12 +151,15 @@ test("the new-member page does not scroll sideways", async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("only the Chairman can add members", async ({ page }) => {
-  await signInAs(page, "vice_chairman");
-  await page.goto("/members");
-  await expect(page.getByRole("link", { name: "Add member" })).toHaveCount(0);
+test("a Cashier cannot add members; a Vice Chairman can, for the Chairman to approve", async ({
+  page,
+}) => {
+  await signInAs(page, "cashier");
   await page.goto("/members/new");
   await expect(page).toHaveURL(/\/forbidden$/);
+  await signInAs(page, "vice_chairman");
+  await page.goto("/members");
+  await expect(page.getByRole("link", { name: "Add member" })).toBeVisible();
 });
 
 test("the Chairman edits a member's name and email", async ({ page }) => {

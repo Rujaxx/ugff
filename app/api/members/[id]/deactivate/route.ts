@@ -11,7 +11,7 @@ import { deactivateSchema } from "@/lib/validation/member.schema";
 export const POST = withHandler<{ id: string }>(
   async ({ requireSession, params, body, db, ip }) => {
     const session = await requireSession();
-    requireRole(session, ["chairman"]);
+    requireRole(session, ["chairman", "vice_chairman"]);
     const { id } = inviteParamsSchema.parse(params);
     const { confirm } = await body(deactivateSchema);
     const result = await db.transaction((tx) =>

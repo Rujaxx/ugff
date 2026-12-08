@@ -714,3 +714,39 @@ export const memberRoles = pgTable(
     check("member_roles_role_check", sql`${t.role} in ('vice_chairman', 'cashier')`),
   ],
 );
+
+/**
+ * A change by a Vice Chairman that waits for the Chairman (Release 3). The request is kept as it
+ * was sent and run again, as the Vice Chairman, when the Chairman approves.
+ */
+export const pendingChanges = pgTable(
+  "pending_changes",
+  {
+    id: id(),
+    requestedBy: uuid("requested_by")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    /** Like "POST /loans/[id]/decision". */
+    route: text("route").notNull(),
+    params: jsonb("params")
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    body: jsonb("body"),
+    status: text("status").notNull().default("pending"),
+    decidedBy: uuid("decided_by").references(() => members.id, { onDelete: "restrict" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decisionNote: text("decision_note"),
+    /** What happened when it was run, for a change that failed. */
+    result: jsonb("result"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("pending_changes_status_idx").on(t.status, t.createdAt),
+    index("pending_changes_requested_by_idx").on(t.requestedBy),
+    index("pending_changes_decided_by_idx").on(t.decidedBy),
+    check(
+      "pending_changes_status_check",
+      sql`${t.status} in ('pending', 'applying', 'approved', 'rejected', 'failed')`,
+    ),
+  ],
+);

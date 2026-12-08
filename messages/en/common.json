@@ -24,7 +24,8 @@
     "settings": "Settings",
     "profile": "Profile",
     "closing": "Month closing",
-    "announcements": "Announcements"
+    "announcements": "Announcements",
+    "changes": "Held changes"
   },
   "topBar": {
     "back": "Go back",

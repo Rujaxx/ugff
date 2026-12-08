@@ -1,3 +1,4 @@
+import { isLeader } from "@/lib/auth/roles";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireSession } from "@/lib/auth/server-session";
@@ -10,7 +11,7 @@ import { SettingsForm } from "./settings-form";
 /** S26: the Chairman's settings. Everyone else is sent to the "no access" page. */
 export default async function SettingsPage() {
   const session = await requireSession();
-  if (session.role !== "chairman") redirect("/forbidden");
+  if (!isLeader(session.role)) redirect("/forbidden");
 
   const db = getDb();
   const [t, settings, opening] = await Promise.all([

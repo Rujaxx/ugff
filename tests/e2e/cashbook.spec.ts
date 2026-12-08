@@ -14,13 +14,14 @@ import {
 
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
+let chairman: Person;
 let vice_chairman: Person;
 let member: Person;
 let cashier: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
-  const chairman = await addMember("Olive Chairman", "chairman");
+  chairman = await addMember("Olive Chairman", "chairman");
   vice_chairman = await addMember("Priya Vice Chairman", "vice_chairman");
   member = await addMember("Asha Verma");
   cashier = await addMember("Chetan Cashier", "cashier");
@@ -53,7 +54,7 @@ test("a member has no cash book", async ({ page }) => {
 });
 
 test("the Vice Chairman records interest income with a review step", async ({ page }) => {
-  await signInAs(page, vice_chairman);
+  await signInAs(page, chairman);
   await page.goto("/cashbook?account=bank");
   await page.getByRole("button", { name: "Record income" }).click();
   await page.getByRole("radio", { name: "Bank", exact: true }).click();

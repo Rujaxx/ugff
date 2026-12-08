@@ -50,6 +50,7 @@ describe.skipIf(!testUrl)("schema D", () => {
       "notifications",
       "payment_allocations",
       "payments",
+      "pending_changes",
       "period_closings",
       "push_subscriptions",
       "receipt_counters",

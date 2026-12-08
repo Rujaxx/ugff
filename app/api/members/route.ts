@@ -26,7 +26,7 @@ export const GET = withHandler(async ({ requireSession, query, db }) => {
  */
 export const POST = withHandler(async ({ req, requireSession, body, db, ip }) => {
   const session = await requireSession();
-  requireRole(session, ["chairman"]);
+  requireRole(session, ["chairman", "vice_chairman"]);
   const data = await body(createMemberSchema);
 
   const created = await db.transaction((tx) =>

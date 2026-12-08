@@ -1,6 +1,8 @@
+import { isLeader } from "@/lib/auth/roles";
 import { AlertCircle, Check, CircleDashed } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { ChangesPanel } from "@/components/changes/home-panel";
 import { AnnouncementsPanel } from "@/components/announcements/home-panel";
 import { ClosingPanel } from "@/components/closing/home-panel";
 import { card, list, Panel, quietLink, RowLink, Tile } from "@/components/home/parts";
@@ -23,7 +25,7 @@ export async function LeaderHome({ session }: { session: Session }) {
   const fund = await fundView(db, viewer);
   const overdue = await overdueMembers(db, now);
   const summary = await duesSummary(db, { viewer, now });
-  const chairman = session.role === "chairman" ? await chairmanOverview(db, viewer, now) : null;
+  const chairman = isLeader(session.role) ? await chairmanOverview(db, viewer, now) : null;
   const split = "cashPaise" in fund ? fund : null;
   const noAmount = summary.noAmountCount ?? 0;
   const alerts = [
@@ -97,6 +99,8 @@ export async function LeaderHome({ session }: { session: Session }) {
           ) : null}
         </div>
       </Panel>
+
+      {session.role === "chairman" ? <ChangesPanel /> : null}
 
       <AnnouncementsPanel viewer={viewer} />
 

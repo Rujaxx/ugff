@@ -1,12 +1,22 @@
 import { STAFF_ROLES, type Role } from "@/lib/auth/roles";
 import type { Session } from "@/lib/auth/session";
+import { HoldChange, requestInfo } from "@/lib/held/context";
 import { AppError } from "@/lib/http/errors";
 
 /** 403 unless the session's role is one of `roles`. Call after the session check (401 first). */
 export function requireRole(session: Session, roles: readonly Role[]): void {
-  if (!roles.includes(session.role)) {
-    throw new AppError("forbidden", "You are not allowed to do this.");
+  const mine = session.roles ?? [session.role];
+  // A role other than Vice Chairman that this route allows: the person acts in it, directly.
+  if (mine.some((role) => role !== "vice_chairman" && roles.includes(role))) return;
+  if (mine.includes("vice_chairman") && roles.includes("vice_chairman")) {
+    // Release 3: a Vice Chairman's change waits for the Chairman. Reading is never held.
+    const info = requestInfo.getStore();
+    if (info && !info.applying && info.method !== "GET" && info.method !== "HEAD") {
+      throw new HoldChange();
+    }
+    return;
   }
+  throw new AppError("forbidden", "You are not allowed to do this.");
 }
 
 /**

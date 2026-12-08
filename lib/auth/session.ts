@@ -91,6 +91,30 @@ export async function readSession(
   };
 }
 
+/** A member's roles as a session shows them, for running a held change as them. */
+export async function sessionOfMember(db: Executor, memberId: string): Promise<Session | null> {
+  const [row] = await db
+    .select({ id: members.id, role: members.role, name: members.name, language: members.language })
+    .from(members)
+    .where(and(eq(members.id, memberId), eq(members.status, "active")));
+  if (!row) return null;
+  const extra = await db
+    .select({ role: memberRoles.role })
+    .from(memberRoles)
+    .where(eq(memberRoles.memberId, row.id));
+  const roles = [row.role as Role, ...extra.map((r) => r.role as Role)].filter(
+    (role, i, all) => all.indexOf(role) === i,
+  );
+  return {
+    id: "held",
+    memberId: row.id,
+    role: highestRole(roles),
+    roles,
+    name: row.name,
+    language: row.language as "en" | "hi",
+  };
+}
+
 /** Logout: the row is deleted, so the token stops working immediately. */
 export async function deleteSession(db: Executor, token: string): Promise<void> {
   await db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token)));

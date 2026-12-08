@@ -1,3 +1,4 @@
+import { isLeader } from "@/lib/auth/roles";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -8,7 +9,7 @@ import { NewMemberForm } from "./new-member-form";
 /** S21 (new): the Chairman adds one member and gets their one-time invite link. */
 export default async function NewMemberPage() {
   const session = await requireSession();
-  if (session.role !== "chairman") redirect("/forbidden");
+  if (!isLeader(session.role)) redirect("/forbidden");
 
   const t = await getTranslations("members");
   const labels = {

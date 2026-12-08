@@ -1,3 +1,4 @@
+import { isLeader } from "@/lib/auth/roles";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -51,7 +52,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
 
   return (
     <div className="space-y-4">
-      {session.role === "chairman" ? (
+      {isLeader(session.role) ? (
         <div className="flex flex-col gap-2 md:flex-row md:items-center">
           <Link href="/members/new" className={`${buttonClass} w-full md:w-auto`}>
             {t("list.add")}

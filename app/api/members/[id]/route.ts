@@ -17,7 +17,7 @@ export const GET = withHandler<{ id: string }>(async ({ requireSession, params, 
 export const PATCH = withHandler<{ id: string }>(
   async ({ requireSession, params, body, db, ip }) => {
     const session = await requireSession();
-    requireRole(session, ["chairman"]);
+    requireRole(session, ["chairman", "vice_chairman"]);
     const { id } = inviteParamsSchema.parse(params);
     const changes = await body(updateMemberSchema);
     await db.transaction((tx) =>

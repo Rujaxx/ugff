@@ -45,6 +45,10 @@
     "unknown": "आपके लिए एक नई सूचना है।",
     "closing_submitted": "{period} का समापन आपकी पुष्टि के लिए तैयार है।",
     "closing_complete": "{period} का समापन पूरा हुआ। यह महीना अब बंद है।",
-    "announcement_posted": "नई घोषणा: {title}"
+    "announcement_posted": "नई घोषणा: {title}",
+    "change_pending": "{name} ने आपकी मंज़ूरी के लिए एक बदलाव भेजा है।",
+    "change_approved": "अध्यक्ष ने आपका बदलाव मंज़ूर कर दिया।",
+    "change_rejected": "अध्यक्ष ने आपका बदलाव नामंज़ूर कर दिया।",
+    "change_failed": "अध्यक्ष ने आपका बदलाव मंज़ूर किया, पर वह लागू नहीं हो सका।"
   }
 }

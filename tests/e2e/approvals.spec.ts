@@ -16,13 +16,13 @@ import {
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
 let chairman: Person;
-let vice_chairman: Person;
+
 let cashier: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
   chairman = await addMember("Olive Chairman", "chairman");
-  vice_chairman = await addMember("Priya Vice Chairman", "vice_chairman");
+  await addMember("Priya Vice Chairman", "vice_chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
 });
 
@@ -44,15 +44,15 @@ async function record(memberName: string, by: Person = cashier) {
   return payment.id;
 }
 
-test("the Vice Chairman verifies two together, rejects one, and cannot tick their own", async ({
+test("the Chairman verifies two together, rejects one, and cannot tick their own", async ({
   page,
 }) => {
   await record("Asha Verma");
   await record("Rahul Shah");
   await record("Meera Pillai");
-  await record("Own Entry", vice_chairman);
+  await record("Own Entry", chairman);
 
-  await signInAs(page, vice_chairman);
+  await signInAs(page, chairman);
   await page.goto("/dashboard");
   await page
     .getByRole("navigation", { name: "Main navigation" })
@@ -83,7 +83,7 @@ test("the Vice Chairman verifies two together, rejects one, and cannot tick thei
 
 test("a payment someone else verified first is reported with their name", async ({ page }) => {
   const id = await record("Late Comer");
-  await signInAs(page, vice_chairman);
+  await signInAs(page, chairman);
   await page.goto("/approvals?type=payment");
   await page.getByRole("checkbox", { name: "Select ₹1,000 from Late Comer" }).check();
 

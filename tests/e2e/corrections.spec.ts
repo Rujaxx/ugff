@@ -17,7 +17,7 @@ import {
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
 let chairman: Person;
-let vice_chairman: Person;
+
 let cashier: Person;
 let asha: Person;
 const paymentIds: string[] = [];
@@ -25,7 +25,7 @@ const paymentIds: string[] = [];
 test.beforeAll(async () => {
   await freshDatabase();
   chairman = await addMember("Olive Chairman", "chairman");
-  vice_chairman = await addMember("Priya Vice Chairman", "vice_chairman");
+  await addMember("Priya Vice Chairman", "vice_chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
   asha = await addMember("Asha Verma");
   await withDb((db) =>
@@ -70,7 +70,7 @@ test("the Cashier asks, the Vice Chairman approves, and both entries are shown",
   await page.goto("/dashboard");
   await expect(page.getByTestId("home-corrections")).toContainText("1");
 
-  await signInAs(page, vice_chairman);
+  await signInAs(page, chairman);
   await page.goto("/approvals?type=correction");
   await page.getByRole("link", { name: /Correction · Asha Verma/ }).click();
   await expect(page).toHaveURL(url);
@@ -101,7 +101,7 @@ test("a rejected correction leaves the entry as it was, with the reason", async 
   await page.goto(`/payments/${paymentIds[1]}`);
   await expect(page.getByRole("link", { name: "A correction is waiting" })).toBeVisible();
 
-  await signInAs(page, vice_chairman);
+  await signInAs(page, chairman);
   await page.goto(url);
   await page.getByRole("button", { name: "Reject…" }).click();
   await page.getByRole("dialog").getByLabel("Why?").fill("The amount is right");

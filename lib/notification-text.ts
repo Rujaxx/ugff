@@ -36,6 +36,10 @@ export const KNOWN_TYPES = [
   "closing_submitted",
   "closing_complete",
   "announcement_posted",
+  "change_pending",
+  "change_approved",
+  "change_rejected",
+  "change_failed",
 ] as const;
 export type KnownType = (typeof KNOWN_TYPES)[number];
 

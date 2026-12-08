@@ -1,0 +1,48 @@
+// Generated list of every staff write route, so a held change can be run again on approval.
+// `tests/integration/held-registry.test.ts` fails when a route is missing here.
+
+export const HELD_ROUTES: Record<string, () => Promise<{ [method: string]: unknown }>> = {
+  "POST /announcements": () => import("@/app/api/announcements/route"),
+  "POST /announcements/[id]/end": () => import("@/app/api/announcements/[id]/end/route"),
+  "POST /cashbook/adjustments": () => import("@/app/api/cashbook/adjustments/route"),
+  "POST /cashbook/income": () => import("@/app/api/cashbook/income/route"),
+  "POST /cashbook/transfers": () => import("@/app/api/cashbook/transfers/route"),
+  "POST /closing/[period]": () => import("@/app/api/closing/[period]/route"),
+  "POST /closing/[period]/confirm": () => import("@/app/api/closing/[period]/confirm/route"),
+  "POST /closing/[period]/submit": () => import("@/app/api/closing/[period]/submit/route"),
+  "POST /corrections": () => import("@/app/api/corrections/route"),
+  "POST /corrections/[id]/approve": () => import("@/app/api/corrections/[id]/approve/route"),
+  "POST /corrections/[id]/reject": () => import("@/app/api/corrections/[id]/reject/route"),
+  "POST /expenses/[id]/decision": () => import("@/app/api/expenses/[id]/decision/route"),
+  "POST /expenses/[id]/pay": () => import("@/app/api/expenses/[id]/pay/route"),
+  "POST /loan-repayments/[id]/clear-dispute": () =>
+    import("@/app/api/loan-repayments/[id]/clear-dispute/route"),
+  "POST /loan-repayments/[id]/reject": () => import("@/app/api/loan-repayments/[id]/reject/route"),
+  "POST /loan-repayments/[id]/verify": () => import("@/app/api/loan-repayments/[id]/verify/route"),
+  "POST /loan-repayments/bulk": () => import("@/app/api/loan-repayments/bulk/route"),
+  "POST /loan-repayments/bulk/reject": () => import("@/app/api/loan-repayments/bulk/reject/route"),
+  "POST /loan-repayments/bulk/verify": () => import("@/app/api/loan-repayments/bulk/verify/route"),
+  "POST /loans/[id]/decision": () => import("@/app/api/loans/[id]/decision/route"),
+  "POST /loans/[id]/disburse": () => import("@/app/api/loans/[id]/disburse/route"),
+  "POST /loans/[id]/repayments": () => import("@/app/api/loans/[id]/repayments/route"),
+  "POST /members": () => import("@/app/api/members/route"),
+  "PATCH /members/[id]": () => import("@/app/api/members/[id]/route"),
+  "POST /members/[id]/contribution-rules": () =>
+    import("@/app/api/members/[id]/contribution-rules/route"),
+  "POST /members/[id]/deactivate": () => import("@/app/api/members/[id]/deactivate/route"),
+  "POST /members/[id]/invite": () => import("@/app/api/members/[id]/invite/route"),
+  "POST /members/[id]/reactivate": () => import("@/app/api/members/[id]/reactivate/route"),
+  "POST /members/bulk": () => import("@/app/api/members/bulk/route"),
+  "POST /members/bulk-contribution-rules": () =>
+    import("@/app/api/members/bulk-contribution-rules/route"),
+  "POST /notifications/bulk-remind": () => import("@/app/api/notifications/bulk-remind/route"),
+  "POST /payments": () => import("@/app/api/payments/route"),
+  "POST /payments/[id]/clear-dispute": () => import("@/app/api/payments/[id]/clear-dispute/route"),
+  "POST /payments/[id]/reject": () => import("@/app/api/payments/[id]/reject/route"),
+  "POST /payments/[id]/verify": () => import("@/app/api/payments/[id]/verify/route"),
+  "POST /payments/bulk": () => import("@/app/api/payments/bulk/route"),
+  "POST /payments/bulk/reject": () => import("@/app/api/payments/bulk/reject/route"),
+  "POST /payments/bulk/verify": () => import("@/app/api/payments/bulk/verify/route"),
+  "PATCH /settings": () => import("@/app/api/settings/route"),
+  "PUT /settings/opening-balance": () => import("@/app/api/settings/opening-balance/route"),
+};

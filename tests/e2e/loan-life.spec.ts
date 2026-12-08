@@ -16,7 +16,7 @@ test.skip(!testUrl, "needs TEST_DATABASE_URL");
 test.describe.configure({ mode: "serial" });
 
 let chairman: Person;
-let vice_chairman: Person;
+
 let cashier: Person;
 let asha: Person;
 let url: string;
@@ -24,7 +24,7 @@ let url: string;
 test.beforeAll(async () => {
   await freshDatabase();
   chairman = await addMember("Olive Chairman", "chairman");
-  vice_chairman = await addMember("Priya Vice Chairman", "vice_chairman");
+  await addMember("Priya Vice Chairman", "vice_chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
   asha = await addMember("Asha Verma");
   await withDb((db) =>
@@ -43,7 +43,7 @@ test("ask, approve from Approvals, and pay out from the Cashier home", async ({ 
   await expect(page.getByTestId("loan-amount")).toHaveText("₹6,000");
   url = page.url().split("?")[0]!;
 
-  await signInAs(page, vice_chairman);
+  await signInAs(page, chairman);
   await page.goto("/dashboard");
   await page
     .getByTestId("waiting")
@@ -103,7 +103,7 @@ test("a repayment round, verified from Approvals, closes the loan", async ({ pag
   await expect(page.getByRole("main")).toContainText("1 recorded, 0 not recorded.");
   await expect(page.getByRole("main")).toContainText("No loan is waiting for a repayment.");
 
-  await signInAs(page, vice_chairman);
+  await signInAs(page, chairman);
   await page.goto("/approvals?type=repayment");
   await page.getByRole("checkbox", { name: "Select ₹5,000 from Asha Verma" }).check();
   await page.getByRole("button", { name: "Verify 1 · ₹5,000" }).click();

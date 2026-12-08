@@ -3,6 +3,9 @@ import type { z } from "zod";
 import { ZodError } from "zod";
 import { tokenFromCookieHeader, readSession, type Session } from "@/lib/auth/session";
 import { getDb, type Db } from "@/lib/db/client";
+import { HoldChange, requestInfo } from "@/lib/held/context";
+import { matchRoute } from "@/lib/held/match";
+import { holdChange } from "@/lib/services/held-changes";
 import { AppError, errorBody } from "@/lib/http/errors";
 
 /**
@@ -118,14 +121,50 @@ function withRequestId(response: Response, requestId: string): Response {
   });
 }
 
+/** Keep a Vice Chairman's change for the Chairman and answer 202. */
+async function holdRequest(
+  req: Request,
+  copy: Request,
+  db: Db,
+  requestId: string,
+): Promise<Response | null> {
+  const token = tokenFromCookieHeader(req.headers.get("cookie"));
+  const session = token ? await readSession(db, token) : null;
+  const match = matchRoute(req.method.toUpperCase(), new URL(req.url).pathname);
+  if (!session || !match) return null;
+  let body: unknown = null;
+  try {
+    body = await copy.json();
+  } catch {
+    body = null;
+  }
+  const change = await db.transaction((tx) =>
+    holdChange(tx, {
+      actor: session,
+      route: match.key,
+      params: match.params,
+      body,
+      ip: clientIp(req),
+    }),
+  );
+  return withRequestId(
+    Response.json({ data: { held: true, changeId: change.id } }, { status: 202 }),
+    requestId,
+  );
+}
+
 export function withHandler<P = Record<string, string>>(
   fn: (ctx: HandlerContext<P>) => Promise<unknown>,
   deps: HandlerDeps = {},
 ): (req: Request, routeContext?: RouteContext<P>) => Promise<Response> {
   return async (req, routeContext) => {
     const requestId = crypto.randomUUID();
+    const outer = requestInfo.getStore();
+    const applying = outer?.applying;
+    // A Vice Chairman's change is kept as sent, so keep a copy of the body before it is read.
+    const copy = MUTATING.has(req.method.toUpperCase()) && !applying ? req.clone() : null;
     try {
-      if (MUTATING.has(req.method.toUpperCase()) && !originMatches(req)) {
+      if (MUTATING.has(req.method.toUpperCase()) && !applying && !originMatches(req)) {
         throw new AppError("bad_origin", "This request did not come from this site.");
       }
 
@@ -138,6 +177,7 @@ export function withHandler<P = Record<string, string>>(
         ip: clientIp(req),
         db,
         requireSession() {
+          if (applying) return Promise.resolve(applying.session);
           session ??= (async () => {
             const token = tokenFromCookieHeader(req.headers.get("cookie"));
             const found = token ? await readSession(db, token) : null;
@@ -161,11 +201,17 @@ export function withHandler<P = Record<string, string>>(
         },
       };
 
-      const result = await fn(ctx);
+      const result = await requestInfo.run({ method: req.method.toUpperCase(), applying }, () =>
+        fn(ctx),
+      );
       const response =
         result instanceof Response ? result : Response.json({ data: result ?? null });
       return withRequestId(response, requestId);
     } catch (error) {
+      if (error instanceof HoldChange && copy) {
+        const held = await holdRequest(req, copy, deps.db ?? getDb(), requestId);
+        if (held) return held;
+      }
       const known =
         error instanceof AppError ? error : error instanceof ZodError ? invalidInput(error) : null;
       if (known) {

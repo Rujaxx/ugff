@@ -1,3 +1,4 @@
+import { isLeader } from "@/lib/auth/roles";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -42,7 +43,7 @@ const KEYS = [
 /** S21 (import): the Chairman adds the whole group from a pasted list or a CSV file. */
 export default async function ImportMembersPage() {
   const session = await requireSession();
-  if (session.role !== "chairman") redirect("/forbidden");
+  if (!isLeader(session.role)) redirect("/forbidden");
 
   const t = await getTranslations("members");
   const labels = Object.fromEntries(

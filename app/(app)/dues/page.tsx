@@ -1,3 +1,4 @@
+import { isLeader } from "@/lib/auth/roles";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -139,7 +140,7 @@ export default async function DuesPage({ searchParams }: PageProps<"/dues">) {
         </div>
       )}
 
-      {session.role === "chairman" && (summary.noAmountCount ?? 0) > 0 ? (
+      {isLeader(session.role) && (summary.noAmountCount ?? 0) > 0 ? (
         <p role="status" className="rounded-card border border-warn px-3 py-2 text-body text-warn">
           {t("dues.noAmount", { count: summary.noAmountCount ?? 0 })}
         </p>

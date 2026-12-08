@@ -83,6 +83,9 @@ import { GET as annualGet } from "@/app/api/reports/annual/route";
 import { GET as announcementsGet } from "@/app/api/announcements/route";
 import { POST as announcementsPost } from "@/app/api/announcements/route";
 import { POST as announcementEnd } from "@/app/api/announcements/[id]/end/route";
+import { GET as changesGet } from "@/app/api/changes/route";
+import { POST as changeApprove } from "@/app/api/changes/[id]/approve/route";
+import { POST as changeReject } from "@/app/api/changes/[id]/reject/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
@@ -315,35 +318,35 @@ const MATRIX: Row[] = [
     method: "POST",
     path: `/api/members/${ANY_UUID}/invite`,
     handler: inviteRoute as Handler,
-    allowed: ["chairman"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "settings/route.ts",
     method: "GET",
     path: "/api/settings",
     handler: settingsGet as Handler,
-    allowed: ["chairman"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "settings/route.ts",
     method: "PATCH",
     path: "/api/settings",
     handler: settingsPatch as Handler,
-    allowed: ["chairman"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "settings/opening-balance/route.ts",
     method: "GET",
     path: "/api/settings/opening-balance",
     handler: openingGet as Handler,
-    allowed: ["chairman"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "settings/opening-balance/route.ts",
     method: "PUT",
     path: "/api/settings/opening-balance",
     handler: openingPut as Handler,
-    allowed: ["chairman"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "members/route.ts",
@@ -364,49 +367,49 @@ const MATRIX: Row[] = [
     method: "POST",
     path: "/api/members/bulk",
     handler: membersBulk as Handler,
-    allowed: ["chairman"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "members/bulk-contribution-rules/route.ts",
     method: "POST",
     path: "/api/members/bulk-contribution-rules",
     handler: bulkContributions as Handler,
-    allowed: ["chairman"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "members/route.ts",
     method: "POST",
     path: "/api/members",
     handler: membersPost as Handler,
-    allowed: ["chairman"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "members/[id]/route.ts",
     method: "PATCH",
     path: `/api/members/${ANY_UUID}`,
     handler: memberPatch as Handler,
-    allowed: ["chairman"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "members/[id]/deactivate/route.ts",
     method: "POST",
     path: `/api/members/${ANY_UUID}/deactivate`,
     handler: deactivateRoute as Handler,
-    allowed: ["chairman"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "members/[id]/reactivate/route.ts",
     method: "POST",
     path: `/api/members/${ANY_UUID}/reactivate`,
     handler: reactivateRoute as Handler,
-    allowed: ["chairman"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "members/[id]/contribution-rules/route.ts",
     method: "POST",
     path: `/api/members/${ANY_UUID}/contribution-rules`,
     handler: contributionRoute as Handler,
-    allowed: ["chairman"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "loans/route.ts",
@@ -729,6 +732,27 @@ const MATRIX: Row[] = [
     path: `/api/announcements/${ANY_UUID}/end`,
     handler: announcementEnd as Handler,
     allowed: ["vice_chairman", "chairman"],
+  },
+  {
+    file: "changes/route.ts",
+    method: "GET",
+    path: `/api/changes`,
+    handler: changesGet as Handler,
+    allowed: ["chairman", "vice_chairman"],
+  },
+  {
+    file: "changes/[id]/approve/route.ts",
+    method: "POST",
+    path: `/api/changes/${ANY_UUID}/approve`,
+    handler: changeApprove as Handler,
+    allowed: ["chairman"],
+  },
+  {
+    file: "changes/[id]/reject/route.ts",
+    method: "POST",
+    path: `/api/changes/${ANY_UUID}/reject`,
+    handler: changeReject as Handler,
+    allowed: ["chairman"],
   },
 ];
 

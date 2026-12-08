@@ -36,7 +36,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
     }
   });
 
-  it("puts Settings in More for the Chairman only", () => {
+  it("puts Settings and Held changes in More for both leaders", () => {
     expect(keys(navFor("chairman").more)).toEqual([
       "loans",
       "dues",
@@ -48,9 +48,11 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "announcements",
       "audit",
       "settings",
+      "changes",
       "profile",
     ]);
-    expect(keys(navFor("vice_chairman").more)).not.toContain("settings");
+    expect(keys(navFor("vice_chairman").more)).toContain("settings");
+    expect(keys(navFor("vice_chairman").more)).toContain("changes");
   });
 
   it("never has more than five bar items", () => {
@@ -75,6 +77,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "announcements",
       "audit",
       "settings",
+      "changes",
       "profile",
     ]);
     expect(keys(railItems(navFor("member")))).toEqual(["home", "dues", "loans", "alerts", "me"]);

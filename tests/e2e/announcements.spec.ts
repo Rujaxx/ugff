@@ -14,14 +14,15 @@ import { notifications } from "@/lib/db/schema";
 
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
-let vice_chairman: Person;
+let chairman: Person;
+
 let member: Person;
 let cashier: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
-  await addMember("Olive Chairman", "chairman");
-  vice_chairman = await addMember("Priya Vice Chairman", "vice_chairman");
+  chairman = await addMember("Olive Chairman", "chairman");
+  await addMember("Priya Vice Chairman", "vice_chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
   member = await addMember("Asha Verma");
 });
@@ -34,7 +35,7 @@ test("a member has no way to post", async ({ page }) => {
 });
 
 test("the Vice Chairman posts one and members and the Cashier see it on Home", async ({ page }) => {
-  await signInAs(page, vice_chairman);
+  await signInAs(page, chairman);
   await page.goto("/dashboard");
   await page.goto("/announcements");
   await page.getByRole("button", { name: "Post an announcement" }).click();
@@ -56,7 +57,7 @@ test("the Vice Chairman posts one and members and the Cashier see it on Home", a
 });
 
 test("the poster ends it and it leaves Home", async ({ page }) => {
-  await signInAs(page, vice_chairman);
+  await signInAs(page, chairman);
   await page.goto("/announcements");
   await page.getByRole("button", { name: "End now" }).click();
   await page.getByRole("button", { name: "End it" }).click();

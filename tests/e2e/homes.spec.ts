@@ -90,7 +90,6 @@ test("the Vice Chairman sees what is waiting and opens it", async ({ page }) => 
   await signInAs(page, vice_chairman);
   await page.goto("/dashboard");
   await expect(page.getByTestId("waiting")).toContainText("Payments to verify");
-  await expect(page.getByTestId("setup-checklist")).toHaveCount(0);
   expect(await fitsWidth(page)).toBe(true);
   await page.getByTestId("waiting").getByRole("link").click();
   await expect(page).toHaveURL(/\/approvals\?type=payment/);

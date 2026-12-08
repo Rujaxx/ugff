@@ -11,7 +11,7 @@ import { bulkMembersSchema } from "@/lib/validation/member-bulk.schema";
  */
 export const POST = withHandler(async ({ req, requireSession, body, db, ip }) => {
   const session = await requireSession();
-  requireRole(session, ["chairman"]);
+  requireRole(session, ["chairman", "vice_chairman"]);
   const input = await body(bulkMembersSchema);
   const { links, ...outcome } = await importMembers(db, {
     ...input,

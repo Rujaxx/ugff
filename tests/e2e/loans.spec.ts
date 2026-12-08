@@ -14,14 +14,15 @@ import {
 
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
-let vice_chairman: Person;
+let chairman: Person;
+
 let cashier: Person;
 let asha: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
-  const chairman = await addMember("Olive Chairman", "chairman");
-  vice_chairman = await addMember("Priya Vice Chairman", "vice_chairman");
+  chairman = await addMember("Olive Chairman", "chairman");
+  await addMember("Priya Vice Chairman", "vice_chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
   asha = await addMember("Asha Verma");
   await withDb((db) =>
@@ -58,7 +59,7 @@ test("a member asks for a loan from the menu and can only have one", async ({ pa
 });
 
 test("the Vice Chairman sees the pending request with funds available", async ({ page }) => {
-  await signInAs(page, vice_chairman);
+  await signInAs(page, chairman);
   await page.goto("/loans?status=requested");
   const card = page.getByTestId("loan-card");
   await expect(card).toContainText("Asha Verma");
@@ -88,7 +89,7 @@ test("the Vice Chairman approves with an equal split and the Cashier pays it out
   await expect(page.getByRole("button", { name: "Approve…" })).toHaveCount(0);
   const url = page.url().split("?")[0]!;
 
-  await signInAs(page, vice_chairman);
+  await signInAs(page, chairman);
   await page.goto(url);
   await expect(page.getByTestId("group-balance")).toContainText("₹50,000");
   await page.getByRole("button", { name: "Keep pending" }).click();
@@ -130,7 +131,7 @@ test("a request can be rejected with a reason", async ({ page }) => {
   await expect(page.getByTestId("loan-amount")).toHaveText("₹1,000");
   const url = page.url().split("?")[0]!;
 
-  await signInAs(page, vice_chairman);
+  await signInAs(page, chairman);
   await page.goto(url);
   await page.getByRole("button", { name: "Reject…" }).click();
   const sheet = page.getByRole("dialog", { name: "Reject the request" });

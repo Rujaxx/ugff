@@ -1,3 +1,4 @@
+import { isLeader } from "@/lib/auth/roles";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -41,7 +42,7 @@ export default async function MemberDetailPage({
   ]);
   const locale = toLocale(rawLocale);
   const limited = session.role === "cashier";
-  const isChairman = session.role === "chairman";
+  const isChairman = isLeader(session.role);
   // For someone who has already joined, the same one-time link resets the password.
   const resetting = detail.status === "active";
   const impact = isChairman ? await deactivationImpact(getDb(), id) : null;
