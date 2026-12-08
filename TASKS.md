@@ -675,3 +675,43 @@ Moved here on 2026-12-08 at the user's request, so Steps 12 to 14 finish first. 
 
 ### Checkpoint 15
 - [ ] AT-21 passes; **review with you**: export a report to Excel, attach a UPI screenshot to a payment.
+
+---
+
+# Release 3: client feedback of 2026-12-08 (step 16)
+
+Status: **recorded 2026-12-08, not started.** Decisions: `SPEC.md` section 11. Behaviour: FRD 5.15. Tests: AT-26 to AT-33. Same bar as every task: one commit, typecheck, lint, format, unit, whole integration, whole phone e2e, a role-matrix row per route, English and Hindi, audited writes, money in paise. Proposed order: after T14.1, do T16.1 to T16.4, then T16.5 to T16.8, then resume T14.2 onward (see PLAN). All earlier tasks that say Owner or President are read as Chairman after T16.2.
+
+### T16.1 Remove "Namaste" (S)
+**Acceptance:** [ ] the greeting and every other "Namaste" is gone from English and Hindi strings and the tests; a unit test fails if the word returns. **Verify:** AT-26 (wording part).
+
+### T16.2 Roles: remove Owner, President becomes Chairman (L)
+**Acceptance:** [ ] roles are `chairman`, `cashier`, `member` (Vice Chairman arrives in T16.4); migration turns Owner and President rows into Chairman and keeps exactly one active Chairman; the one-active-Owner index becomes one-active-Chairman; every guard, nav entry, string, notification, audit text and role-matrix row is renamed; the Chairman can do everything the Owner could. **Verify:** whole suite; AT-26, AT-27 (Chairman part). **Ask first:** the migration rewrites member roles (approved by the user's "remove Owner").
+
+### T16.3 Several roles per person (L)
+**Acceptance:** [ ] table `member_roles`; session and guards use the set of roles; access is the union; separation of duties follows the person; a member can be given or lose a role from the members screen (Chairman only); audited. **Verify:** `roles-multi`; AT-28. **Depends:** T16.2. **Ask first:** new table.
+
+### T16.4 Vice Chairman and held changes (L)
+**Acceptance:** [ ] role `vice_chairman` with full access; every write by a Vice Chairman is stored in `pending_changes` and applied only on the Chairman's approval, through one generic mechanism used by all write routes; rejection changes nothing; both are notified; the Chairman has an approvals screen. **Verify:** `vice-chairman`; AT-27. **Depends:** T16.3. **Ask first:** new table.
+
+### T16.5 Loan file charge of 5% (M)
+**Acceptance:** [ ] at disbursement the charge is 5% of the final approved amount, rounded half up; the member receives approved minus charge; a `loan_fees` row and a cash-book income entry (`file_charge`) record it; it shows on the member's account and the UGFF account and in the loan detail; the schedule is still the full approved amount; the Chairman lowering the amount lowers the charge. **Verify:** `loan-file-charge`; AT-29. **Depends:** T16.2. **Ask first:** new table and category.
+
+### T16.6 Late fee of ₹50 a day (M)
+**Acceptance:** [ ] from the 6th, an unpaid monthly contribution earns ₹50 a day until fully paid; contributions only; shown as its own line on dues and collection; collected through the normal payment flow; reversed with the payment. **Verify:** `late-fee`; AT-30. **Depends:** T16.2. **Ask first:** new table `late_fees`.
+
+### T16.7 Member account adjustments and payment edit, adjust, delete (L)
+**Acceptance:** [ ] the Chairman adds or deducts an amount on any member's account with a reason; a payment screen offers edit (reverse and re-enter, linked), adjust and delete (reverse and hide from totals); history of every step stays; no row is removed. **Verify:** `account-adjust`; AT-31. **Depends:** T16.2.
+
+### T16.8 Member dashboard of eight figures (M)
+**Acceptance:** [ ] a member's Home shows only current balance, total loan taken, pending EMI count, pending EMI amount, total monthly contributions paid, total loan applications, approved applications, rejected applications; the other panels get their own menu entries; figures agree with the loans and dues records. **Verify:** Playwright `member-home` at 360 px; AT-32.
+
+### T16.9 Investments extended (M)
+**Acceptance:** [ ] T14.6 and T14.7 also cover several open investments, closing an investment and a return from a closed investment (profit or loss shown). **Verify:** `investments`; AT-33. **Depends:** T14.6.
+
+### T16.10 Loan workflow check (S)
+**Acceptance:** [ ] request, Chairman approval, Cashier disbursement and the member's account update are exercised end to end, including a Vice Chairman's held approval. **Verify:** `loan-flow` e2e; AT-29. **Depends:** T16.4, T16.5.
+
+### Checkpoint 16
+- [ ] AT-26 to AT-33 pass; **review with you** on a phone: a 10,000 loan paying out 9,500, a late fee on the 6th, a Vice Chairman change waiting for approval.
+

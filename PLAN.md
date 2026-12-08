@@ -316,3 +316,11 @@ The task-by-task breakdown for steps 1–5 is in `TASKS.md` and for steps 6–10
 2. Scaffold Next.js app in repo root; commit.
 3. Create Neon project + Vercel project; decide the transaction-capable driver (Risk 1).
 4. Write `lib/db/schema.ts` + trigger SQL for step 2 and the AT-12 test first (test-first for the invariants).
+
+## Release 3: client feedback of 2026-12-08 (step 16)
+
+Fifteen change requests arrived after Release 2 began; decisions in `SPEC.md` section 11, behaviour in FRD 5.15, tasks in `TASKS.md` step 16.
+- **Order (proposed, confirm before starting):** finish T14.1, then do **step 16 role work first (T16.1 to T16.4)** because every later screen, route and test names Owner or President; then the money changes (T16.5 to T16.8); then T14.2 to T14.8 are built with the new role names, and T14.6/T14.7 take the extended investment module (T16.9). Building T14.2 onward on the old roles would mean rewriting them.
+- **Biggest risks:** (1) the role rename touches the database constraint, about 40 screens, every role-matrix row and the audit texts, so it is done as one migration plus a mechanical rename with the full suite as the safety net; (2) "hold every Vice Chairman change for approval" needs one generic mechanism, not a check in each service, or a path will be missed; (3) several roles per person changes what `session.role` means everywhere, so guards move to a role set.
+- Late fee and file charge are money rules: each gets an integration test that reconciles with the fund position, as the reports do.
+

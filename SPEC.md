@@ -271,3 +271,22 @@ These deliberately change SPEC section 1 (out of scope) and the FRD: **file atta
 | Audit log | built |
 | Role matrix | built |
 | No hard delete | built; allocations fixed in T12.1 |
+
+## 11. Release 3: client feedback of 2026-12-08 (decided 2026-12-08)
+
+The client sent 15 change requests after Release 2 was under way. The user confirmed three readings: **Owner is removed and the Chairman does everything the Owner did**; the **late fee applies to monthly contributions only**; the **file charge does not reduce what the member repays**. Task breakdown: `TASKS.md` step 16. Behaviour: FRD 5.15. Tests: AT-26 to AT-33. These change SPEC sections 1, 9 and 10 where they say "Owner", "President" or "no loan charges".
+
+### Decisions
+1. **Namaste** is removed from every screen and string (English and Hindi).
+2. **Roles become Chairman, Vice Chairman, Cashier, Member.** Owner is removed completely (column, constraints, screens, API guards, audit texts). President is renamed Chairman. Existing Owner and President accounts are migrated to Chairman; the group must name one Chairman first because the system keeps exactly one active Chairman where it kept one Owner.
+3. **Chairman** has full access to every module (members, payments, loans, expenses, investments, fines, voting, announcements, closing, reports, audit, settings) and approves what the Vice Chairman does.
+4. **Vice Chairman** has full access to every module, but every change the Vice Chairman makes is held as a pending change and takes effect only when the Chairman approves it. Rejected changes never touch the books. Reading is not held.
+5. **One person can hold several roles** (for example Cashier and Vice Chairman). Access is the union of the roles. Separation of duties still follows the person, not the role: a person cannot approve or verify their own entry whichever role they act in.
+6. **Investments** get their own module: many investments at once, closing an investment, and recording a return from a closed investment (returns come back as cash `in` entries, with profit or loss shown against the amount invested). This extends T14.6 and T14.7.
+7. **Loan file charge:** 5% of the **final approved amount** (not the requested amount), taken at disbursement. The member receives approved minus charge; the charge is recorded separately as income of UGFF and shown on the member's account and on the UGFF account. The repayment schedule is still for the full approved amount. Worked example: request 10,000, approved 10,000, member receives 9,500, file charge 500. If the Chairman approves 8,000, the charge is 400 and the member receives 7,600. Rounded to the paisa, half up.
+8. **Loan workflow:** a request goes to the Chairman; once approved it goes to the Cashier to disburse, which updates the member's account. (The Vice Chairman's approval is itself held for the Chairman under decision 4.)
+9. **Late fee:** ₹50 for every day after the 5th (so from the 6th) that a monthly contribution stays unpaid, counted until the day it is fully paid, for contributions only (not loan repayments or fines). Stored as a charge row per member per month, not as a change to the due; paid and reversed like a payment line. No cap unless the group asks for one.
+10. **Member account adjustments:** the Chairman can add or deduct an amount on any member's account, with a reason, audited. It posts through the same single cash-entry writer as every other money change.
+11. **Payments can be edited, adjusted or deleted from the screen, but the history stays.** "Delete" means a reversal that hides the line from totals and keeps it in the history; "edit" means reverse and re-enter linked to the first; nothing is physically removed (SPEC section 10, item 3 still holds).
+12. **Member dashboard** shows only: current balance, total loan taken, pending EMI count, pending EMI amount, total monthly contributions paid, total loan applications, approved applications, rejected applications. Announcements and other panels move to their own menu entries.
+

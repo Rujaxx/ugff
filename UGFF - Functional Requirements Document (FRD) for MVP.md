@@ -281,6 +281,32 @@ Result, once at the end of the window: **Passed** (turnout at or above quorum an
 | `POST /api/investments/:id/decision` | the other of O, P | Approve (balance checked under the fund lock, one `out` entry, category `investment`) or reject |
 | `POST /api/investments/:id/value`, `/return` | O, P | Update the value (audited); record a return or redemption (one `in` entry, category `investment_return`) |
 
+### 5.15 Release 3: client feedback of 2026-12-08
+
+Source: the client's 15 change requests; decisions in SPEC section 11 (confirmed with the user on 2026-12-08). Where this section and an earlier one differ, this section wins.
+
+**Roles and access.** Roles: `chairman`, `vice_chairman`, `cashier`, `member`; a person may hold several (table `member_roles`). `owner` and `president` no longer exist. The Chairman can use every module. The Vice Chairman can use every module, but each write is stored as a `pending_changes` row (what, who, payload, reason) and applied by the Chairman's approval; rejecting it leaves the books unchanged; the Vice Chairman and the Chairman are told. A person never approves their own entry.
+
+**Loans.** Request, then Chairman approves (may lower the amount), then Cashier disburses. At disbursement: file charge = round-half-up(5% of the approved amount); member receives approved minus charge; the charge is a separate `loan_fees` row and a cash-book income entry (category `file_charge`) so it shows on the member's account and the UGFF account. Repayment is still the full approved amount.
+
+**Late fee.** From the 6th of the month, a contribution still unpaid earns ₹50 per day until fully paid. Shown on the member's dues and the Cashier's collection screen as a separate line; collected through the normal payment flow.
+
+**Account adjustments and payment edits.** The Chairman adds or deducts an amount on a member's account with a reason. Any payment may be corrected from its own screen: adjust (signed correction line), edit (reverse and re-enter, linked) or delete (reverse and hide from totals). The history of every step stays visible.
+
+**Investments.** Several can be open at once; each can be closed; a return from a closed investment is recorded against it. Chairman records and approves (a Vice Chairman's entry is held for the Chairman).
+
+**Member dashboard.** Eight figures only (SPEC section 11, item 12).
+
+**Acceptance tests (Release 3).**
+- AT-26: no screen or string says "Namaste", and no screen or API accepts the role `owner` or `president`.
+- AT-27: the Chairman can do everything the Owner could; the Vice Chairman's write changes nothing until the Chairman approves, and a rejection changes nothing.
+- AT-28: one person with Cashier and Vice Chairman can do both, and still cannot approve their own entry.
+- AT-29: approve 10,000 gives the member 9,500 and 500 as a file charge on the member and UGFF accounts; a Chairman cut to 8,000 gives charge 400 and receipt 7,600; the schedule still totals the approved amount.
+- AT-30: a contribution unpaid on the 5th has no fee; on the 6th it is ₹50, on the 10th it is ₹250, and it stops growing the day it is paid; loan repayments earn no fee.
+- AT-31: a Chairman adjustment moves exactly one member's balance and the fund once; edit, adjust and delete keep the full history and never remove a row.
+- AT-32: the member dashboard shows exactly the eight figures, matching the loans and dues records.
+- AT-33: two investments open at once, one closed, and a return recorded against it; the fund moves only by the cash entries.
+
 ### Data model additions (Release 2)
 
 | Table | Key columns | Notes |
