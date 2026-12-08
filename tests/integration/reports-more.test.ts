@@ -5,8 +5,6 @@ import { loadConfig } from "@/lib/config";
 import { createDb, type DbHandle, type Tx } from "@/lib/db/client";
 import { seedContributionRules } from "@/lib/db/seed";
 import { dues, members } from "@/lib/db/schema";
-import { fileChargeOf } from "@/lib/loan-fee";
-import { equalSplit } from "@/lib/loan-schedule";
 import { setOpeningBalance } from "@/lib/services/cashbook";
 import { recordIncome } from "@/lib/services/cash-moves";
 import { decideCorrection, requestCorrection } from "@/lib/services/corrections";
@@ -79,7 +77,8 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
         data: {
           decision: "approve",
           approvedPaise: amount,
-          installments: equalSplit(amount - fileChargeOf(amount), 2, "2027-01-05"),
+          installments: 2,
+          firstDueOn: "2027-01-05",
         },
       }),
     );

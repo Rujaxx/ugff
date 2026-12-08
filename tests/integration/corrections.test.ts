@@ -13,8 +13,6 @@ import {
   paymentAllocations,
   payments,
 } from "@/lib/db/schema";
-import { fileChargeOf } from "@/lib/loan-fee";
-import { equalSplit } from "@/lib/loan-schedule";
 import { checkFund, fundBalance } from "@/lib/fund";
 import { getOpeningBalance, setOpeningBalance } from "@/lib/services/cashbook";
 import {
@@ -99,7 +97,8 @@ describe.skipIf(!testUrl)("corrections (AT-11)", () => {
         data: {
           decision: "approve",
           approvedPaise: amount,
-          installments: equalSplit(amount - fileChargeOf(amount), 2, "2027-01-05"),
+          installments: 2,
+          firstDueOn: "2027-01-05",
         },
       }),
     );

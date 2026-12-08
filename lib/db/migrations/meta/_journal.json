@@ -148,6 +148,13 @@
       "when": 1796734461315,
       "tag": "0020_right_cannonball",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796757860658,
+      "tag": "0021_slow_newton_destine",
+      "breakpoints": true
     }
   ]
 }

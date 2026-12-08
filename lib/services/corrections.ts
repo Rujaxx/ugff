@@ -7,6 +7,7 @@ import {
   corrections,
   expenses,
   loanFees,
+  loanInstallments,
   loanRepayments,
   loans,
   finePayments,
@@ -598,6 +599,8 @@ async function reverseCashEntry(tx: Tx, id: string, by: By): Promise<void> {
         disbursementRef: null,
       })
       .where(eq(loans.id, loan.id));
+    // The schedule starts at payout, so it goes with it and is made again at the next payout.
+    await tx.delete(loanInstallments).where(eq(loanInstallments.loanId, loan.id));
     await note(tx, by, {
       action: "loan.payout_reverse",
       entityType: "loans",

@@ -14,7 +14,7 @@ import { fill } from "@/lib/fill";
 import { dayTimeIst, dmy } from "@/lib/format";
 import { AppError } from "@/lib/http/errors";
 import { loadMessages, toLocale } from "@/lib/i18n";
-import { addMonthsToDate, type InstallmentStatus } from "@/lib/loan-schedule";
+import type { InstallmentStatus } from "@/lib/loan-schedule";
 import { formatRupees } from "@/lib/money";
 import { istDate } from "@/lib/services/dues";
 import { getLoanDetail } from "@/lib/services/loans";
@@ -187,6 +187,23 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
         />
       ) : null}
 
+      {loan.status === "approved" ? (
+        <section className="space-y-1" aria-label={text.schedule} data-testid="schedule-later">
+          <h2 className="font-serif text-lead">{text.schedule}</h2>
+          <p className="text-body">{text.setAtPayout}</p>
+          {loan.plannedMonthlyPaise !== null ? (
+            <p className="text-body text-ink-muted">
+              {fill(text.planned, { amount: formatRupees(loan.plannedMonthlyPaise) })}
+            </p>
+          ) : null}
+          {loan.firstDueOn ? (
+            <p className="text-body text-ink-muted">
+              {fill(text.firstChosen, { date: dmy(loan.firstDueOn) })}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
       {loan.installments.length > 0 ? (
         <section className="space-y-2" aria-label={text.schedule}>
           <h2 className="font-serif text-lead">{text.schedule}</h2>
@@ -251,7 +268,6 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
           startCount={Math.min(loan.installmentsRequested, settings.loanMaxInstallments ?? 60)}
           maxCount={settings.loanMaxInstallments ?? 60}
           today={today}
-          firstDue={addMonthsToDate(today, 1)}
           labels={labels.approve}
           common={labels.actions}
         />

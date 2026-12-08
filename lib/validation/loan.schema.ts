@@ -39,16 +39,19 @@ export type LoanRequestInput = z.output<typeof loanRequestSchema>;
 
 const note = z.string().trim().max(300, "Keep the note under 300 characters.");
 
-/** `POST /api/loans/:id/decision`. Whether the schedule adds up is the service's check (422). */
+/** `POST /api/loans/:id/decision`. The schedule is made at payout, from the count and the first date. */
 export const loanDecisionSchema = z.discriminatedUnion("decision", [
   z.strictObject({
     decision: z.literal("approve"),
     approvedPaise: money,
     note: note.optional(),
     installments: z
-      .array(z.strictObject({ dueDate: z.iso.date("Enter a due date."), amountPaise: money }))
-      .min(1, "Add at least one installment.")
+      .number({ error: "Enter the number of installments." })
+      .int("Whole installments only.")
+      .min(1, "At least one installment.")
       .max(60, "At most 60 installments."),
+    /** Optional: when the first installment falls. Otherwise a month after the payout. */
+    firstDueOn: z.iso.date("Enter a date, like 2026-12-03.").optional(),
   }),
   z.strictObject({
     decision: z.literal("reject"),

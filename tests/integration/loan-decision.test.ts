@@ -4,8 +4,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadConfig } from "@/lib/config";
 import { createDb, type DbHandle, type Tx } from "@/lib/db/client";
 import { auditLog, loanInstallments, members, notifications } from "@/lib/db/schema";
-import { fileChargeOf } from "@/lib/loan-fee";
-import { equalSplit } from "@/lib/loan-schedule";
 import { setOpeningBalance } from "@/lib/services/cashbook";
 import type { Viewer } from "@/lib/services/dues";
 import { decideLoan, getLoanDetail, requestLoan } from "@/lib/services/loans";
@@ -49,14 +47,14 @@ describe.skipIf(!testUrl)("deciding a loan (AT-08)", () => {
     actor: Viewer,
     id: string,
     approvedPaise: number,
-    installments = equalSplit(approvedPaise - fileChargeOf(approvedPaise), 4, "2027-01-05"),
+    extra: { installments?: number; firstDueOn?: string } = {},
   ) =>
     tx((t) =>
       decideLoan(t, {
         actor,
         loanId: id,
         now: NOW,
-        data: { decision: "approve", approvedPaise, installments },
+        data: { decision: "approve", approvedPaise, installments: 4, ...extra },
       }),
     );
 
@@ -99,22 +97,10 @@ describe.skipIf(!testUrl)("deciding a loan (AT-08)", () => {
     expect(entry!.after).toMatchObject({ selfDecision: true });
   });
 
-  it("refuses installments that do not add up, or dates out of order", async () => {
-    const short = equalSplit(499900, 4, "2027-01-05");
-    await expect(approve(vice_chairman, loanId, 500000, short)).rejects.toMatchObject({
-      code: "installments_mismatch",
-      status: 422,
-    });
-    const jumbled = equalSplit(500000, 4, "2027-01-05").map((i) => ({
-      ...i,
-      dueDate: "2027-01-05",
-    }));
-    await expect(approve(vice_chairman, loanId, 500000, jumbled)).rejects.toMatchObject({
-      code: "invalid_input",
-    });
+  it("refuses a first installment date in the past", async () => {
     await expect(
-      approve(vice_chairman, loanId, 500000, equalSplit(500000, 4, "2026-12-01")),
-    ).rejects.toMatchObject({ code: "invalid_input" });
+      approve(vice_chairman, loanId, 500000, { firstDueOn: "2026-12-01" }),
+    ).rejects.toMatchObject({ code: "invalid_input", field: "firstDueOn" });
   });
 
   it("refuses more than asked, or more than the fund holds", async () => {
@@ -136,11 +122,13 @@ describe.skipIf(!testUrl)("deciding a loan (AT-08)", () => {
       fileChargePaise: 25000,
       decidedBy: vice_chairman.id,
     });
+    // No schedule yet: it is made when the loan is paid out.
+    expect(loan).toMatchObject({ installmentsApproved: 4, firstDueOn: null });
     const rows = await handle.db
       .select()
       .from(loanInstallments)
       .where(eq(loanInstallments.loanId, loanId));
-    expect(rows.map((r) => r.amountPaise)).toEqual([118700, 118700, 118700, 118900]);
+    expect(rows).toHaveLength(0);
     await expect(approve(vice_chairman, loanId, 500000)).rejects.toMatchObject({
       code: "wrong_state",
     });

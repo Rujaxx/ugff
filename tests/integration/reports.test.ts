@@ -7,8 +7,6 @@ import { seedContributionRules } from "@/lib/db/seed";
 import { corrections, expenses, loanRepayments, loans, members, payments } from "@/lib/db/schema";
 import { checkFund, fundBalance } from "@/lib/fund";
 import { AppError } from "@/lib/http/errors";
-import { fileChargeOf } from "@/lib/loan-fee";
-import { equalSplit } from "@/lib/loan-schedule";
 import { fundView, loansOutstanding, setOpeningBalance } from "@/lib/services/cashbook";
 import { recordIncome, recordTransfer } from "@/lib/services/cash-moves";
 import { decideCorrection, requestCorrection } from "@/lib/services/corrections";
@@ -90,7 +88,8 @@ describe.skipIf(!testUrl)("reports", () => {
         data: {
           decision: "approve",
           approvedPaise: amount,
-          installments: equalSplit(amount - fileChargeOf(amount), 2, "2027-01-05"),
+          installments: 2,
+          firstDueOn: "2027-01-05",
         },
       }),
     );

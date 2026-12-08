@@ -5,7 +5,6 @@ import { createDb, type DbHandle, type Tx } from "@/lib/db/client";
 import { seedContributionRules } from "@/lib/db/seed";
 import { members } from "@/lib/db/schema";
 import { fileChargeOf } from "@/lib/loan-fee";
-import { equalSplit } from "@/lib/loan-schedule";
 import { setOpeningBalance } from "@/lib/services/cashbook";
 import type { Viewer } from "@/lib/services/dues";
 import { decideLoan, disburseLoan, requestLoan } from "@/lib/services/loans";
@@ -102,7 +101,8 @@ describe.skipIf(!testUrl)("the member's eight figures (AT-32)", () => {
         data: {
           decision: "approve",
           approvedPaise: 400000,
-          installments: equalSplit(400000 - fileChargeOf(400000), 4, "2027-01-05"),
+          installments: 4,
+          firstDueOn: "2027-01-05",
         },
       }),
     );

@@ -5,7 +5,6 @@ import { loadConfig } from "@/lib/config";
 import { createDb, type DbHandle, type Tx } from "@/lib/db/client";
 import { auditLog, cashEntries, loanFees, loans, members } from "@/lib/db/schema";
 import { checkFund } from "@/lib/fund";
-import { equalSplit } from "@/lib/loan-schedule";
 import { loansOutstanding, setOpeningBalance } from "@/lib/services/cashbook";
 import { decideCorrection, requestCorrection } from "@/lib/services/corrections";
 import type { Viewer } from "@/lib/services/dues";
@@ -47,7 +46,7 @@ describe.skipIf(!testUrl)("loan file charge (AT-29)", () => {
         }),
       )
     ).id;
-  const approve = (loanId: string, approvedPaise: number, scheduled: number) =>
+  const approve = (loanId: string, approvedPaise: number) =>
     tx((t) =>
       decideLoan(t, {
         actor: chairman,
@@ -56,7 +55,8 @@ describe.skipIf(!testUrl)("loan file charge (AT-29)", () => {
         data: {
           decision: "approve",
           approvedPaise,
-          installments: equalSplit(scheduled, 2, "2027-01-05"),
+          installments: 2,
+          firstDueOn: "2027-01-05",
         },
       }),
     );
@@ -87,13 +87,9 @@ describe.skipIf(!testUrl)("loan file charge (AT-29)", () => {
     await handle.pool.end();
   });
 
-  it("works the charge out on the approved amount and asks for a schedule of what is received", async () => {
+  it("works the charge out on the approved amount, and the schedule at payout is of what is received", async () => {
     const id = await ask(asha, 1_000_000);
-    // The schedule must add up to approved minus the charge: 9,500, not 10,000.
-    await expect(approve(id, 1_000_000, 1_000_000)).rejects.toMatchObject({
-      code: "installments_mismatch",
-    });
-    const loan = await approve(id, 1_000_000, 950_000);
+    const loan = await approve(id, 1_000_000);
     expect(loan).toMatchObject({ approvedPaise: 1_000_000, fileChargePaise: 50_000 });
     const [log] = await handle.db
       .select()
@@ -132,7 +128,7 @@ describe.skipIf(!testUrl)("loan file charge (AT-29)", () => {
 
   it("charges 5% of the lowered amount when the Chairman approves less (8,000 gives 400)", async () => {
     const id = await ask(ben, 1_000_000);
-    const loan = await approve(id, 800_000, 760_000);
+    const loan = await approve(id, 800_000);
     expect(loan).toMatchObject({ approvedPaise: 800_000, fileChargePaise: 40_000 });
     await pay(id);
     const [fee] = await handle.db.select().from(loanFees).where(eq(loanFees.loanId, id));

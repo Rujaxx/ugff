@@ -5,8 +5,6 @@ import { loadConfig } from "@/lib/config";
 import { createDb, type DbHandle, type Tx } from "@/lib/db/client";
 import { cashEntries, members, notifications } from "@/lib/db/schema";
 import { checkFund } from "@/lib/fund";
-import { fileChargeOf } from "@/lib/loan-fee";
-import { equalSplit } from "@/lib/loan-schedule";
 import { recordRepaymentsBulk, verifyRepaymentsBulk } from "@/lib/services/bulk";
 import { listCashbook, loansOutstanding, setOpeningBalance } from "@/lib/services/cashbook";
 import type { Viewer } from "@/lib/services/dues";
@@ -68,7 +66,8 @@ describe.skipIf(!testUrl)("repaying a loan (AT-09)", () => {
         data: {
           decision: "approve",
           approvedPaise: amount,
-          installments: equalSplit(amount - fileChargeOf(amount), 3, "2027-01-05"),
+          installments: 3,
+          firstDueOn: "2027-01-05",
         },
       }),
     );

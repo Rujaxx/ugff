@@ -15,7 +15,12 @@ import {
 import { fundBalance } from "@/lib/fund";
 import { AppError } from "@/lib/http/errors";
 import { FILE_CHARGE_PERCENT, fileChargeOf, netOf } from "@/lib/loan-fee";
-import { scheduleState, type InstallmentState } from "@/lib/loan-schedule";
+import {
+  addMonthsToDate,
+  equalSplit,
+  scheduleState,
+  type InstallmentState,
+} from "@/lib/loan-schedule";
 import { audit } from "@/lib/services/audit";
 import { lockFund } from "@/lib/services/cashbook";
 import { istDate, type Viewer } from "@/lib/services/dues";
@@ -178,29 +183,24 @@ export async function cancelLoan(
   return updated!;
 }
 
-/** The schedule the approver sets: dates from today on, each later than the one before. */
-function checkSchedule(
-  installments: { dueDate: string; amountPaise: number }[],
-  approvedPaise: number,
-  today: string,
-): void {
-  const ordered = installments.every(
-    (item, i) => item.dueDate >= today && (i === 0 || item.dueDate > installments[i - 1]!.dueDate),
-  );
-  if (!ordered) {
+/** The date of the first installment when the Chairman chose none: a month after the payout. */
+export const defaultFirstDue = (disbursedOn: string): string => addMonthsToDate(disbursedOn, 1);
+
+/** What the approver sets: how many installments, and optionally when the first one falls. */
+function checkApproval(count: number, netPaise: number, firstDueOn: string | null, today: string) {
+  if (equalSplit(netPaise, count, "2000-01-01").length !== count) {
     throw new AppError(
       "invalid_input",
-      "Each due date must be after the one before, and not in the past.",
-      { field: "installments" },
+      "That amount cannot be split into that many installments.",
+      {
+        field: "installments",
+      },
     );
   }
-  const total = installments.reduce((sum, item) => sum + item.amountPaise, 0);
-  if (total !== approvedPaise) {
-    throw new AppError(
-      "installments_mismatch",
-      "The installments must add up exactly to the amount the member receives (approved minus the file charge).",
-      { field: "installments" },
-    );
+  if (firstDueOn !== null && firstDueOn < today) {
+    throw new AppError("invalid_input", "The first due date cannot be in the past.", {
+      field: "firstDueOn",
+    });
   }
 }
 
@@ -242,23 +242,22 @@ export async function decideLoan(
     }
     const fileCharge = fileChargeOf(data.approvedPaise);
     const settings = await getSettings(tx);
-    if (
-      settings.loanMaxInstallments !== null &&
-      data.installments.length > settings.loanMaxInstallments
-    ) {
+    if (settings.loanMaxInstallments !== null && data.installments > settings.loanMaxInstallments) {
       throw new AppError("limit_exceeded", "That is more installments than allowed.", {
         field: "installments",
       });
     }
-    checkSchedule(data.installments, data.approvedPaise - fileCharge, istDate(now));
+    checkApproval(
+      data.installments,
+      data.approvedPaise - fileCharge,
+      data.firstDueOn ?? null,
+      istDate(now),
+    );
     if (data.approvedPaise - fileCharge > (await fundBalance(tx))) {
       throw new AppError("insufficient_funds", "The fund does not hold that much today.", {
         field: "approvedPaise",
       });
     }
-    await tx
-      .insert(loanInstallments)
-      .values(data.installments.map((item, i) => ({ loanId: loan.id, seq: i + 1, ...item })));
   }
 
   const approved = data.decision === "approve";
@@ -268,6 +267,8 @@ export async function decideLoan(
       status: approved ? "approved" : "rejected",
       approvedPaise: approved ? data.approvedPaise : null,
       fileChargePaise: approved ? fileChargeOf(data.approvedPaise) : 0,
+      installmentsApproved: approved ? data.installments : null,
+      firstDueOn: approved ? (data.firstDueOn ?? null) : null,
       decidedBy: actor.id,
       decidedAt: now,
       decisionNote: data.note || null,
@@ -287,6 +288,7 @@ export async function decideLoan(
             approvedPaise: data.approvedPaise,
             fileChargePaise: fileChargeOf(data.approvedPaise),
             installments: data.installments,
+            firstDueOn: data.firstDueOn ?? null,
           }
         : { status: "rejected", note: data.note }),
       ...(loan.memberId === actor.id ? { selfDecision: true } : {}),
@@ -355,11 +357,25 @@ export async function disburseLoan(
   }
   const amountPaise = loan.approvedPaise!;
   const feePaise = loan.fileChargePaise;
+  const firstDue = loan.firstDueOn ?? defaultFirstDue(data.disbursedOn);
+  if (firstDue <= data.disbursedOn) {
+    throw new AppError(
+      "invalid_input",
+      "The first installment date is not after the payout date. Pay out earlier, or change the date first.",
+      { field: "disbursedOn" },
+    );
+  }
   if (amountPaise - feePaise > (await fundBalance(tx))) {
     throw new AppError("insufficient_funds", "The fund does not hold that much today.");
   }
 
   const reference = data.reference ?? null;
+  const schedule = equalSplit(
+    amountPaise - feePaise,
+    loan.installmentsApproved ?? loan.installmentsRequested,
+    firstDue,
+  );
+  await tx.insert(loanInstallments).values(schedule.map((item) => ({ loanId: loan.id, ...item })));
   const [updated] = await tx
     .update(loans)
     .set({
@@ -414,6 +430,8 @@ export async function disburseLoan(
       amountPaise,
       fileChargePaise: feePaise,
       netPaise: amountPaise - feePaise,
+      installments: schedule.length,
+      firstDueOn: firstDue,
       method: data.method,
       reference,
       disbursedOn: data.disbursedOn,
@@ -443,6 +461,12 @@ export interface LoanListItem {
   fileChargePaise: number;
   netPaise: number | null;
   installmentsRequested: number;
+  /** What the approver set; the schedule is made at payout. */
+  installmentsApproved: number | null;
+  /** The Chairman's chosen first date, if any. */
+  firstDueOn: string | null;
+  /** Before payout: about what each installment will be. */
+  plannedMonthlyPaise: number | null;
   status: LoanStatus;
   createdAt: Date;
   disbursedOn: string | null;
@@ -521,6 +545,13 @@ async function toItems(
       fileChargePaise: loan.fileChargePaise,
       netPaise: loan.approvedPaise === null ? null : netOf(loan),
       installmentsRequested: loan.installmentsRequested,
+      installmentsApproved: loan.installmentsApproved,
+      firstDueOn: loan.firstDueOn,
+      plannedMonthlyPaise:
+        loan.status === "approved" && loan.approvedPaise !== null && loan.installmentsApproved
+          ? (equalSplit(netOf(loan), loan.installmentsApproved, "2000-01-01")[0]?.amountPaise ??
+            null)
+          : null,
       status: loan.status as LoanStatus,
       createdAt: loan.createdAt,
       disbursedOn: loan.disbursedOn,
