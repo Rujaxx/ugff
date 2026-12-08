@@ -1,4 +1,4 @@
-import { and, eq, lte, sql } from "drizzle-orm";
+import { and, eq, lte, ne, sql } from "drizzle-orm";
 import { addMonths, currentPeriod, MAX_ADVANCE_MONTHS, monthKey } from "@/lib/dates";
 import type { Tx } from "@/lib/db/client";
 import { dues, members, paymentAllocations, payments } from "@/lib/db/schema";
@@ -120,6 +120,8 @@ export async function recordPayment(
     ip?: string | null;
     /** Set by a bulk action: every payment of the batch carries the same id. */
     batchId?: string;
+    /** The Chairman's edit of a payment: this one is verified at once and linked to the old one. */
+    replaces?: string;
   },
 ): Promise<{ payment: PaymentRow; allocations: Allocation[] }> {
   const now = input.now ?? new Date();
@@ -147,7 +149,13 @@ export async function recordPayment(
     const [same] = await tx
       .select({ id: payments.id })
       .from(payments)
-      .where(and(eq(payments.method, data.method), eq(payments.reference, reference)))
+      .where(
+        and(
+          eq(payments.method, data.method),
+          eq(payments.reference, reference),
+          ne(payments.status, "reversed"),
+        ),
+      )
       .limit(1);
     if (same) throw duplicate();
   }
@@ -163,7 +171,7 @@ export async function recordPayment(
     now,
   });
 
-  const auto = !settings.requireMemberConfirmation;
+  const auto = Boolean(input.replaces) || !settings.requireMemberConfirmation;
   const receiptNo = auto ? await nextReceiptNo(tx, now) : null;
   let payment: PaymentRow;
   try {
@@ -179,7 +187,9 @@ export async function recordPayment(
         recordedBy: input.actorId,
         batchId: input.batchId ?? null,
         verifiedAt: auto ? now : null,
-        verifiedVia: auto ? "auto" : null,
+        verifiedBy: input.replaces ? input.actorId : null,
+        verifiedVia: auto ? (input.replaces ? "staff" : "auto") : null,
+        replacesPaymentId: input.replaces ?? null,
         receiptNo,
         plannedAllocations: !auto && data.allocations?.length ? data.allocations : null,
       })

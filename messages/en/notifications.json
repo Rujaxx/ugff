@@ -49,6 +49,10 @@
     "change_pending": "{name} sent a change for your approval.",
     "change_approved": "The Chairman approved your change.",
     "change_rejected": "The Chairman turned down your change.",
-    "change_failed": "The Chairman approved your change, but it could not be applied."
+    "change_failed": "The Chairman approved your change, but it could not be applied.",
+    "payment_edited": "Your payment of {amount} was edited. Reason: {reason}",
+    "payment_deleted": "Your payment of {amount} was deleted. Reason: {reason}",
+    "account_credited": "{amount} was added to your account. Reason: {reason}",
+    "account_debited": "{amount} was deducted from your account. Reason: {reason}"
   }
 }

@@ -1,6 +1,14 @@
 import { and, desc, eq, inArray, like, not, or, sql, type SQL } from "drizzle-orm";
 import type { Db, Tx } from "@/lib/db/client";
-import { auditLog, expenses, loanRepayments, loans, members, payments } from "@/lib/db/schema";
+import {
+  auditLog,
+  expenses,
+  loanRepayments,
+  loans,
+  memberAdjustments,
+  members,
+  payments,
+} from "@/lib/db/schema";
 import { AppError } from "@/lib/http/errors";
 import type { Viewer } from "@/lib/services/dues";
 import type { AuditEntity } from "@/lib/validation/audit.schema";
@@ -40,14 +48,14 @@ export type AuditItem =
 const e = auditLog.entityType;
 const a = auditLog.action;
 
-const MONEY_AND_LOANS = ["loans", "loan_repayments", "expenses", "payments"];
+const MONEY_AND_LOANS = ["loans", "loan_repayments", "expenses", "payments", "member_adjustments"];
 const CORRECTIONS = ["corrections", "cash_entries"];
 
 const loginAction = or(like(a, "auth.%"), like(a, "password.%"))!;
 
 /** The "chips" of the screen, as a condition on a row. */
 const ENTITY: Record<AuditEntity, SQL> = {
-  payments: eq(e, "payments"),
+  payments: inArray(e, ["payments", "member_adjustments"]),
   loans: inArray(e, ["loans", "loan_repayments"]),
   expenses: eq(e, "expenses"),
   corrections: inArray(e, CORRECTIONS),
@@ -135,6 +143,16 @@ async function subjects(db: Executor, rows: Raw[]): Promise<Map<string, string>>
         .select({ id: payments.id, memberId: payments.memberId })
         .from(payments)
         .where(inArray(payments.id, paymentIds)),
+    );
+  }
+  const adjustmentIds = idsOf("member_adjustments");
+  if (some(adjustmentIds)) {
+    link(
+      "member_adjustments",
+      await db
+        .select({ id: memberAdjustments.id, memberId: memberAdjustments.memberId })
+        .from(memberAdjustments)
+        .where(inArray(memberAdjustments.id, adjustmentIds)),
     );
   }
   const loanIds = idsOf("loans");

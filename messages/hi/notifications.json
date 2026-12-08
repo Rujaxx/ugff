@@ -49,6 +49,10 @@
     "change_pending": "{name} ने आपकी मंज़ूरी के लिए एक बदलाव भेजा है।",
     "change_approved": "अध्यक्ष ने आपका बदलाव मंज़ूर कर दिया।",
     "change_rejected": "अध्यक्ष ने आपका बदलाव नामंज़ूर कर दिया।",
-    "change_failed": "अध्यक्ष ने आपका बदलाव मंज़ूर किया, पर वह लागू नहीं हो सका।"
+    "change_failed": "अध्यक्ष ने आपका बदलाव मंज़ूर किया, पर वह लागू नहीं हो सका।",
+    "payment_edited": "आपका {amount} का भुगतान बदला गया। कारण: {reason}",
+    "payment_deleted": "आपका {amount} का भुगतान हटाया गया। कारण: {reason}",
+    "account_credited": "आपके खाते में {amount} जोड़े गए। कारण: {reason}",
+    "account_debited": "आपके खाते से {amount} घटाए गए। कारण: {reason}"
   }
 }

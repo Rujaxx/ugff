@@ -86,6 +86,10 @@ import { POST as announcementEnd } from "@/app/api/announcements/[id]/end/route"
 import { GET as changesGet } from "@/app/api/changes/route";
 import { POST as changeApprove } from "@/app/api/changes/[id]/approve/route";
 import { POST as changeReject } from "@/app/api/changes/[id]/reject/route";
+import { POST as paymentAmend } from "@/app/api/payments/[id]/amend/route";
+import { POST as paymentDelete } from "@/app/api/payments/[id]/delete/route";
+import { POST as adjustmentsPost } from "@/app/api/members/[id]/adjustments/route";
+import { GET as adjustmentsGet } from "@/app/api/members/[id]/adjustments/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
@@ -753,6 +757,34 @@ const MATRIX: Row[] = [
     path: `/api/changes/${ANY_UUID}/reject`,
     handler: changeReject as Handler,
     allowed: ["chairman"],
+  },
+  {
+    file: "payments/[id]/amend/route.ts",
+    method: "POST",
+    path: `/api/payments/${ANY_UUID}/amend`,
+    handler: paymentAmend as Handler,
+    allowed: ["chairman", "vice_chairman"],
+  },
+  {
+    file: "payments/[id]/delete/route.ts",
+    method: "POST",
+    path: `/api/payments/${ANY_UUID}/delete`,
+    handler: paymentDelete as Handler,
+    allowed: ["chairman", "vice_chairman"],
+  },
+  {
+    file: "members/[id]/adjustments/route.ts",
+    method: "POST",
+    path: `/api/members/${ANY_UUID}/adjustments`,
+    handler: adjustmentsPost as Handler,
+    allowed: ["chairman", "vice_chairman"],
+  },
+  {
+    file: "members/[id]/adjustments/route.ts",
+    method: "GET",
+    path: `/api/members/${ANY_UUID}/adjustments`,
+    handler: adjustmentsGet as Handler,
+    allowed: SIGNED_IN,
   },
 ];
 

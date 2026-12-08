@@ -40,6 +40,10 @@ export const KNOWN_TYPES = [
   "change_approved",
   "change_rejected",
   "change_failed",
+  "payment_edited",
+  "payment_deleted",
+  "account_credited",
+  "account_debited",
 ] as const;
 export type KnownType = (typeof KNOWN_TYPES)[number];
 

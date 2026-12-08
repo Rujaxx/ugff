@@ -104,6 +104,10 @@
     "contribution_rule_set": "{actor} ने {subject} की मासिक राशि तय की",
     "contribution_rule_bulk_set": "{actor} ने कई सदस्यों की मासिक राशि बदली",
     "notification_remind": "{actor} ने रिमाइंडर भेजे",
-    "export_taken": "{actor} ने बैकअप निर्यात लिया"
+    "export_taken": "{actor} ने बैकअप निर्यात लिया",
+    "payment_amend": "{actor} ने {subject} का भुगतान बदला",
+    "payment_delete": "{actor} ने {subject} का भुगतान हटाया",
+    "account_credit": "{actor} ने {subject} के खाते में पैसे जोड़े",
+    "account_debit": "{actor} ने {subject} के खाते से पैसे घटाए"
   }
 }

@@ -115,6 +115,9 @@ export interface PaymentDetail {
   verifiedBy: { id: string; name: string } | null;
   /** Set on the row that a correction added to cancel another payment. */
   reversesPaymentId: string | null;
+  /** The payment this one was entered to replace (the Chairman edited it), and the one that replaced this. */
+  replacesPaymentId: string | null;
+  replacedById: string | null;
   /** When a correction reversed this payment, and who approved it, from the audit log. */
   reversed: { at: Date; by: string } | null;
   /** The months it was applied to; empty until the payment is verified, and once reversed. */
@@ -199,8 +202,16 @@ export async function getPaymentDetail(
 
   const reversed = p.status === "reversed" ? await lastEntry("payment.reverse") : undefined;
 
+  const [replacement] = await db
+    .select({ id: payments.id })
+    .from(payments)
+    .where(eq(payments.replacesPaymentId, p.id))
+    .limit(1);
+
   return {
     reversesPaymentId: p.reversesPaymentId,
+    replacesPaymentId: p.replacesPaymentId,
+    replacedById: replacement?.id ?? null,
     reversed: reversed ? { at: reversed.at, by: reversed.by ?? "" } : null,
     id: p.id,
     memberId: p.memberId,

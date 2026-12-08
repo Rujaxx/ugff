@@ -36,6 +36,9 @@ export const HELD_ROUTES: Record<string, () => Promise<{ [method: string]: unkno
   "POST /members/bulk-contribution-rules": () =>
     import("@/app/api/members/bulk-contribution-rules/route"),
   "POST /notifications/bulk-remind": () => import("@/app/api/notifications/bulk-remind/route"),
+  "POST /members/[id]/adjustments": () => import("@/app/api/members/[id]/adjustments/route"),
+  "POST /payments/[id]/amend": () => import("@/app/api/payments/[id]/amend/route"),
+  "POST /payments/[id]/delete": () => import("@/app/api/payments/[id]/delete/route"),
   "POST /payments": () => import("@/app/api/payments/route"),
   "POST /payments/[id]/clear-dispute": () => import("@/app/api/payments/[id]/clear-dispute/route"),
   "POST /payments/[id]/reject": () => import("@/app/api/payments/[id]/reject/route"),

@@ -111,7 +111,31 @@
     "from": "{amount} from {month}",
     "until": "{amount} until {month}",
     "callNow": "Call {name}",
-    "limitedNote": "You can see this member's name, phone and dues."
+    "limitedNote": "You can see this member's name, phone and dues.",
+    "adjust": {
+      "open": "Add or deduct money",
+      "title": "Adjust account",
+      "direction": "What to do",
+      "add": "Add",
+      "deduct": "Deduct",
+      "amount": "Amount",
+      "account": "Money goes to",
+      "cash": "Cash",
+      "bank": "Bank",
+      "reason": "Reason",
+      "save": "Save",
+      "cancel": "Cancel",
+      "working": "Saving…",
+      "errAmount": "Enter the amount.",
+      "errReason": "Write the reason.",
+      "errFunds": "The fund does not hold that much today.",
+      "errFailed": "That could not be saved. Try again.",
+      "history": "Adjustments",
+      "empty": "No adjustments yet.",
+      "added": "Added",
+      "deducted": "Deducted",
+      "by": "by {name}"
+    }
   },
   "invite": {
     "link": "Invite link",

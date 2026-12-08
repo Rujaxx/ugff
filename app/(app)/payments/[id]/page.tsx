@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CorrectionEntry } from "@/components/corrections/correction-entry";
 import { PaymentActions } from "@/components/payments/payment-actions";
+import { PaymentAmend, type AmendLabels } from "@/components/payments/payment-amend";
 import { ReceiptDownload } from "@/components/payments/receipt-download";
 import { Badge, type Tone } from "@/components/ui/badge";
 import { requireSession } from "@/lib/auth/server-session";
 import { getDb } from "@/lib/db/client";
+import { istDate } from "@/lib/services/dues";
 import { dayTimeIst, dmy, monthLabel } from "@/lib/format";
 import { AppError } from "@/lib/http/errors";
 import { loadMessages, toLocale } from "@/lib/i18n";
@@ -262,6 +264,23 @@ export default async function PaymentDetailPage({ params }: PageProps<"/payments
         id={p.reversesPaymentId ?? p.id}
       />
 
+      {p.replacedById ? (
+        <Link
+          href={`/payments/${p.replacedById}`}
+          className="inline-flex min-h-11 items-center text-body underline"
+        >
+          {t("detail.amend.replacedBy")}
+        </Link>
+      ) : null}
+      {p.replacesPaymentId ? (
+        <Link
+          href={`/payments/${p.replacesPaymentId}`}
+          className="inline-flex min-h-11 items-center text-body underline"
+        >
+          {t("detail.amend.replaces")}
+        </Link>
+      ) : null}
+
       <div className="sticky bottom-16 space-y-2 border-t border-line bg-page pt-3 md:bottom-0">
         {canDownload ? (
           <ReceiptDownload
@@ -291,6 +310,49 @@ export default async function PaymentDetailPage({ params }: PageProps<"/payments
             endpoint={`/api/payments/${p.id}`}
             actions={actions}
             labels={actionLabels}
+          />
+        ) : null}
+        {p.viewer.canDecide && verified && !reversal ? (
+          <PaymentAmend
+            id={p.id}
+            current={{
+              amountPaise: p.amountPaise,
+              method: p.method as Method,
+              reference: p.reference,
+              paidOn: p.paidOn,
+            }}
+            today={istDate(new Date())}
+            labels={
+              {
+                ...Object.fromEntries(
+                  [
+                    "edit",
+                    "remove",
+                    "editTitle",
+                    "removeTitle",
+                    "removeBody",
+                    "amount",
+                    "method",
+                    "reference",
+                    "paidOn",
+                    "reason",
+                    "save",
+                    "confirmRemove",
+                    "cancel",
+                    "working",
+                    "errAmount",
+                    "errReference",
+                    "errReason",
+                    "errFailed",
+                  ].map((k) => [k, t(`detail.amend.${k}` as never)]),
+                ),
+                methods: {
+                  cash: t("methods.cash"),
+                  upi: t("methods.upi"),
+                  bank: t("methods.bank"),
+                },
+              } as AmendLabels
+            }
           />
         ) : null}
         {showWaiting ? (

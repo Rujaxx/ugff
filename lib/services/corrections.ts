@@ -596,6 +596,27 @@ const REVERSERS: Record<CorrectionTarget, (tx: Tx, id: string, by: By) => Promis
   cash_entry: reverseCashEntry,
 };
 
+/**
+ * Reverse one record at once, for the Chairman's own edit or delete of a payment. The same
+ * checks and the same reversal as an approved correction (closed months stay closed, and a
+ * record that cannot be undone says why); the caller writes the audit row and tells people.
+ */
+export async function reverseRecord(
+  tx: Tx,
+  input: { type: CorrectionTarget; id: string; actorId: string; now: Date; ip?: string | null },
+): Promise<CorrectionTargetInfo> {
+  await lockFund(tx);
+  const { target, problem } = await LOADERS[input.type](tx, input.id);
+  if (problem) throw problem;
+  await assertPeriodOpen(tx, target.date);
+  await REVERSERS[input.type](tx, input.id, {
+    actorId: input.actorId,
+    now: input.now,
+    ip: input.ip,
+  });
+  return target;
+}
+
 export async function decideCorrection(
   tx: Tx,
   input: {

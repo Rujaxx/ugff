@@ -104,6 +104,10 @@
     "contribution_rule_set": "{actor} set the monthly amount for {subject}",
     "contribution_rule_bulk_set": "{actor} changed the monthly amount for several members",
     "notification_remind": "{actor} sent reminders",
-    "export_taken": "{actor} took a backup export"
+    "export_taken": "{actor} took a backup export",
+    "payment_amend": "{actor} edited a payment from {subject}",
+    "payment_delete": "{actor} deleted a payment from {subject}",
+    "account_credit": "{actor} added money to the account of {subject}",
+    "account_debit": "{actor} deducted money from the account of {subject}"
   }
 }

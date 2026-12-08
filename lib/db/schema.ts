@@ -215,6 +215,8 @@ export const payments = pgTable(
     disputeNote: text("dispute_note"),
     receiptNo: text("receipt_no"),
     reversesPaymentId: uuid("reverses_payment_id"),
+    /** Set on a payment entered again after the Chairman edited another: the one it replaces. */
+    replacesPaymentId: uuid("replaces_payment_id"),
     batchId: uuid("batch_id"),
     /** The recorder's explicit split, kept while the payment waits to be verified. Null: oldest first. */
     plannedAllocations: jsonb("planned_allocations"),
@@ -223,9 +225,11 @@ export const payments = pgTable(
     uniqueIndex("payments_receipt_no_key")
       .on(t.receiptNo)
       .where(sql`${t.receiptNo} is not null`),
+    // A reversed payment keeps its reference, so the entry that replaces it may use it again.
     uniqueIndex("payments_method_reference_key")
       .on(t.method, t.reference)
-      .where(sql`${t.reference} is not null`),
+      .where(sql`${t.reference} is not null and ${t.status} <> 'reversed'`),
+    index("payments_replaces_idx").on(t.replacesPaymentId),
     index("payments_member_status_idx").on(t.memberId, t.status),
     index("payments_pending_idx")
       .on(t.status)
@@ -542,6 +546,37 @@ export const cashEntries = pgTable(
       "cash_entries_source_pair_check",
       sql`(${t.sourceType} is null) = (${t.sourceId} is null)`,
     ),
+  ],
+);
+
+/**
+ * The Chairman adds to or deducts from a member's account, with a reason. Insert-only: a mistake
+ * is put right with another row. The money moves through one cash entry (category adjustment).
+ */
+export const memberAdjustments = pgTable(
+  "member_adjustments",
+  {
+    id: id(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    /** credit adds to the member's account (money in); debit deducts (money out). */
+    direction: text("direction").notNull(),
+    amountPaise: integer("amount_paise").notNull(),
+    reason: text("reason").notNull(),
+    account: text("account").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    cashEntryId: uuid("cash_entry_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("member_adjustments_member_idx").on(t.memberId, t.createdAt),
+    index("member_adjustments_created_by_idx").on(t.createdBy),
+    check("member_adjustments_direction_check", sql`${t.direction} in ('credit', 'debit')`),
+    check("member_adjustments_amount_check", sql`${t.amountPaise} > 0`),
+    check("member_adjustments_account_check", sql`${t.account} in ('cash', 'bank')`),
   ],
 );
 

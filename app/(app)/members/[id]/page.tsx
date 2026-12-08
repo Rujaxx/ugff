@@ -13,6 +13,8 @@ import { currentPeriod, monthKey } from "@/lib/dates";
 import { deactivationImpact } from "@/lib/services/member-admin";
 import { getMemberDetail, rolesOfMember } from "@/lib/services/members";
 import { toLocale } from "@/lib/i18n";
+import { AccountAdjust } from "@/components/members/account-adjust";
+import { listAdjustments } from "@/lib/services/member-account";
 import { MemberActions } from "./member-actions";
 
 type RoleKey = "chairman" | "vice_chairman" | "cashier" | "member";
@@ -45,6 +47,12 @@ export default async function MemberDetailPage({
   const isChairman = isLeader(session.role);
   // For someone who has already joined, the same one-time link resets the password.
   const resetting = detail.status === "active";
+  const adjustments = isChairman
+    ? await listAdjustments(getDb(), {
+        viewer: { id: session.memberId, role: session.role },
+        memberId: id,
+      })
+    : [];
   const impact = isChairman ? await deactivationImpact(getDb(), id) : null;
   const tabParam = Array.isArray(query.tab) ? query.tab[0] : query.tab;
   const tab = !limited && tabParam === "profile" ? "profile" : "dues";
@@ -213,6 +221,59 @@ export default async function MemberDetailPage({
               </dl>
             ) : null}
           </div>
+
+          {isChairman ? (
+            <div className="space-y-2">
+              <AccountAdjust
+                memberId={detail.id}
+                labels={
+                  Object.fromEntries(
+                    [
+                      "open",
+                      "title",
+                      "add",
+                      "deduct",
+                      "direction",
+                      "amount",
+                      "account",
+                      "cash",
+                      "bank",
+                      "reason",
+                      "save",
+                      "cancel",
+                      "working",
+                      "errAmount",
+                      "errReason",
+                      "errFunds",
+                      "errFailed",
+                    ].map((k) => [k, t(`detail.adjust.${k}` as never)]),
+                  ) as never
+                }
+              />
+              {adjustments.length > 0 ? (
+                <ul className="divide-y divide-line rounded-card border border-line">
+                  {adjustments.map((a) => (
+                    <li key={a.id} className="px-4 py-3 text-body">
+                      <div className="flex justify-between gap-2">
+                        <span>
+                          {a.direction === "credit"
+                            ? t("detail.adjust.added")
+                            : t("detail.adjust.deducted")}{" "}
+                          {formatRupees(a.amountPaise)}
+                        </span>
+                        <span className="text-meta text-ink-muted">
+                          {dmy(a.createdAt.toISOString().slice(0, 10))}
+                        </span>
+                      </div>
+                      <p className="text-meta text-ink-muted">
+                        {a.reason} · {t("detail.adjust.by", { name: a.byName })}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
 
           <h2 className="font-serif text-lead">{t("detail.history")}</h2>
           {detail.history.length === 0 ? (

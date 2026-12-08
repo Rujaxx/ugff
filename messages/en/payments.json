@@ -150,7 +150,29 @@
     "errDownload": "Could not make the receipt image. Please try again.",
     "appliedReversed": "Reversed by a correction, so no longer applied",
     "reversalHint": "This entry cancels an earlier payment. It is not counted.",
-    "original": "See the original payment"
+    "original": "See the original payment",
+    "amend": {
+      "edit": "Edit",
+      "remove": "Delete",
+      "editTitle": "Edit payment",
+      "removeTitle": "Delete payment",
+      "removeBody": "The payment is taken out of all totals. It stays in the history with your reason.",
+      "amount": "Amount",
+      "method": "Paid by",
+      "reference": "UPI or bank reference",
+      "paidOn": "Date paid",
+      "reason": "Why are you changing it?",
+      "save": "Save change",
+      "confirmRemove": "Delete payment",
+      "cancel": "Cancel",
+      "working": "Saving…",
+      "errAmount": "Enter the amount.",
+      "errReference": "Enter the UPI or bank reference.",
+      "errReason": "Write why.",
+      "errFailed": "That could not be saved. Try again.",
+      "replacedBy": "Replaced by a newer entry",
+      "replaces": "Replaces an earlier entry"
+    }
   },
   "receipt": {
     "heading": "Payment receipt",
