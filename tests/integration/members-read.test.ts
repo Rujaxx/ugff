@@ -30,8 +30,10 @@ describe.skipIf(!testUrl)("reading members", () => {
         .returning({ id: members.id });
       id[key] = row.id;
     };
-    await add("owner", "Olive Owner", "owner", "+919800000001", { email: "olive@example.com" });
-    await add("president", "Priya President", "president", "+919800000002");
+    await add("chairman", "Olive Chairman", "chairman", "+919800000001", {
+      email: "olive@example.com",
+    });
+    await add("vice_chairman", "Priya Vice Chairman", "vice_chairman", "+919800000002");
     await add("cashier", "Chitra Cashier", "cashier", "+919800000003");
     await add("asha", "Asha Verma", "member", "+919800000004", { joinedOn: "2025-01-10" });
     await add("bala", "Bala Iyer", "member", "+919800000005");
@@ -56,7 +58,7 @@ describe.skipIf(!testUrl)("reading members", () => {
           status,
           recordedBy: id.cashier,
           ...(status === "verified"
-            ? { verifiedBy: id.owner, verifiedAt: new Date(), verifiedVia: "staff" }
+            ? { verifiedBy: id.chairman, verifiedAt: new Date(), verifiedVia: "staff" }
             : {}),
         })
         .returning({ id: payments.id });
@@ -101,18 +103,18 @@ describe.skipIf(!testUrl)("reading members", () => {
 
   describe("listing", () => {
     it("shows each member's badge before the last on-time day", async () => {
-      const list = await listMembers(handle.db, { viewerRole: "owner", now: BEFORE_DUE });
+      const list = await listMembers(handle.db, { viewerRole: "chairman", now: BEFORE_DUE });
       expect(byName(list)).toMatchObject({
         "Asha Verma": "paid",
         "Bala Iyer": "due", // a pending payment does not count
         "Chen Wei": "part",
         "Dev Patel": "none",
-        "Olive Owner": "none",
+        "Olive Chairman": "none",
       });
     });
 
     it("turns unpaid and part-paid into overdue after the last on-time day", async () => {
-      const list = await listMembers(handle.db, { viewerRole: "owner", now: AFTER_DUE });
+      const list = await listMembers(handle.db, { viewerRole: "chairman", now: AFTER_DUE });
       expect(byName(list)).toMatchObject({
         "Asha Verma": "paid",
         "Bala Iyer": "overdue",
@@ -120,8 +122,8 @@ describe.skipIf(!testUrl)("reading members", () => {
       });
     });
 
-    it("gives the Owner and President roles and status", async () => {
-      for (const viewerRole of ["owner", "president"] as const) {
+    it("gives the Chairman and Vice Chairman roles and status", async () => {
+      for (const viewerRole of ["chairman", "vice_chairman"] as const) {
         const list = await listMembers(handle.db, { viewerRole, now: BEFORE_DUE });
         const dev = list.find((m) => m.name === "Dev Patel")!;
         expect(dev).toMatchObject({ role: "member", status: "inactive" });
@@ -137,13 +139,13 @@ describe.skipIf(!testUrl)("reading members", () => {
     });
 
     it("ignores a role filter from the Cashier instead of leaking roles through it", async () => {
-      const list = await listMembers(handle.db, { viewerRole: "cashier", role: "owner" });
+      const list = await listMembers(handle.db, { viewerRole: "cashier", role: "chairman" });
       expect(list).toHaveLength(7);
     });
 
     it("searches by name, by part of a name, and by phone digits", async () => {
       const search = async (text: string) =>
-        (await listMembers(handle.db, { viewerRole: "owner", search: text })).map((m) => m.name);
+        (await listMembers(handle.db, { viewerRole: "chairman", search: text })).map((m) => m.name);
       expect(await search("asha")).toEqual(["Asha Verma"]);
       expect(await search("ver")).toEqual(["Asha Verma"]);
       expect(await search("98000 00005")).toEqual(["Bala Iyer"]);
@@ -153,16 +155,20 @@ describe.skipIf(!testUrl)("reading members", () => {
     });
 
     it("filters by role and sorts by name, role or dues", async () => {
-      const roles = (await listMembers(handle.db, { viewerRole: "owner", role: "member" })).map(
+      const roles = (await listMembers(handle.db, { viewerRole: "chairman", role: "member" })).map(
         (m) => m.name,
       );
       expect(roles).toEqual(["Asha Verma", "Bala Iyer", "Chen Wei", "Dev Patel"]);
 
-      const byRole = await listMembers(handle.db, { viewerRole: "owner", sort: "role" });
-      expect(byRole.slice(0, 3).map((m) => m.role)).toEqual(["owner", "president", "cashier"]);
+      const byRole = await listMembers(handle.db, { viewerRole: "chairman", sort: "role" });
+      expect(byRole.slice(0, 3).map((m) => m.role)).toEqual([
+        "chairman",
+        "vice_chairman",
+        "cashier",
+      ]);
 
       const byDues = await listMembers(handle.db, {
-        viewerRole: "owner",
+        viewerRole: "chairman",
         sort: "dues",
         now: AFTER_DUE,
       });
@@ -172,8 +178,8 @@ describe.skipIf(!testUrl)("reading members", () => {
   });
 
   describe("detail", () => {
-    it("gives the Owner and President everything", async () => {
-      for (const viewerRole of ["owner", "president"] as const) {
+    it("gives the Chairman and Vice Chairman everything", async () => {
+      for (const viewerRole of ["chairman", "vice_chairman"] as const) {
         const detail = await getMemberDetail(handle.db, {
           memberId: id.asha,
           viewerRole,
@@ -196,18 +202,18 @@ describe.skipIf(!testUrl)("reading members", () => {
     });
 
     it("shows the member's own contribution history, or the group default without one", async () => {
-      const asha = await getMemberDetail(handle.db, { memberId: id.asha, viewerRole: "owner" });
+      const asha = await getMemberDetail(handle.db, { memberId: id.asha, viewerRole: "chairman" });
       expect(asha.contribution).toEqual([
         { amountPaise: 50_000, from: "2024-01-01" },
         { amountPaise: 100_000, from: "2024-10-01" },
       ]);
-      const bala = await getMemberDetail(handle.db, { memberId: id.bala, viewerRole: "owner" });
+      const bala = await getMemberDetail(handle.db, { memberId: id.bala, viewerRole: "chairman" });
       expect(bala.contribution).toEqual([{ amountPaise: 50_000, from: "2024-01-01" }]);
     });
 
     it("limits the Cashier to name, phone and dues", async () => {
       const detail = await getMemberDetail(handle.db, {
-        memberId: id.owner,
+        memberId: id.chairman,
         viewerRole: "cashier",
         now: BEFORE_DUE,
       });
@@ -219,7 +225,7 @@ describe.skipIf(!testUrl)("reading members", () => {
       await expect(
         getMemberDetail(handle.db, {
           memberId: "00000000-0000-4000-8000-000000000000",
-          viewerRole: "owner",
+          viewerRole: "chairman",
         }),
       ).rejects.toMatchObject({ code: "not_found" });
     });
@@ -235,8 +241,8 @@ describe.skipIf(!testUrl)("reading members", () => {
         params: Promise.resolve({ id: memberId }),
       });
 
-    it("lets the Owner, President and Cashier read the list; Members get 403, visitors 401", async () => {
-      for (const who of ["owner", "president", "cashier"]) {
+    it("lets the Chairman, Vice Chairman and Cashier read the list; Members get 403, visitors 401", async () => {
+      for (const who of ["chairman", "vice_chairman", "cashier"]) {
         const response = await listRoute(get("/api/members", await cookieFor(id[who])));
         expect(response.status, who).toBe(200);
       }
@@ -248,20 +254,20 @@ describe.skipIf(!testUrl)("reading members", () => {
       const cookie = await cookieFor(id.cashier);
       const list = await listRoute(get("/api/members", cookie));
       expect(JSON.stringify(await list.json())).not.toMatch(/"role"|"status"|olive@example/);
-      const one = await detail(id.owner, cookie);
+      const one = await detail(id.chairman, cookie);
       expect(JSON.stringify(await one.json())).not.toMatch(/"role"|"status"|olive@example/);
     });
 
     it("reads one member, 404 for an unknown id, 400 for a malformed one, 403 for a member", async () => {
-      const owner = await cookieFor(id.owner);
-      expect((await detail(id.asha, owner)).status).toBe(200);
-      expect((await detail("00000000-0000-4000-8000-000000000000", owner)).status).toBe(404);
-      expect((await detail("not-a-uuid", owner)).status).toBe(400);
+      const chairman = await cookieFor(id.chairman);
+      expect((await detail(id.asha, chairman)).status).toBe(200);
+      expect((await detail("00000000-0000-4000-8000-000000000000", chairman)).status).toBe(404);
+      expect((await detail("not-a-uuid", chairman)).status).toBe(400);
       expect((await detail(id.asha, await cookieFor(id.bala))).status).toBe(403);
     });
 
     it("applies search, role and sort from the query string", async () => {
-      const cookie = await cookieFor(id.owner);
+      const cookie = await cookieFor(id.chairman);
       const response = await listRoute(get("/api/members?search=asha&role=member", cookie));
       const { data } = (await response.json()) as { data: { members: { name: string }[] } };
       expect(data.members.map((m) => m.name)).toEqual(["Asha Verma"]);

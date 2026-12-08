@@ -12,7 +12,7 @@ import {
 import { moneyFlow, type Actor, type MoneyKind } from "@/lib/services/posted-money";
 
 /**
- * What happens to a recorded payment: the member confirms it, Owner or President verifies or
+ * What happens to a recorded payment: the member confirms it, Chairman or Vice Chairman verifies or
  * rejects it, the member disputes it (AT-06, AT-07). The steps themselves are shared with loan
  * repayments (`posted-money.ts`); here is only what is special to a contribution payment.
  */
@@ -78,13 +78,13 @@ export async function confirmPayment(tx: Tx, input: Base) {
   return { payment: row, allocations: plan };
 }
 
-/** Owner or President verifies a pending payment (not one they recorded, while confirmation is ON). */
+/** Chairman or Vice Chairman verifies a pending payment (not one they recorded, while confirmation is ON). */
 export async function verifyPayment(tx: Tx, input: Base) {
   const { row, plan } = await flow.verify(tx, step(input));
   return { payment: row, allocations: plan };
 }
 
-/** Owner or President rejects a pending payment, with a reason. */
+/** Chairman or Vice Chairman rejects a pending payment, with a reason. */
 export async function rejectPayment(tx: Tx, input: Base & { reason: string }) {
   const { row } = await flow.reject(tx, step(input));
   return { payment: row };
@@ -96,7 +96,7 @@ export async function disputePayment(tx: Tx, input: Base & { note: string }) {
   return { payment: row };
 }
 
-/** Owner or President closes a dispute on a verified payment that turned out to be right. */
+/** Chairman or Vice Chairman closes a dispute on a verified payment that turned out to be right. */
 export async function clearDispute(tx: Tx, input: Base & { note: string }) {
   const { row } = await flow.clearDispute(tx, step(input));
   return { payment: row };

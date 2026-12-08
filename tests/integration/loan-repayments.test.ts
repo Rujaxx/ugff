@@ -29,8 +29,8 @@ const LATER = new Date("2027-03-20T04:30:00.000Z");
 
 describe.skipIf(!testUrl)("repaying a loan (AT-09)", () => {
   let handle: DbHandle;
-  let owner: Viewer;
-  let president: Viewer;
+  let chairman: Viewer;
+  let vice_chairman: Viewer;
   let cashier: Viewer;
   let asha: Viewer;
   let ben: Viewer;
@@ -61,7 +61,7 @@ describe.skipIf(!testUrl)("repaying a loan (AT-09)", () => {
     );
     await tx((t) =>
       decideLoan(t, {
-        actor: president,
+        actor: vice_chairman,
         loanId: id,
         now: NOW,
         data: {
@@ -96,12 +96,14 @@ describe.skipIf(!testUrl)("repaying a loan (AT-09)", () => {
     await resetDatabase(testUrl!);
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
-    owner = await add("Olive", "owner");
-    president = await add("Priya", "president");
+    chairman = await add("Olive", "chairman");
+    vice_chairman = await add("Priya", "vice_chairman");
     cashier = await add("Chetan", "cashier");
     asha = await add("Asha", "member");
     ben = await add("Ben", "member");
-    await tx((t) => setOpeningBalance(t, { actorId: owner.id, cashPaise: 1000000, bankPaise: 0 }));
+    await tx((t) =>
+      setOpeningBalance(t, { actorId: chairman.id, cashPaise: 1000000, bankPaise: 0 }),
+    );
     ashaLoan = await running(asha, 300000);
     benLoan = await running(ben, 300000);
   });
@@ -138,7 +140,7 @@ describe.skipIf(!testUrl)("repaying a loan (AT-09)", () => {
       [0, "overdue"],
     ]);
     await expect(
-      tx((t) => verifyRepayment(t, { ...step, actor: president })),
+      tx((t) => verifyRepayment(t, { ...step, actor: vice_chairman })),
     ).rejects.toMatchObject({ code: "wrong_state" });
     await expect(getRepayment(handle.db, ben, waiting!.id)).rejects.toMatchObject({
       code: "not_found",
@@ -146,20 +148,20 @@ describe.skipIf(!testUrl)("repaying a loan (AT-09)", () => {
   });
 
   it("rejects, disputes and clears like a payment", async () => {
-    const { repayment } = await record(ashaLoan, 50000, president);
+    const { repayment } = await record(ashaLoan, 50000, vice_chairman);
     const step = { repaymentId: repayment.id, now: LATER };
     await expect(
-      tx((t) => verifyRepayment(t, { ...step, actor: president })),
+      tx((t) => verifyRepayment(t, { ...step, actor: vice_chairman })),
     ).rejects.toMatchObject({ code: "self_approval" });
-    await tx((t) => rejectRepayment(t, { ...step, actor: owner, reason: "Not received" }));
+    await tx((t) => rejectRepayment(t, { ...step, actor: chairman, reason: "Not received" }));
     expect((await detail(ashaLoan)).outstandingPaise).toBe(150000);
 
     const second = (await record(ashaLoan, 50000)).repayment;
     const next = { repaymentId: second.id, now: LATER };
-    await tx((t) => verifyRepayment(t, { ...next, actor: president }));
+    await tx((t) => verifyRepayment(t, { ...next, actor: vice_chairman }));
     await tx((t) => disputeRepayment(t, { ...next, actor: asha, note: "Wrong day" }));
     const cleared = await tx((t) =>
-      clearRepaymentDispute(t, { ...next, actor: owner, note: "Checked" }),
+      clearRepaymentDispute(t, { ...next, actor: chairman, note: "Checked" }),
     );
     expect(cleared.repayment.memberResponse).toBe("none");
     expect((await detail(ashaLoan)).outstandingPaise).toBe(100000);
@@ -193,7 +195,7 @@ describe.skipIf(!testUrl)("repaying a loan (AT-09)", () => {
       "invalid_input",
     ]);
     const outcome = await verifyRepaymentsBulk(handle.db, {
-      actor: president,
+      actor: vice_chairman,
       ids: [round.results[0]!.id!],
       now: LATER,
     });
@@ -209,7 +211,7 @@ describe.skipIf(!testUrl)("repaying a loan (AT-09)", () => {
 
   it("posts at once with confirmation OFF, and the books still add up", async () => {
     await tx((t) =>
-      updateSettings(t, { actorId: owner.id, changes: { requireMemberConfirmation: false } }),
+      updateSettings(t, { actorId: chairman.id, changes: { requireMemberConfirmation: false } }),
     );
     const done = await record(benLoan, 300000);
     expect(done).toMatchObject({ loanClosed: true, repayment: { verifiedVia: "auto" } });

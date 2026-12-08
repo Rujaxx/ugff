@@ -20,7 +20,7 @@ const KIND_LABEL = { interest: "Interest", donation: "Donation", other: "Other" 
 
 function requireStaff(actor: Who): void {
   if (actor.role === "member") {
-    throw new AppError("forbidden", "Only the Owner, President or Cashier can do this.");
+    throw new AppError("forbidden", "Only the Chairman, Vice Chairman or Cashier can do this.");
   }
 }
 
@@ -146,16 +146,16 @@ export async function transferLegs(tx: Pick<Tx, "select">, transferId: string) {
 
 /**
  * A fix to the books that is not a reversal: a signed `adjustment` entry dated today, with the
- * reason. It is how a closed month is put right, since entries dated in it are refused. Owner or
- * President only; taking money out needs the account to hold it.
+ * reason. It is how a closed month is put right, since entries dated in it are refused. Chairman or
+ * Vice Chairman only; taking money out needs the account to hold it.
  */
 export async function recordAdjustment(
   tx: Tx,
   input: { actor: Who; data: AdjustmentInput; now?: Date; ip?: string | null },
 ): Promise<{ id: string }> {
   const { actor, data } = input;
-  if (actor.role !== "owner" && actor.role !== "president") {
-    throw new AppError("forbidden", "Only the Owner or President can record an adjustment.");
+  if (actor.role !== "chairman" && actor.role !== "vice_chairman") {
+    throw new AppError("forbidden", "Only the Chairman or Vice Chairman can record an adjustment.");
   }
   const now = input.now ?? new Date();
   await lockFund(tx);

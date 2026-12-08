@@ -16,9 +16,9 @@ const email = z
   .max(200, "That email address is too long.")
   .pipe(z.email("Enter a valid email address."));
 
-/** Roles an Owner can hand out. There is only ever one Owner, set up with the group. */
-export const assignableRoleSchema = z.enum(["president", "cashier", "member"], {
-  error: "Choose President, Cashier or Member.",
+/** Roles a Chairman can hand out. There is only ever one Chairman, set up with the group. */
+export const assignableRoleSchema = z.enum(["vice_chairman", "cashier", "member"], {
+  error: "Choose Vice Chairman, Cashier or Member.",
 });
 
 /** The first day of a month, YYYY-MM-01. */

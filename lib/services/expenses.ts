@@ -12,7 +12,7 @@ import { istDate, type Viewer } from "@/lib/services/dues";
 import { holdersOf } from "@/lib/services/loans";
 import { notify } from "@/lib/services/notifications";
 import { accountFor, nameOf, others, postCash } from "@/lib/services/posted-money";
-import { violatedConstraint } from "@/lib/services/setup-owner";
+import { violatedConstraint } from "@/lib/services/setup-chairman";
 import { getSettings } from "@/lib/services/settings";
 import type {
   ExpenseDecisionInput,
@@ -33,7 +33,7 @@ export const expenseLink = (id: string) => `/expenses/${id}`;
 
 const isStaff = (viewer: Viewer) => viewer.role !== "member";
 
-/** Members may ask only while the Owner has that setting on; everyone else always may. */
+/** Members may ask only while the Chairman has that setting on; everyone else always may. */
 export async function maySubmitExpense(db: Db | Tx, viewer: Viewer): Promise<boolean> {
   return isStaff(viewer) || (await getSettings(db)).membersCanSubmitExpenses;
 }
@@ -75,7 +75,7 @@ export async function submitExpense(
     ip: input.ip,
   });
   const memberName = await nameOf(tx, actor.id);
-  const approvers = await holdersOf(tx, approverRoleFor(actor.role));
+  const approvers = await holdersOf(tx, approverRoleFor());
   await notify(
     tx,
     approvers.map((memberId) => ({
@@ -134,12 +134,12 @@ export async function decideExpense(
     .select({ role: members.role, name: members.name })
     .from(members)
     .where(eq(members.id, expense.submittedBy));
-  if (expense.submittedBy === actor.id) {
+  if (expense.submittedBy === actor.id && actor.role !== "chairman") {
     throw new AppError("forbidden", "You cannot decide your own expense.");
   }
   const role = submitter!.role as Role;
   if (!mayDecide(actor, { id: expense.submittedBy, role })) {
-    throw new AppError("forbidden", `This expense is for the ${approverRoleFor(role)} to decide.`);
+    throw new AppError("forbidden", `This expense is for the ${approverRoleFor()} to decide.`);
   }
   if (expense.status !== "requested") {
     throw new AppError("wrong_state", "This expense is no longer waiting for a decision.");
@@ -161,7 +161,11 @@ export async function decideExpense(
     entityType: "expenses",
     entityId: expense.id,
     before: { status: expense.status },
-    after: { status, note: decisionNote },
+    after: {
+      status,
+      note: decisionNote,
+      ...(expense.submittedBy === actor.id ? { selfDecision: true } : {}),
+    },
     ip: input.ip,
   });
   const params = { amountPaise: expense.amountPaise, memberName: submitter!.name };
@@ -199,7 +203,7 @@ export async function payExpense(
   const now = input.now ?? new Date();
   const { actor, data } = input;
   if (!isStaff(actor)) {
-    throw new AppError("forbidden", "Only the Cashier, President or Owner can record this.");
+    throw new AppError("forbidden", "Only the Cashier, Vice Chairman or Chairman can record this.");
   }
   await lockFund(tx);
   const expense = await lockExpense(tx, input.expenseId);
@@ -366,7 +370,7 @@ export interface ExpenseDetail extends ExpenseItem {
   method: string | null;
   reference: string | null;
   /** Who is to decide it (ROLE-03). */
-  approverRole: "president" | "owner";
+  approverRole: "vice_chairman" | "chairman";
   /** Staff only: cash plus bank today. */
   fundBalancePaise: number | null;
   viewer: { isSubmitter: boolean; canCancel: boolean; canDecide: boolean; canPay: boolean };
@@ -408,7 +412,7 @@ export async function getExpense(
     paidOn: e.paidOn,
     method: e.method,
     reference: e.reference,
-    approverRole: approverRoleFor(submitter.role),
+    approverRole: approverRoleFor(),
     fundBalancePaise: balance,
     viewer: {
       isSubmitter: e.submittedBy === viewer.id,

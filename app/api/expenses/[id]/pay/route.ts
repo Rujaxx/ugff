@@ -4,7 +4,7 @@ import { withHandler } from "@/lib/http/handler";
 import { payExpense } from "@/lib/services/expenses";
 import { expenseParamsSchema, expensePaySchema } from "@/lib/validation/expense.schema";
 
-/** POST /api/expenses/:id/pay: Cashier, President or Owner records the payment (CAS-08). */
+/** POST /api/expenses/:id/pay: Cashier, Vice Chairman or Chairman records the payment (CAS-08). */
 export const POST = withHandler<{ id: string }>(
   async ({ requireSession, params, body, db, ip }) => {
     const session = await requireSession();

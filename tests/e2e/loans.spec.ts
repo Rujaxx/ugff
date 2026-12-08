@@ -10,23 +10,23 @@ import {
   type Person,
 } from "../helpers/e2e";
 
-/** S14 to S16 on a phone: ask for a loan, see it, and the list the President sees. */
+/** S14 to S16 on a phone: ask for a loan, see it, and the list the Vice Chairman sees. */
 
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
-let president: Person;
+let vice_chairman: Person;
 let cashier: Person;
 let asha: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
-  const owner = await addMember("Olive Owner", "owner");
-  president = await addMember("Priya President", "president");
+  const chairman = await addMember("Olive Chairman", "chairman");
+  vice_chairman = await addMember("Priya Vice Chairman", "vice_chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
   asha = await addMember("Asha Verma");
   await withDb((db) =>
     db.transaction((tx) =>
-      setOpeningBalance(tx, { actorId: owner.id, cashPaise: 5000000, bankPaise: 0 }),
+      setOpeningBalance(tx, { actorId: chairman.id, cashPaise: 5000000, bankPaise: 0 }),
     ),
   );
 });
@@ -57,8 +57,8 @@ test("a member asks for a loan from the menu and can only have one", async ({ pa
   await expect(page.getByRole("heading", { name: "One loan at a time" })).toBeVisible();
 });
 
-test("the President sees the pending request with funds available", async ({ page }) => {
-  await signInAs(page, president);
+test("the Vice Chairman sees the pending request with funds available", async ({ page }) => {
+  await signInAs(page, vice_chairman);
   await page.goto("/loans?status=requested");
   const card = page.getByTestId("loan-card");
   await expect(card).toContainText("Asha Verma");
@@ -76,7 +76,9 @@ test("the borrower can withdraw the request", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Cancel request" })).toHaveCount(0);
 });
 
-test("the President approves with an equal split and the Cashier pays it out", async ({ page }) => {
+test("the Vice Chairman approves with an equal split and the Cashier pays it out", async ({
+  page,
+}) => {
   await signInAs(page, asha);
   await page.goto("/loans/new");
   await page.getByLabel("Amount").fill("10000");
@@ -86,7 +88,7 @@ test("the President approves with an equal split and the Cashier pays it out", a
   await expect(page.getByRole("button", { name: "Approve…" })).toHaveCount(0);
   const url = page.url().split("?")[0]!;
 
-  await signInAs(page, president);
+  await signInAs(page, vice_chairman);
   await page.goto(url);
   await expect(page.getByTestId("group-balance")).toContainText("₹50,000");
   await page.getByRole("button", { name: "Keep pending" }).click();
@@ -128,7 +130,7 @@ test("a request can be rejected with a reason", async ({ page }) => {
   await expect(page.getByTestId("loan-amount")).toHaveText("₹1,000");
   const url = page.url().split("?")[0]!;
 
-  await signInAs(page, president);
+  await signInAs(page, vice_chairman);
   await page.goto(url);
   await page.getByRole("button", { name: "Reject…" }).click();
   const sheet = page.getByRole("dialog", { name: "Reject the request" });

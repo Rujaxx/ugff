@@ -85,7 +85,7 @@ describe.skipIf(!testUrl)("record payment (AT-05)", () => {
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     await seedContributionRules(handle.db);
-    ownerId = await add("Owner", "owner");
+    ownerId = await add("Chairman", "chairman");
     cashier = await add("Cleo Cashier", "cashier");
   });
   afterAll(async () => {

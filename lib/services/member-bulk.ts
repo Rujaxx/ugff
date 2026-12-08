@@ -8,7 +8,7 @@ import { createMember } from "@/lib/services/member-admin";
 import { createMemberSchema, type CreateMemberInput } from "@/lib/validation/member.schema";
 
 /**
- * The Owner's bulk actions (OWN-21, OWN-22). Each row goes through the same service as the single
+ * The Chairman's bulk actions (OWN-21, OWN-22). Each row goes through the same service as the single
  * action, so it is checked and audited the same way; a batch id ties the rows together.
  */
 

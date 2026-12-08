@@ -14,11 +14,14 @@ test.skip(!testUrl, "needs TEST_DATABASE_URL");
 const ROLES = {
   member: { phone: "+919800000001", links: ["Home", "Dues", "Loans", "Alerts", "Me"] },
   cashier: { phone: "+919800000002", links: ["Home", "Collect", "Payments", "Dues", "Me"] },
-  president: {
+  vice_chairman: {
     phone: "+919800000003",
     links: ["Home", "Approvals", "Members", "Cash book", "More"],
   },
-  owner: { phone: "+919800000004", links: ["Home", "Approvals", "Members", "Cash book", "More"] },
+  chairman: {
+    phone: "+919800000004",
+    links: ["Home", "Approvals", "Members", "Cash book", "More"],
+  },
 } as const;
 type RoleName = keyof typeof ROLES;
 
@@ -94,7 +97,7 @@ for (const role of Object.keys(ROLES) as RoleName[]) {
 }
 
 test("the top bar has a named bell and no unnamed icon-only controls", async ({ page }) => {
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto("/dashboard");
   await expect(page.getByRole("link", { name: "Notifications" })).toBeVisible();
   // Measure the finished page, not the loading skeleton.
@@ -108,9 +111,9 @@ test("the top bar has a named bell and no unnamed icon-only controls", async ({ 
   expect(unnamed).toBe(0);
 });
 
-test("the Owner's More tab opens the rest of the menu, with Settings", async ({ page }) => {
+test("the Chairman's More tab opens the rest of the menu, with Settings", async ({ page }) => {
   test.skip(isWide(page), "the wide rail has no More step");
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto("/dashboard");
   await nav(page).getByRole("link", { name: "More" }).click();
   await expect(page).toHaveURL(/\/more$/);
@@ -129,9 +132,9 @@ test("the Owner's More tab opens the rest of the menu, with Settings", async ({ 
   await expect(nav(page).locator('[aria-current="page"]')).toHaveText("More");
 });
 
-test("the President's More tab has no Settings", async ({ page }) => {
+test("the Vice Chairman's More tab has no Settings", async ({ page }) => {
   test.skip(isWide(page), "the wide rail has no More step");
-  await signInAs(page, "president");
+  await signInAs(page, "vice_chairman");
   await page.goto("/more");
   await expect(page.getByRole("link", { name: "Payments" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(0);

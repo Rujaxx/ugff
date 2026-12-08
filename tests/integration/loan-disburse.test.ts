@@ -16,8 +16,8 @@ const NOW = new Date("2026-12-08T04:30:00.000Z");
 
 describe.skipIf(!testUrl)("disbursing a loan", () => {
   let handle: DbHandle;
-  let owner: Viewer;
-  let president: Viewer;
+  let chairman: Viewer;
+  let vice_chairman: Viewer;
   let cashier: Viewer;
   let asha: Viewer;
   let ben: Viewer;
@@ -50,7 +50,7 @@ describe.skipIf(!testUrl)("disbursing a loan", () => {
   const approve = (loanId: string) =>
     tx((t) =>
       decideLoan(t, {
-        actor: president,
+        actor: vice_chairman,
         loanId,
         now: NOW,
         data: {
@@ -67,13 +67,15 @@ describe.skipIf(!testUrl)("disbursing a loan", () => {
     await resetDatabase(testUrl!);
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
-    owner = await add("Olive", "owner");
-    president = await add("Priya", "president");
+    chairman = await add("Olive", "chairman");
+    vice_chairman = await add("Priya", "vice_chairman");
     cashier = await add("Chetan", "cashier");
     asha = await add("Asha", "member");
     ben = await add("Ben", "member");
     cara = await add("Cara", "member");
-    await tx((t) => setOpeningBalance(t, { actorId: owner.id, cashPaise: 500000, bankPaise: 0 }));
+    await tx((t) =>
+      setOpeningBalance(t, { actorId: chairman.id, cashPaise: 500000, bankPaise: 0 }),
+    );
     ids.asha = await ask(asha);
     ids.ben = await ask(ben);
     ids.cara = await ask(cara);

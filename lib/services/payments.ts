@@ -10,7 +10,7 @@ import { paidByDue } from "@/lib/services/members";
 import { notify } from "@/lib/services/notifications";
 import { accountFor, postCash } from "@/lib/services/posted-money";
 import { nextReceiptNo } from "@/lib/services/receipts";
-import { violatedConstraint } from "@/lib/services/setup-owner";
+import { violatedConstraint } from "@/lib/services/setup-chairman";
 import { getSettings } from "@/lib/services/settings";
 import type { RecordPaymentInput } from "@/lib/validation/payment.schema";
 
@@ -81,7 +81,7 @@ export async function postPayment(
 }
 
 /**
- * Record a payment (Cashier, President, Owner). With member confirmation ON it is stored as
+ * Record a payment (Cashier, Vice Chairman, Chairman). With member confirmation ON it is stored as
  * pending_verification and nothing else changes (AT-05): no receipt, no dues reduced, no cash
  * entry. With it OFF it is verified at once (`verified_via = 'auto'`) and the receipt number,
  * allocations and cash entry are written in the same transaction. The setting is read once, here,

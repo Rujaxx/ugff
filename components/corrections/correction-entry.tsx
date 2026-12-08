@@ -9,7 +9,7 @@ const link = "inline-flex min-h-11 items-center text-body text-accent underline"
 
 /**
  * On a posted entry, for staff: ask for it to be corrected, or follow the correction it already
- * has. The Cashier "requests"; the Owner and President "start" one. Members see nothing here.
+ * has. The Cashier "requests"; the Chairman and Vice Chairman "start" one. Members see nothing here.
  */
 export async function CorrectionEntry({
   viewer,

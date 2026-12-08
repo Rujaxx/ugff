@@ -15,7 +15,7 @@ runScript(async () => {
     mkdirSync("backups", { recursive: true });
     const file = `backups/ugff-export-${stamp}.json`;
     writeFileSync(file, JSON.stringify(data, null, 2), "utf8");
-    // So the Owner's home can show when the last backup was taken.
+    // So the Chairman's home can show when the last backup was taken.
     await db.transaction((tx) => recordExport(tx, now));
     const rows = Object.values(data.counts).reduce((a, b) => a + b, 0);
     console.log(

@@ -9,7 +9,7 @@ import { buttonClass } from "@/components/ui/state-panel";
 import { fill } from "@/lib/fill";
 import type en from "@/messages/en/announcements.json";
 
-/** Owner and President: write an announcement in a sheet. */
+/** Chairman and Vice Chairman: write an announcement in a sheet. */
 export function PostSheet({
   today,
   labels,

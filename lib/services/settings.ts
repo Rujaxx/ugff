@@ -8,7 +8,7 @@ import type { SettingsPatch } from "@/lib/validation/settings.schema";
 
 type Executor = Db | Tx;
 
-/** Everything the Owner can set. Money is paise; null means "not set" / "no limit". */
+/** Everything the Chairman can set. Money is paise; null means "not set" / "no limit". */
 export interface Settings {
   groupName: string;
   /** The last day of the month on which a payment is still on time. */

@@ -12,7 +12,7 @@ import { buttonClass } from "@/components/ui/state-panel";
 import { parseRupees } from "@/lib/money";
 import { normalizePhone } from "@/lib/validation/phone";
 
-type Role = "owner" | "president" | "cashier" | "member";
+type Role = "chairman" | "vice_chairman" | "cashier" | "member";
 type Status = "active" | "invited" | "inactive";
 type Dialog = "edit" | "role" | "contribution" | "deactivate" | "reactivate" | "invite" | null;
 
@@ -38,7 +38,7 @@ interface Labels {
   phoneHint: string;
   email: string;
   role: string;
-  roleOptions: { member: string; cashier: string; president: string };
+  roleOptions: { member: string; cashier: string; vice_chairman: string };
   roleHint: string;
   errName: string;
   errPhone: string;
@@ -95,7 +95,7 @@ async function send(method: string, url: string, body?: unknown) {
   return { ok: response.ok, code: json?.error?.code, field: json?.error?.field, data: json?.data };
 }
 
-/** S20 owner actions: edit, change role, deactivate or reactivate, and an invite or reset link. */
+/** S20 chairman actions: edit, change role, deactivate or reactivate, and an invite or reset link. */
 export function MemberActions({
   member,
   impact,
@@ -128,15 +128,15 @@ export function MemberActions({
   const [name, setName] = useState(member.name);
   const [phone, setPhone] = useState(member.phone.replace(/^\+91/, ""));
   const [email, setEmail] = useState(member.email ?? "");
-  const [role, setRole] = useState<"member" | "cashier" | "president">(
-    member.role === "owner" ? "member" : member.role,
+  const [role, setRole] = useState<"member" | "cashier" | "vice_chairman">(
+    member.role === "chairman" ? "member" : member.role,
   );
   const [amount, setAmount] = useState("");
   const [month, setMonth] = useState(currentMonth);
   const [amountError, setAmountError] = useState<string | null>(null);
   const [invite, setInvite] = useState<{ url: string; expiresAt: string } | null>(null);
 
-  const isOwner = member.role === "owner";
+  const isChairman = member.role === "chairman";
 
   function open(next: Exclude<Dialog, null>) {
     menu.current?.removeAttribute("open");
@@ -150,7 +150,7 @@ export function MemberActions({
     setName(member.name);
     setPhone(member.phone.replace(/^\+91/, ""));
     setEmail(member.email ?? "");
-    setRole(member.role === "owner" ? "member" : member.role);
+    setRole(member.role === "chairman" ? "member" : member.role);
     setDialog(next);
   }
   const close = () => {
@@ -270,7 +270,7 @@ export function MemberActions({
                 {labels.edit}
               </button>
             </li>
-            {!isOwner ? (
+            {!isChairman ? (
               <li>
                 <button type="button" className={item} onClick={() => open("role")}>
                   {labels.changeRole}
@@ -284,14 +284,14 @@ export function MemberActions({
                 </button>
               </li>
             ) : null}
-            {member.status === "invited" || (member.status === "active" && !isOwner) ? (
+            {member.status === "invited" || (member.status === "active" && !isChairman) ? (
               <li>
                 <button type="button" className={item} onClick={() => open("invite")}>
                   {labels.newInvite}
                 </button>
               </li>
             ) : null}
-            {!isOwner && member.status !== "inactive" ? (
+            {!isChairman && member.status !== "inactive" ? (
               <li>
                 <button
                   type="button"
@@ -364,7 +364,7 @@ export function MemberActions({
               >
                 <option value="member">{labels.roleOptions.member}</option>
                 <option value="cashier">{labels.roleOptions.cashier}</option>
-                <option value="president">{labels.roleOptions.president}</option>
+                <option value="vice_chairman">{labels.roleOptions.vice_chairman}</option>
               </select>
             </Field>
             {error ? (

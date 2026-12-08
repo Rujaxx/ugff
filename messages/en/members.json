@@ -58,8 +58,8 @@
     "notChanged": "Not changed: {names}."
   },
   "roles": {
-    "owner": "Owner",
-    "president": "President",
+    "chairman": "Chairman",
+    "vice_chairman": "Vice Chairman",
     "cashier": "Cashier",
     "member": "Member"
   },
@@ -159,14 +159,14 @@
     "saving": "Saving…",
     "editTitle": "Edit details",
     "roleTitle": "Change role",
-    "roleHint": "The group always keeps an Owner, a President and a Cashier.",
+    "roleHint": "The group always keeps a Chairman and a Cashier.",
     "errName": "Enter the member's name.",
     "errPhone": "Enter a 10-digit Indian mobile number.",
     "errEmail": "Enter a valid email address.",
     "errPhoneTaken": "Another member already has this number.",
     "errEmailTaken": "Another member already has this email.",
-    "errLastRole": "The group needs an active President and Cashier. Make someone else one first.",
-    "errLastOwner": "The Owner cannot be changed or deactivated.",
+    "errLastRole": "The group needs an active Cashier. Make someone else one first.",
+    "errLastOwner": "The Chairman cannot be changed or deactivated.",
     "errFailed": "That did not work. Please try again.",
     "nothingChanged": "Nothing to change.",
     "deactivateTitle": "Deactivate {name}?",
@@ -200,7 +200,7 @@
   "profile": {
     "title": "My profile",
     "phone": "Mobile number",
-    "phoneNote": "To change your number, ask the Owner.",
+    "phoneNote": "To change your number, ask the Chairman.",
     "details": "My details",
     "address": "Address (optional)",
     "emergencyName": "Emergency contact name (optional)",

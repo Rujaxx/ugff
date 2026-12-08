@@ -99,7 +99,7 @@ describe.skipIf(!testUrl)("own profile (T4.6)", () => {
   });
 
   it("never changes role, status or phone", async () => {
-    for (const body of [{ role: "owner" }, { status: "inactive" }, { phone: "9800000599" }]) {
+    for (const body of [{ role: "chairman" }, { status: "inactive" }, { phone: "9800000599" }]) {
       const res = await call("PATCH", body);
       expect(res.status).toBe(400);
     }

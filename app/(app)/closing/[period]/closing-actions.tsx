@@ -46,7 +46,7 @@ export function ClosingActions({
   const [asking, setAsking] = useState(false);
   const [editing, setEditing] = useState(status === "none");
 
-  const isDecider = role === "owner" || role === "president";
+  const isDecider = role === "chairman" || role === "vice_chairman";
   const prepared = preparedById === memberId || submittedById === memberId;
 
   async function call(step: "save" | "submit" | "confirm", body?: unknown) {

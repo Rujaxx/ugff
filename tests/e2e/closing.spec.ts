@@ -10,17 +10,17 @@ import {
   type Person,
 } from "../helpers/e2e";
 
-/** S29: the Cashier counts November, the President confirms, and the month is locked. */
+/** S29: the Cashier counts November, the Vice Chairman confirms, and the month is locked. */
 
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
 let cashier: Person;
-let president: Person;
+let vice_chairman: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
-  await addMember("Olive Owner", "owner");
-  president = await addMember("Priya President", "president");
+  await addMember("Olive Chairman", "chairman");
+  vice_chairman = await addMember("Priya Vice Chairman", "vice_chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
   await withDb((db) =>
     db.insert(cashEntries).values([
@@ -82,12 +82,14 @@ test("the Cashier counts the month and sends it, with a note for the difference"
   await page.getByRole("button", { name: "Save the count" }).click();
   await page.getByRole("button", { name: "Send for confirmation" }).click();
   await expect(page.getByTestId("closing-status")).toHaveText("Waiting for confirmation");
-  await expect(page.getByText("Waiting for the Owner or President to confirm.")).toBeVisible();
+  await expect(
+    page.getByText("Waiting for the Chairman or Vice Chairman to confirm."),
+  ).toBeVisible();
   expect(await fitsWidth(page)).toBe(true);
 });
 
-test("the President confirms and the month is locked", async ({ page }) => {
-  await signInAs(page, president);
+test("the Vice Chairman confirms and the month is locked", async ({ page }) => {
+  await signInAs(page, vice_chairman);
   await page.goto("/dashboard");
   await page
     .getByTestId("home-closing")

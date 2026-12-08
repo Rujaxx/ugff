@@ -214,7 +214,7 @@ export async function recordPaymentsBulk(
   return { ...outcome, batchId: dryRun ? null : batchId };
 }
 
-/** Owner or President verifies several pending payments; each is decided on its own. */
+/** Chairman or Vice Chairman verifies several pending payments; each is decided on its own. */
 export async function verifyPaymentsBulk(
   db: Db,
   input: { actor: Actor; ids: string[]; dryRun?: boolean; now?: Date; ip?: string | null },
@@ -234,7 +234,7 @@ export async function verifyPaymentsBulk(
   return outcome;
 }
 
-/** Owner or President rejects several pending payments with one shared reason. */
+/** Chairman or Vice Chairman rejects several pending payments with one shared reason. */
 export async function rejectPaymentsBulk(
   db: Db,
   input: {

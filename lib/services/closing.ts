@@ -58,8 +58,8 @@ function requireStaff(viewer: Viewer): void {
 }
 
 function requireDecider(viewer: Viewer): void {
-  if (viewer.role !== "owner" && viewer.role !== "president") {
-    throw new AppError("forbidden", "Only the Owner or President can confirm a closing.");
+  if (viewer.role !== "chairman" && viewer.role !== "vice_chairman") {
+    throw new AppError("forbidden", "Only the Chairman or Vice Chairman can confirm a closing.");
   }
 }
 
@@ -271,7 +271,7 @@ export async function prepareClosing(
   return detailOf(tx, period, saved, now);
 }
 
-/** People who hear about a closing: the active Owner, President and Cashier. */
+/** People who hear about a closing: the active Chairman, Vice Chairman and Cashier. */
 async function staffIds(tx: Tx, roles: string[]): Promise<string[]> {
   const rows = await tx
     .select({ id: members.id })
@@ -321,7 +321,7 @@ export async function submitClosing(
     after: { status: "submitted", period, cashDiffPaise: cashDiff, bankDiffPaise: bankDiff },
     ip: input.ip,
   });
-  const deciders = others(await staffIds(tx, ["owner", "president"]), actor.id);
+  const deciders = others(await staffIds(tx, ["chairman", "vice_chairman"]), actor.id);
   await notify(
     tx,
     deciders.map((memberId) => ({
@@ -334,7 +334,7 @@ export async function submitClosing(
   return detailOf(tx, period, saved, now);
 }
 
-/** Close the month: Owner or President, never the one who prepared or submitted it. */
+/** Close the month: Chairman or Vice Chairman, never the one who prepared or submitted it. */
 export async function confirmClosing(
   tx: Tx,
   input: { actor: Viewer; period: string; now?: Date; ip?: string | null },
@@ -378,7 +378,7 @@ export async function confirmClosing(
     },
     ip: input.ip,
   });
-  const everyone = others(await staffIds(tx, ["owner", "president", "cashier"]), actor.id);
+  const everyone = others(await staffIds(tx, ["chairman", "vice_chairman", "cashier"]), actor.id);
   await notify(
     tx,
     everyone.map((memberId) => ({

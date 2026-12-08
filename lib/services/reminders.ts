@@ -83,7 +83,7 @@ export async function ensureReminders(db: Db | Tx, now: Date = new Date()): Prom
 /** The same two reminders for each unpaid installment of a loan being repaid. */
 async function installmentReminders(db: Db | Tx, now: Date): Promise<Reminder[]> {
   const running = await listLoans(db, {
-    viewer: { id: "", role: "owner" },
+    viewer: { id: "", role: "chairman" },
     status: "disbursed",
     now,
   });
@@ -115,7 +115,7 @@ export interface RemindOutcome {
 }
 
 /**
- * The Cashier (or Owner, President) reminds some or all overdue members. At most one such
+ * The Cashier (or Chairman, Vice Chairman) reminds some or all overdue members. At most one such
  * reminder per member per day.
  */
 export async function remindOverdue(
@@ -128,7 +128,10 @@ export async function remindOverdue(
   },
 ): Promise<RemindOutcome> {
   if (input.actor.role === "member") {
-    throw new AppError("forbidden", "Only the Cashier, President or Owner can send reminders.");
+    throw new AppError(
+      "forbidden",
+      "Only the Cashier, Vice Chairman or Chairman can send reminders.",
+    );
   }
   const now = input.now ?? new Date();
   const today = istDate(now);

@@ -16,22 +16,22 @@ import {
 
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
-let owner: Person;
+let chairman: Person;
 let cashier: Person;
 let asha: Person;
 let ben: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
-  owner = await addMember("Olive Owner", "owner");
+  chairman = await addMember("Olive Chairman", "chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
   asha = await addMember("Asha Verma");
   ben = await addMember("Ben Dsouza");
   await withDb((db) =>
     db.transaction(async (tx) => {
-      await setOpeningBalance(tx, { actorId: owner.id, cashPaise: 1000000, bankPaise: 0 });
+      await setOpeningBalance(tx, { actorId: chairman.id, cashPaise: 1000000, bankPaise: 0 });
       await updateSettings(tx, {
-        actorId: owner.id,
+        actorId: chairman.id,
         changes: { requireMemberConfirmation: false },
       });
       await recordPayment(tx, {
@@ -93,7 +93,7 @@ test("staff read collection, the month list, the fund and anyone's statement", a
 });
 
 test("on paper the app is left out and the report has a header and a table", async ({ page }) => {
-  await signInAs(page, owner);
+  await signInAs(page, chairman);
   await page.goto("/reports/collection");
   await expect(page.getByTestId("print-header")).toBeHidden();
   await page.emulateMedia({ media: "print" });

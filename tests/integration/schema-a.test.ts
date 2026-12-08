@@ -55,10 +55,10 @@ describe.skipIf(!testUrl)("schema A", () => {
     await addMember("+919800000006");
   });
 
-  it("rejects a second active owner but allows an inactive one", async () => {
-    await addMember("+919800000010", "", "owner");
-    await expect(addMember("+919800000011", "", "owner")).rejects.toThrow();
-    await addMember("+919800000012", "", "owner", "inactive");
+  it("rejects a second active chairman but allows an inactive one", async () => {
+    await addMember("+919800000010", "", "chairman");
+    await expect(addMember("+919800000011", "", "chairman")).rejects.toThrow();
+    await addMember("+919800000012", "", "chairman", "inactive");
   });
 
   it("rejects an unknown role or status", async () => {

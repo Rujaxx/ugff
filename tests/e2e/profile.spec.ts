@@ -56,7 +56,7 @@ test("a member saves their details and sees them after a reload", async ({ page 
   await logIn(page, phone);
   await page.goto("/profile");
   await expect(page.getByRole("heading", { name: "Detail Keeper" })).toBeVisible();
-  await expect(page.getByText("To change your number, ask the Owner.")).toBeVisible();
+  await expect(page.getByText("To change your number, ask the Chairman.")).toBeVisible();
 
   await page.getByLabel("Address (optional)").fill("12 Park Road, Pune");
   await page.getByLabel("Emergency contact name (optional)").fill("Asha");

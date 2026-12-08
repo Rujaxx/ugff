@@ -25,7 +25,7 @@ describe.skipIf(!testUrl)("bulk member actions", () => {
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     const [row] = await handle.db
       .insert(members)
-      .values({ name: "Olive", phone: `+91${phone(1)}`, role: "owner", status: "active" })
+      .values({ name: "Olive", phone: `+91${phone(1)}`, role: "chairman", status: "active" })
       .returning({ id: members.id });
     ownerId = row!.id;
   });

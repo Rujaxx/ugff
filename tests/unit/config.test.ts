@@ -23,22 +23,22 @@ describe("loadConfig", () => {
   });
 
   it("treats empty optional variables as unset", () => {
-    const config = loadConfig({ ...validEnv, CRON_SECRET: "", OWNER_PHONE: "" });
+    const config = loadConfig({ ...validEnv, CRON_SECRET: "", CHAIRMAN_PHONE: "" });
     expect(config.CRON_SECRET).toBeUndefined();
-    expect(config.OWNER_PHONE).toBeUndefined();
+    expect(config.CHAIRMAN_PHONE).toBeUndefined();
   });
 
-  it("accepts the owner phone in any supported format and normalises it", () => {
-    expect(loadConfig({ ...validEnv, OWNER_PHONE: " 98765 43210 " }).OWNER_PHONE).toBe(
+  it("accepts the chairman phone in any supported format and normalises it", () => {
+    expect(loadConfig({ ...validEnv, CHAIRMAN_PHONE: " 98765 43210 " }).CHAIRMAN_PHONE).toBe(
       "+919876543210",
     );
-    expect(loadConfig({ ...validEnv, OWNER_PHONE: "+919876543210" }).OWNER_PHONE).toBe(
+    expect(loadConfig({ ...validEnv, CHAIRMAN_PHONE: "+919876543210" }).CHAIRMAN_PHONE).toBe(
       "+919876543210",
     );
   });
 
   it("rejects an invalid optional value", () => {
-    expect(() => loadConfig({ ...validEnv, OWNER_PHONE: "12345" })).toThrow(/OWNER_PHONE/);
+    expect(() => loadConfig({ ...validEnv, CHAIRMAN_PHONE: "12345" })).toThrow(/CHAIRMAN_PHONE/);
   });
 
   it("never puts secret values in the error message", () => {

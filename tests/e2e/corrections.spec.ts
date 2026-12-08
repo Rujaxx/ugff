@@ -16,24 +16,24 @@ import {
 
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
-let owner: Person;
-let president: Person;
+let chairman: Person;
+let vice_chairman: Person;
 let cashier: Person;
 let asha: Person;
 const paymentIds: string[] = [];
 
 test.beforeAll(async () => {
   await freshDatabase();
-  owner = await addMember("Olive Owner", "owner");
-  president = await addMember("Priya President", "president");
+  chairman = await addMember("Olive Chairman", "chairman");
+  vice_chairman = await addMember("Priya Vice Chairman", "vice_chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
   asha = await addMember("Asha Verma");
   await withDb((db) =>
     db.transaction(async (tx) => {
-      await setOpeningBalance(tx, { actorId: owner.id, cashPaise: 1000000, bankPaise: 0 });
+      await setOpeningBalance(tx, { actorId: chairman.id, cashPaise: 1000000, bankPaise: 0 });
       // Payments post as they are recorded, so there is something verified to correct.
       await updateSettings(tx, {
-        actorId: owner.id,
+        actorId: chairman.id,
         changes: { requireMemberConfirmation: false },
       });
       for (const amountPaise of [100000, 70000]) {
@@ -52,7 +52,9 @@ test.beforeAll(async () => {
   );
 });
 
-test("the Cashier asks, the President approves, and both entries are shown", async ({ page }) => {
+test("the Cashier asks, the Vice Chairman approves, and both entries are shown", async ({
+  page,
+}) => {
   await signInAs(page, cashier);
   await page.goto(`/payments/${paymentIds[0]}`);
   await page.getByRole("link", { name: "Request correction" }).click();
@@ -62,13 +64,13 @@ test("the Cashier asks, the President approves, and both entries are shown", asy
   await page.getByLabel("Why is it wrong?").fill("Entered twice");
   expect(await fitsWidth(page)).toBe(true);
   await page.getByRole("button", { name: "Send request" }).click();
-  await expect(page.getByRole("main")).toContainText("Waiting for the President to decide.");
+  await expect(page.getByRole("main")).toContainText("Waiting for the Vice Chairman to decide.");
   const url = page.url();
 
   await page.goto("/dashboard");
   await expect(page.getByTestId("home-corrections")).toContainText("1");
 
-  await signInAs(page, president);
+  await signInAs(page, vice_chairman);
   await page.goto("/approvals?type=correction");
   await page.getByRole("link", { name: /Correction · Asha Verma/ }).click();
   await expect(page).toHaveURL(url);
@@ -94,12 +96,12 @@ test("a rejected correction leaves the entry as it was, with the reason", async 
   await page.getByRole("link", { name: "Request correction" }).click();
   await page.getByLabel("Why is it wrong?").fill("Wrong amount");
   await page.getByRole("button", { name: "Send request" }).click();
-  await expect(page.getByRole("main")).toContainText("Waiting for the President");
+  await expect(page.getByRole("main")).toContainText("Waiting for the Vice Chairman");
   const url = page.url();
   await page.goto(`/payments/${paymentIds[1]}`);
   await expect(page.getByRole("link", { name: "A correction is waiting" })).toBeVisible();
 
-  await signInAs(page, president);
+  await signInAs(page, vice_chairman);
   await page.goto(url);
   await page.getByRole("button", { name: "Reject…" }).click();
   await page.getByRole("dialog").getByLabel("Why?").fill("The amount is right");

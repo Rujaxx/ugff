@@ -3,10 +3,10 @@ import { withHandler } from "@/lib/http/handler";
 import { verifyRepaymentsBulk } from "@/lib/services/bulk";
 import { bulkVerifySchema } from "@/lib/validation/payment-bulk.schema";
 
-/** POST /api/loan-repayments/bulk/verify: Owner or President, several at once. */
+/** POST /api/loan-repayments/bulk/verify: Chairman or Vice Chairman, several at once. */
 export const POST = withHandler(async ({ requireSession, body, db, ip }) => {
   const session = await requireSession();
-  requireRole(session, ["owner", "president"]);
+  requireRole(session, ["chairman", "vice_chairman"]);
   const { ids, dryRun } = await body(bulkVerifySchema);
   return verifyRepaymentsBulk(db, {
     actor: { id: session.memberId, role: session.role },

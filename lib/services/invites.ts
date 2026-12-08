@@ -12,13 +12,13 @@ import { audit } from "@/lib/services/audit";
 /**
  * What a link is for. The same one-time link joins a new member or, for someone who has already
  * joined, sets a new password (AUTH-06). It follows from the member's status, so it is not stored.
- * The Owner never gets a link once joined: their recovery is `setup:owner`.
+ * The Chairman never gets a link once joined: their recovery is `setup:chairman`.
  */
 export type InvitePurpose = "join" | "reset";
 
 function purposeFor(member: { status: string; role: string }): InvitePurpose | null {
   if (member.status === "invited") return "join";
-  if (member.status === "active" && member.role !== "owner") return "reset";
+  if (member.status === "active" && member.role !== "chairman") return "reset";
   return null;
 }
 
@@ -38,7 +38,7 @@ const DAY_MS = 86_400_000;
 
 export interface IssueInviteInput {
   memberId: string;
-  /** The Owner creating the invite (the route has already checked the role). */
+  /** The Chairman creating the invite (the route has already checked the role). */
   actorId: string;
   now?: Date;
   ip?: string | null;
@@ -66,7 +66,7 @@ export async function issueInvite(
   if (!purpose) {
     throw new AppError(
       "wrong_state",
-      "A link cannot be created for an inactive member or for the Owner.",
+      "A link cannot be created for an inactive member or for the Chairman.",
     );
   }
 

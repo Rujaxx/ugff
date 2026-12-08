@@ -8,7 +8,7 @@ import { createDb } from "@/lib/db/client";
 import { members } from "@/lib/db/schema";
 import { resetDatabase } from "../helpers/db";
 
-/** Adding and managing members (S20 actions, S21 new member), as the Owner. */
+/** Adding and managing members (S20 actions, S21 new member), as the Chairman. */
 
 const testUrl = loadConfig().TEST_DATABASE_URL;
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
@@ -33,8 +33,8 @@ test.beforeAll(async () => {
       ids[key] = row.id;
       tokens[key] = (await createSession(handle.db, row.id)).token;
     };
-    await add("owner", "Olive Owner", "owner", "+919800000401");
-    await add("president", "Priya President", "president", "+919800000402");
+    await add("chairman", "Olive Chairman", "chairman", "+919800000401");
+    await add("vice_chairman", "Priya Vice Chairman", "vice_chairman", "+919800000402");
     await add("cashier", "Chitra Cashier", "cashier", "+919800000403");
   } finally {
     await handle.pool.end();
@@ -73,12 +73,12 @@ async function openMenu(page: Page, item: string) {
   await page.getByRole("button", { name: item }).click();
 }
 
-test("the Owner adds a member, copies the link, and the member joins with it", async ({
+test("the Chairman adds a member, copies the link, and the member joins with it", async ({
   page,
   browser,
 }, info) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto("/members");
   await page.getByRole("link", { name: "Add member" }).click();
   await expect(page).toHaveURL(/\/members\/new$/);
@@ -110,7 +110,7 @@ test("the Owner adds a member, copies the link, and the member joins with it", a
   await expect(joined).toHaveURL(/\/dashboard$/);
   await other.close();
 
-  // The Owner now sees her as an active Cashier.
+  // The Chairman now sees her as an active Cashier.
   await page.getByRole("link", { name: "Open member" }).click();
   await expect(page.getByRole("heading", { name: "Nisha Rao" })).toBeVisible();
   await expect(page.getByText("Cashier", { exact: true }).first()).toBeVisible();
@@ -120,10 +120,10 @@ test("the Owner adds a member, copies the link, and the member joins with it", a
 test("a phone number that is taken shows an error under the field and adds nobody", async ({
   page,
 }) => {
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto("/members/new");
   await page.getByLabel("Full name").fill("Copycat");
-  await page.getByLabel("Mobile number").fill("9800000401"); // the Owner's number
+  await page.getByLabel("Mobile number").fill("9800000401"); // the Chairman's number
   await page.getByRole("button", { name: "Add member" }).click();
   await expect(page.getByText("Another member already has this number.")).toBeVisible();
   await expect(page.getByLabel("Mobile number")).toBeFocused();
@@ -131,7 +131,7 @@ test("a phone number that is taken shows an error under the field and adds nobod
 });
 
 test("the form checks name, phone and amount before sending", async ({ page }) => {
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto("/members/new");
   await page.getByLabel("Monthly contribution (optional)").fill("abc");
   await page.getByRole("button", { name: "Add member" }).click();
@@ -142,7 +142,7 @@ test("the form checks name, phone and amount before sending", async ({ page }) =
 });
 
 test("the new-member page does not scroll sideways", async ({ page }) => {
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto("/members/new");
   await page.getByLabel("Monthly contribution (optional)").fill("500");
   const overflow = await page.evaluate(
@@ -151,17 +151,17 @@ test("the new-member page does not scroll sideways", async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("only the Owner can add members", async ({ page }) => {
-  await signInAs(page, "president");
+test("only the Chairman can add members", async ({ page }) => {
+  await signInAs(page, "vice_chairman");
   await page.goto("/members");
   await expect(page.getByRole("link", { name: "Add member" })).toHaveCount(0);
   await page.goto("/members/new");
   await expect(page).toHaveURL(/\/forbidden$/);
 });
 
-test("the Owner edits a member's name and email", async ({ page }) => {
+test("the Chairman edits a member's name and email", async ({ page }) => {
   const { id } = await seedMember("Before Edit");
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto(`/members/${id}`);
   await openMenu(page, "Edit details");
   await page.getByLabel("Full name").fill("After Edit");
@@ -173,17 +173,17 @@ test("the Owner edits a member's name and email", async ({ page }) => {
 
 test("editing to a phone another member has is refused", async ({ page }) => {
   const { id } = await seedMember("Phone Clash");
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto(`/members/${id}`);
   await openMenu(page, "Edit details");
-  await page.getByLabel("Mobile number").fill("9800000402"); // the President's number
+  await page.getByLabel("Mobile number").fill("9800000402"); // the Vice Chairman's number
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Another member already has this number.")).toBeVisible();
 });
 
-test("the Owner changes a member's role", async ({ page }) => {
+test("the Chairman changes a member's role", async ({ page }) => {
   const { id } = await seedMember("Future Cashier");
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto(`/members/${id}`);
   await openMenu(page, "Change role");
   await page.getByLabel("Role", { exact: true }).selectOption("cashier");
@@ -203,13 +203,13 @@ test("the last active Cashier cannot be moved to another role", async ({ page })
   } finally {
     await handle.pool.end();
   }
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto(`/members/${ids.cashier}`);
   await openMenu(page, "Change role");
   await page.getByLabel("Role", { exact: true }).selectOption("member");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(
-    page.getByText("The group needs an active President and Cashier. Make someone else one first."),
+    page.getByText("The group needs an active Cashier. Make someone else one first."),
   ).toBeVisible();
 });
 
@@ -224,7 +224,7 @@ test("deactivating asks first, ends their session and marks them inactive", asyn
   await theirPage.goto("/dashboard");
   await expect(theirPage).toHaveURL(/\/dashboard$/);
 
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto(`/members/${id}`);
   await openMenu(page, "Deactivate");
   await expect(page.getByRole("heading", { name: "Deactivate Leaving Member?" })).toBeVisible();
@@ -241,9 +241,9 @@ test("deactivating asks first, ends their session and marks them inactive", asyn
   await expect(page.getByText("Active", { exact: true })).toBeVisible();
 });
 
-test("the Owner's own page has no deactivate or role change", async ({ page }) => {
-  await signInAs(page, "owner");
-  await page.goto(`/members/${ids.owner}`);
+test("the Chairman's own page has no deactivate or role change", async ({ page }) => {
+  await signInAs(page, "chairman");
+  await page.goto(`/members/${ids.chairman}`);
   await page.getByLabel("Member actions").click();
   await expect(page.getByRole("button", { name: "Edit details" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Deactivate" })).toHaveCount(0);
@@ -252,7 +252,7 @@ test("the Owner's own page has no deactivate or role change", async ({ page }) =
 
 test("a member with no amount is flagged, and setting one clears the flag", async ({ page }) => {
   const { id } = await seedMember("No Amount Yet");
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
 
   await page.goto("/members");
   await expect(

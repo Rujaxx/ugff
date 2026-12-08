@@ -17,23 +17,23 @@ import {
 
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
-let owner: Person;
-let president: Person;
+let chairman: Person;
+let vice_chairman: Person;
 let cashier: Person;
 let asha: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
-  owner = await addMember("Olive Owner", "owner");
-  president = await addMember("Priya President", "president");
+  chairman = await addMember("Olive Chairman", "chairman");
+  vice_chairman = await addMember("Priya Vice Chairman", "vice_chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
   asha = await addMember("Asha Verma");
   const paidOn = new Date().toISOString().slice(0, 10);
   await withDb(async (db) => {
     await db.transaction(async (tx) => {
-      await setOpeningBalance(tx, { actorId: owner.id, cashPaise: 1000000, bankPaise: 0 });
+      await setOpeningBalance(tx, { actorId: chairman.id, cashPaise: 1000000, bankPaise: 0 });
       await updateSettings(tx, {
-        actorId: owner.id,
+        actorId: chairman.id,
         changes: { requireMemberConfirmation: false, dueDay: 7 },
       });
       await recordPayment(tx, {
@@ -43,7 +43,7 @@ test.beforeAll(async () => {
     });
     await recordPaymentsBulk(db, {
       actorId: cashier.id,
-      items: [owner, president, cashier].map((m) => ({
+      items: [chairman, vice_chairman, cashier].map((m) => ({
         memberId: m.id,
         amountPaise: 10000,
         method: "cash",
@@ -53,8 +53,10 @@ test.beforeAll(async () => {
   });
 });
 
-test("the Owner reads entries in words and opens the values before and after", async ({ page }) => {
-  await signInAs(page, owner);
+test("the Chairman reads entries in words and opens the values before and after", async ({
+  page,
+}) => {
+  await signInAs(page, chairman);
   await page.goto("/audit");
   await expect(
     page.getByRole("button", {
@@ -76,7 +78,7 @@ test("the Owner reads entries in words and opens the values before and after", a
 });
 
 test("a bulk action is one batch that opens to its items", async ({ page }) => {
-  await signInAs(page, owner);
+  await signInAs(page, chairman);
   await page.goto("/audit?entity=payments");
   const batch = page.getByTestId("audit-batch");
   await expect(batch).toHaveCount(1);
@@ -85,10 +87,10 @@ test("a bulk action is one batch that opens to its items", async ({ page }) => {
   await expect(batch.getByTestId("audit-entry")).toHaveCount(3);
 });
 
-test("the President sees no settings or logins, the Cashier only their own actions", async ({
+test("the Vice Chairman sees no settings or logins, the Cashier only their own actions", async ({
   page,
 }) => {
-  await signInAs(page, president);
+  await signInAs(page, vice_chairman);
   await page.goto("/audit");
   await expect(page.getByRole("link", { name: "Settings", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Logins", exact: true })).toHaveCount(0);

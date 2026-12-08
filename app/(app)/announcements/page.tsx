@@ -11,12 +11,12 @@ import { loadMessages, toLocale } from "@/lib/i18n";
 import { listAnnouncements, type AnnouncementItem } from "@/lib/services/announcements";
 import { istDate } from "@/lib/services/dues";
 
-/** S28: what is showing now; the Owner and President also post, end and look back. */
+/** S28: what is showing now; the Chairman and Vice Chairman also post, end and look back. */
 export default async function AnnouncementsPage() {
   const session = await requireSession();
   const t = (await loadMessages(toLocale(await getLocale()))).announcements;
   const viewer = { id: session.memberId, role: session.role };
-  const poster = session.role === "owner" || session.role === "president";
+  const poster = session.role === "chairman" || session.role === "vice_chairman";
   const all = await listAnnouncements(getDb(), { viewer, includeEnded: true });
   const showing = all.filter((a) => a.active);
   const ended = all.filter((a) => !a.active);

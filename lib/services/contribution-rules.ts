@@ -16,7 +16,7 @@ export interface RuleRow {
 /**
  * The amount a member owes for a month (YYYY-MM): their own latest rule on or before that
  * month; failing that, the group default's latest rule on or before it; failing that, null
- * (no amount set, which the Owner is warned about).
+ * (no amount set, which the Chairman is warned about).
  */
 export function resolveAmount(rules: RuleRow[], memberId: string, period: string): number | null {
   const first = `${period}-01`;

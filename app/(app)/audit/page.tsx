@@ -18,17 +18,17 @@ import { AUDIT_ENTITIES, type AuditEntity } from "@/lib/validation/audit.schema"
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
-/** What each role may filter by: the President has no Settings or Logins. */
+/** What each role may filter by: the Vice Chairman has no Settings or Logins. */
 const CHIPS: Record<string, readonly AuditEntity[]> = {
-  owner: AUDIT_ENTITIES,
-  president: ["payments", "loans", "expenses", "members", "corrections"],
+  chairman: AUDIT_ENTITIES,
+  vice_chairman: ["payments", "loans", "expenses", "members", "corrections"],
 };
 
 /** S27: what was done, by whom, in plain words, with the values before and after. Read only. */
 export default async function AuditPage({ searchParams }: PageProps<"/audit">) {
   const session = await requireSession();
   const viewer = { id: session.memberId, role: session.role };
-  const staff = session.role === "owner" || session.role === "president";
+  const staff = session.role === "chairman" || session.role === "vice_chairman";
   const query = await searchParams;
   const chips = CHIPS[session.role] ?? [];
   const entity = chips.find((c) => c === first(query.entity));

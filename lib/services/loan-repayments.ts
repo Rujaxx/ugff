@@ -22,7 +22,7 @@ import {
   type MoneyKind,
 } from "@/lib/services/posted-money";
 import { nextReceiptNo } from "@/lib/services/receipts";
-import { violatedConstraint } from "@/lib/services/setup-owner";
+import { violatedConstraint } from "@/lib/services/setup-chairman";
 import { getSettings } from "@/lib/services/settings";
 import type { RepaymentInput } from "@/lib/validation/loan.schema";
 
@@ -188,7 +188,10 @@ export async function recordRepayment(
   const now = input.now ?? new Date();
   const { actor, data } = input;
   if (actor.role === "member") {
-    throw new AppError("forbidden", "Only the Cashier, President or Owner can record a repayment.");
+    throw new AppError(
+      "forbidden",
+      "Only the Cashier, Vice Chairman or Chairman can record a repayment.",
+    );
   }
   const settings = await getSettings(tx);
   const loan = await lockLoan(tx, input.loanId);

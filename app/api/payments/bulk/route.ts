@@ -11,7 +11,7 @@ import { bulkRecordSchema } from "@/lib/validation/payment-bulk.schema";
  */
 export const POST = withHandler(async ({ requireSession, body, db, ip }) => {
   const session = await requireSession();
-  requireRole(session, ["owner", "president", "cashier"]);
+  requireRole(session, ["chairman", "vice_chairman", "cashier"]);
   const { items, dryRun } = await body(bulkRecordSchema);
   const outcome = await recordPaymentsBulk(db, { actorId: session.memberId, items, dryRun, ip });
   return outcome;

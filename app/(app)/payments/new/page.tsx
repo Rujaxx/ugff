@@ -10,10 +10,10 @@ import { RecordForm } from "./record-form";
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
-/** S10: record one payment. The Cashier does this; the Owner and President may too. */
+/** S10: record one payment. The Cashier does this; the Chairman and Vice Chairman may too. */
 export default async function NewPaymentPage({ searchParams }: PageProps<"/payments/new">) {
   const session = await requireSession();
-  if (!["owner", "president", "cashier"].includes(session.role)) redirect("/forbidden");
+  if (!["chairman", "vice_chairman", "cashier"].includes(session.role)) redirect("/forbidden");
 
   const [t, rawLocale, query] = await Promise.all([
     getTranslations("payments"),

@@ -52,7 +52,7 @@
   "system": {
     "forbidden": {
       "title": "You don't have access to this page",
-      "body": "Ask the Owner if you think you should."
+      "body": "Ask the Chairman if you think you should."
     },
     "notFound": {
       "title": "Page not found",

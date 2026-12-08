@@ -57,15 +57,18 @@ export const members = pgTable(
     uniqueIndex("members_email_key")
       .on(sql`lower(${t.email})`)
       .where(sql`${t.email} is not null`),
-    // At most one active owner.
-    uniqueIndex("members_one_active_owner")
+    // At most one active Chairman.
+    uniqueIndex("members_one_active_chairman")
       .on(t.role)
-      .where(sql`${t.role} = 'owner' and ${t.status} = 'active'`),
+      .where(sql`${t.role} = 'chairman' and ${t.status} = 'active'`),
     index("members_status_idx").on(t.status),
     index("members_batch_idx")
       .on(t.batchId)
       .where(sql`${t.batchId} is not null`),
-    check("members_role_check", sql`${t.role} in ('owner', 'president', 'cashier', 'member')`),
+    check(
+      "members_role_check",
+      sql`${t.role} in ('chairman', 'vice_chairman', 'cashier', 'member')`,
+    ),
     check("members_status_check", sql`${t.status} in ('invited', 'active', 'inactive')`),
     check("members_language_check", sql`${t.language} in ('en', 'hi')`),
     check("members_phone_check", sql`${t.phone} ~ '^\\+91[6-9][0-9]{9}$'`),
@@ -331,7 +334,7 @@ export const loans = pgTable(
   ],
 );
 
-/** The repayment schedule, set by the President at approval. */
+/** The repayment schedule, set by the Vice Chairman at approval. */
 export const loanInstallments = pgTable(
   "loan_installments",
   {
@@ -618,7 +621,7 @@ export const pushSubscriptions = pgTable(
 
 /**
  * One closing per calendar month (YYYY-MM). The Cashier counts cash and reads the bank balance,
- * the Owner or President confirms, and a closed month refuses new cash entries dated in it. The
+ * the Chairman or Vice Chairman confirms, and a closed month refuses new cash entries dated in it. The
  * figures are stored on the row each time it is saved and frozen when it closes.
  */
 export const periodClosings = pgTable(
@@ -664,7 +667,7 @@ export const periodClosings = pgTable(
   ],
 );
 
-/** A notice from the Owner or President that every member reads, on Home and in a list. */
+/** A notice from the Chairman or Vice Chairman that every member reads, on Home and in a list. */
 export const announcements = pgTable(
   "announcements",
   {

@@ -7,19 +7,19 @@ import { createDb } from "@/lib/db/client";
 import { members, settings } from "@/lib/db/schema";
 import { resetDatabase } from "../helpers/db";
 
-/** The Owner's settings screen (S26). */
+/** The Chairman's settings screen (S26). */
 
 const testUrl = loadConfig().TEST_DATABASE_URL;
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
-const tokens = {} as Record<"owner" | "cashier", string>;
+const tokens = {} as Record<"chairman" | "cashier", string>;
 
 test.beforeAll(async () => {
   await resetDatabase(testUrl!);
   const handle = createDb(testUrl!);
   try {
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
-    for (const [i, role] of (["owner", "cashier"] as const).entries()) {
+    for (const [i, role] of (["chairman", "cashier"] as const).entries()) {
       const [row] = await handle.db
         .insert(members)
         .values({ name: `Test ${role}`, phone: `+91980000010${i}`, role, status: "active" })
@@ -47,7 +47,7 @@ test.beforeEach(async () => {
   }
 });
 
-async function signInAs(page: Page, role: "owner" | "cashier") {
+async function signInAs(page: Page, role: "chairman" | "cashier") {
   await page
     .context()
     .addCookies([{ name: SESSION_COOKIE, value: tokens[role], url: "http://localhost:3200" }]);
@@ -56,10 +56,10 @@ async function signInAs(page: Page, role: "owner" | "cashier") {
 const confirmation = (page: Page) =>
   page.getByRole("switch", { name: "Require member confirmation" });
 
-test("the Owner turns the confirmation switch off and it stays off after a reload", async ({
+test("the Chairman turns the confirmation switch off and it stays off after a reload", async ({
   page,
 }, info) => {
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto("/settings");
   await expect(confirmation(page)).toHaveAttribute("aria-checked", "true");
   await page.screenshot({ path: `test-results/settings-${info.project.name}.png`, fullPage: true });
@@ -81,14 +81,14 @@ test("the Owner turns the confirmation switch off and it stays off after a reloa
 });
 
 test("saving with no change says so", async ({ page }) => {
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto("/settings");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("No changes to save.")).toBeVisible();
 });
 
 test("a bad due day is explained and nothing is saved", async ({ page }) => {
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto("/settings");
   await page.getByLabel("Last on-time day of the month").fill("31");
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -97,7 +97,7 @@ test("a bad due day is explained and nothing is saved", async ({ page }) => {
 });
 
 test("loan limits can be set and cleared, categories added and removed", async ({ page }) => {
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto("/settings");
 
   await page.getByLabel("Maximum loan amount (₹)").fill("50,000");
@@ -123,7 +123,7 @@ test("loan limits can be set and cleared, categories added and removed", async (
 });
 
 test("duplicate category names are refused", async ({ page }) => {
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto("/settings");
   await page.getByLabel("Category 2").fill("meeting");
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -131,7 +131,7 @@ test("duplicate category names are refused", async ({ page }) => {
 });
 
 test("the page fits the screen", async ({ page }) => {
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto("/settings");
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -148,9 +148,9 @@ test("a Cashier is sent to the no-access page", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("the settings link opens from the Owner's More menu", async ({ page }) => {
+test("the settings link opens from the Chairman's More menu", async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 768, "the wide rail links straight to it");
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto("/more");
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page).toHaveURL(/\/settings$/);

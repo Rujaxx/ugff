@@ -32,7 +32,7 @@ describe.skipIf(!testUrl)("opening balance", () => {
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     [{ id: ownerId }] = await handle.db
       .insert(members)
-      .values({ name: "Owner", phone: "+919811111111", role: "owner", status: "active" })
+      .values({ name: "Chairman", phone: "+919811111111", role: "chairman", status: "active" })
       .returning({ id: members.id });
   });
 
@@ -137,7 +137,7 @@ describe.skipIf(!testUrl)("opening balance", () => {
       return method === "GET" ? getRoute(req) : putRoute(req);
     };
 
-    it("lets the Owner set it once; the second PUT is a 409", async () => {
+    it("lets the Chairman set it once; the second PUT is a 409", async () => {
       const cookie = await cookieFor(ownerId);
       const first = await call("PUT", cookie, { cashPaise: 100_000, bankPaise: 0 });
       expect(first.status).toBe(200);
@@ -148,7 +148,7 @@ describe.skipIf(!testUrl)("opening balance", () => {
       expect(data.openingBalance.set).toBe(true);
     });
 
-    it("refuses everyone but the Owner, and a visitor", async () => {
+    it("refuses everyone but the Chairman, and a visitor", async () => {
       const [{ id }] = await handle.db
         .insert(members)
         .values({ name: "Cash", phone: "+919822222222", role: "cashier", status: "active" })

@@ -10,7 +10,7 @@ import { maySubmitExpense } from "@/lib/services/expenses";
 import { getSettings } from "@/lib/services/settings";
 import { ExpenseForm } from "./expense-form";
 
-/** S17: ask for money the group is to spend. Members only while the Owner allows it. */
+/** S17: ask for money the group is to spend. Members only while the Chairman allows it. */
 export default async function NewExpensePage() {
   const session = await requireSession();
   const db = getDb();

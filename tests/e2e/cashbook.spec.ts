@@ -10,29 +10,29 @@ import {
   type Person,
 } from "../helpers/e2e";
 
-/** S22: the cash book from the President's menu. */
+/** S22: the cash book from the Vice Chairman's menu. */
 
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
-let president: Person;
+let vice_chairman: Person;
 let member: Person;
 let cashier: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
-  const owner = await addMember("Olive Owner", "owner");
-  president = await addMember("Priya President", "president");
+  const chairman = await addMember("Olive Chairman", "chairman");
+  vice_chairman = await addMember("Priya Vice Chairman", "vice_chairman");
   member = await addMember("Asha Verma");
   cashier = await addMember("Chetan Cashier", "cashier");
   await withDb((db) =>
     db.transaction((tx) =>
-      setOpeningBalance(tx, { actorId: owner.id, cashPaise: 12_450_000, bankPaise: 500_000 }),
+      setOpeningBalance(tx, { actorId: chairman.id, cashPaise: 12_450_000, bankPaise: 500_000 }),
     ),
   );
 });
 
-test("the President reads both accounts from the menu", async ({ page }) => {
-  await signInAs(page, president);
+test("the Vice Chairman reads both accounts from the menu", async ({ page }) => {
+  await signInAs(page, vice_chairman);
   await page.goto("/dashboard");
   await page
     .getByRole("navigation", { name: "Main navigation" })
@@ -52,8 +52,8 @@ test("a member has no cash book", async ({ page }) => {
   await expect(page).toHaveURL(/\/forbidden/);
 });
 
-test("the President records interest income with a review step", async ({ page }) => {
-  await signInAs(page, president);
+test("the Vice Chairman records interest income with a review step", async ({ page }) => {
+  await signInAs(page, vice_chairman);
   await page.goto("/cashbook?account=bank");
   await page.getByRole("button", { name: "Record income" }).click();
   await page.getByRole("radio", { name: "Bank", exact: true }).click();

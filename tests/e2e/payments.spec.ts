@@ -14,7 +14,7 @@ import { settleReminders } from "../helpers/e2e";
 /**
  * The first slice, end to end on a phone (T5.9): the Cashier records, the member confirms, the
  * receipt downloads; with confirmation OFF it posts at once; a member disputes a verified payment
- * and the Owner sees it flagged. Each test uses its own people so they do not depend on each other.
+ * and the Chairman sees it flagged. Each test uses its own people so they do not depend on each other.
  */
 
 const testUrl = loadConfig().TEST_DATABASE_URL;
@@ -33,9 +33,9 @@ test.beforeAll(async () => {
   } finally {
     await handle.pool.end();
   }
-  const owner = await seed("Olive Slice", "owner");
-  ownerId = owner.id;
-  ownerPhone = owner.phone;
+  const chairman = await seed("Olive Slice", "chairman");
+  ownerId = chairman.id;
+  ownerPhone = chairman.phone;
 });
 
 async function seed(name: string, role: string) {
@@ -152,7 +152,7 @@ test("OFF: Cashier records and it posts at once, with a receipt", async ({ page 
   await setConfirmation(true);
 });
 
-test("a member disputes a verified payment and the Owner sees it flagged", async ({ page }) => {
+test("a member disputes a verified payment and the Chairman sees it flagged", async ({ page }) => {
   await setConfirmation(true);
   const cashier = await seed("Cleo Slice Dispute", "cashier");
   const member = await seed("Ravi Slice Dispute", "member");
@@ -173,11 +173,13 @@ test("a member disputes a verified payment and the Owner sees it flagged", async
   await expect(sheet.getByText("Please write a few words (up to 300 characters).")).toBeVisible();
   await sheet.getByLabel("What is wrong?").fill("I paid half of this amount.");
   await sheet.getByRole("button", { name: "Send dispute" }).click();
-  await expect(page.getByText("Disputed. The Owner or President will look into it.")).toBeVisible();
+  await expect(
+    page.getByText("Disputed. The Chairman or Vice Chairman will look into it."),
+  ).toBeVisible();
   await expect(page.getByText("I paid half of this amount.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Dispute" })).toHaveCount(0);
 
-  // The Owner sees the flag in the list, filters to it, and reads the note on the detail.
+  // The Chairman sees the flag in the list, filters to it, and reads the note on the detail.
   await logIn(page, ownerPhone);
   await page.getByRole("link", { name: /Notifications, \d+ unread/ }).click();
   await expect(page.getByText(/Ravi Slice Dispute/).first()).toBeVisible();
@@ -187,7 +189,9 @@ test("a member disputes a verified payment and the Owner sees it flagged", async
   await page.getByRole("link", { name: "Disputed", exact: true }).click();
   await page.screenshot({ path: "shots/slice1-list.png" });
   await row.getByRole("link").first().click();
-  await expect(page.getByText("Disputed. The Owner or President will look into it.")).toBeVisible();
+  await expect(
+    page.getByText("Disputed. The Chairman or Vice Chairman will look into it."),
+  ).toBeVisible();
   await expect(page.getByText("I paid half of this amount.")).toBeVisible();
   await noSideScroll(page);
   await page.screenshot({ path: "shots/slice1-detail.png" });

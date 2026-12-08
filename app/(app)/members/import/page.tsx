@@ -39,10 +39,10 @@ const KEYS = [
   "again",
 ] as const satisfies readonly (keyof ImportLabels)[];
 
-/** S21 (import): the Owner adds the whole group from a pasted list or a CSV file. */
+/** S21 (import): the Chairman adds the whole group from a pasted list or a CSV file. */
 export default async function ImportMembersPage() {
   const session = await requireSession();
-  if (session.role !== "owner") redirect("/forbidden");
+  if (session.role !== "chairman") redirect("/forbidden");
 
   const t = await getTranslations("members");
   const labels = Object.fromEntries(

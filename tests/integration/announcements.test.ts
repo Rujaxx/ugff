@@ -13,8 +13,8 @@ const NOW = new Date("2026-12-08T04:30:00.000Z"); // 8 Dec 2026, IST
 
 describe.skipIf(!testUrl)("announcements (AT-25)", () => {
   let handle: DbHandle;
-  let owner: Viewer;
-  let president: Viewer;
+  let chairman: Viewer;
+  let vice_chairman: Viewer;
   let cashier: Viewer;
   let asha: Viewer;
   let phone = 0;
@@ -48,8 +48,8 @@ describe.skipIf(!testUrl)("announcements (AT-25)", () => {
   beforeEach(async () => {
     await resetDatabase(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
-    owner = await add("Olive", "owner");
-    president = await add("Priya", "president");
+    chairman = await add("Olive", "chairman");
+    vice_chairman = await add("Priya", "vice_chairman");
     cashier = await add("Chetan", "cashier");
     asha = await add("Asha", "member");
     await add("Gone", "member", "inactive");
@@ -59,67 +59,69 @@ describe.skipIf(!testUrl)("announcements (AT-25)", () => {
     await handle.pool.end();
   });
 
-  it("is posted by the Owner or President, not by anyone else", async () => {
-    await post(owner);
-    await post(president);
+  it("is posted by the Chairman or Vice Chairman, not by anyone else", async () => {
+    await post(chairman);
+    await post(vice_chairman);
     await expect(post(cashier)).rejects.toMatchObject({ code: "forbidden" });
     await expect(post(asha)).rejects.toMatchObject({ code: "forbidden" });
   });
 
   it("is seen by every member, pinned first, then newest", async () => {
-    await post(owner, { title: "Old" });
-    await post(president, { title: "Pinned", pinned: true });
-    await post(owner, { title: "New" });
-    for (const viewer of [asha, cashier, president, owner]) {
+    await post(chairman, { title: "Old" });
+    await post(vice_chairman, { title: "Pinned", pinned: true });
+    await post(chairman, { title: "New" });
+    for (const viewer of [asha, cashier, vice_chairman, chairman]) {
       expect((await read(viewer)).map((a) => a.title)).toEqual(["Pinned", "New", "Old"]);
     }
   });
 
   it("notifies every active member except the poster, once", async () => {
-    await post(owner);
+    await post(chairman);
     const count = async (id: string) =>
       (await handle.db.select().from(notifications).where(eq(notifications.memberId, id))).filter(
         (n) => n.type === "announcement_posted",
       ).length;
     expect(await count(asha.id)).toBe(1);
     expect(await count(cashier.id)).toBe(1);
-    expect(await count(president.id)).toBe(1);
-    expect(await count(owner.id)).toBe(0);
+    expect(await count(vice_chairman.id)).toBe(1);
+    expect(await count(chairman.id)).toBe(0);
     expect((await handle.db.select().from(notifications)).length).toBe(3);
   });
 
   it("disappears after its end date, and one with no date stays", async () => {
-    await post(owner, { title: "Short", endsOn: "2026-12-10" });
-    await post(owner, { title: "Open" });
+    await post(chairman, { title: "Short", endsOn: "2026-12-10" });
+    await post(chairman, { title: "Open" });
     expect((await read(asha)).map((a) => a.title).sort()).toEqual(["Open", "Short"]);
     const later = new Date("2026-12-11T04:30:00.000Z");
     expect((await read(asha, false, later)).map((a) => a.title)).toEqual(["Open"]);
-    // The Owner can still look back at the ended one.
-    expect((await read(owner, true, later)).map((a) => a.active)).toEqual([false, true].reverse());
+    // The Chairman can still look back at the ended one.
+    expect((await read(chairman, true, later)).map((a) => a.active)).toEqual(
+      [false, true].reverse(),
+    );
   });
 
   it("refuses an end date in the past", async () => {
-    await expect(post(owner, { endsOn: "2026-12-07" })).rejects.toMatchObject({
+    await expect(post(chairman, { endsOn: "2026-12-07" })).rejects.toMatchObject({
       code: "invalid_input",
     });
   });
 
-  it("is ended early by the poster or the Owner, and leaves Home at once", async () => {
-    const { id } = await post(president, { title: "Soon over" });
+  it("is ended early by the poster or the Chairman, and leaves Home at once", async () => {
+    const { id } = await post(vice_chairman, { title: "Soon over" });
     await expect(
       tx((t) => endAnnouncement(t, { actor: asha, id, now: NOW })),
     ).rejects.toMatchObject({ code: "forbidden" });
-    const other = await add("Pia", "president");
+    const other = await add("Pia", "vice_chairman");
     await expect(
       tx((t) => endAnnouncement(t, { actor: other, id, now: NOW })),
     ).rejects.toMatchObject({ code: "forbidden" });
-    expect((await read(president))[0]!.canEnd).toBe(true);
+    expect((await read(vice_chairman))[0]!.canEnd).toBe(true);
     expect((await read(other))[0]!.canEnd).toBe(false);
-    expect((await read(owner))[0]!.canEnd).toBe(true);
-    await tx((t) => endAnnouncement(t, { actor: president, id, now: NOW }));
+    expect((await read(chairman))[0]!.canEnd).toBe(true);
+    await tx((t) => endAnnouncement(t, { actor: vice_chairman, id, now: NOW }));
     expect(await read(asha)).toEqual([]);
     await expect(
-      tx((t) => endAnnouncement(t, { actor: owner, id, now: NOW })),
+      tx((t) => endAnnouncement(t, { actor: chairman, id, now: NOW })),
     ).rejects.toMatchObject({ code: "wrong_state" });
     expect((await handle.db.select({ a: auditLog.action }).from(auditLog)).map((r) => r.a)).toEqual(
       expect.arrayContaining(["announcement.post", "announcement.end"]),

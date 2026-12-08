@@ -7,7 +7,7 @@ import {
   correctionsQuerySchema,
 } from "@/lib/validation/correction.schema";
 
-/** GET /api/corrections: Owner, President and Cashier. */
+/** GET /api/corrections: Chairman, Vice Chairman and Cashier. */
 export const GET = withHandler(async ({ requireSession, query, db }) => {
   const session = await requireSession();
   requireRole(session, STAFF_ROLES);

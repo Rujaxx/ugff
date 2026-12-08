@@ -14,7 +14,7 @@ export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 const day = z.iso.date("Enter a date, like 2026-12-03.");
 
 /**
- * `GET /api/audit`. `actor` is honoured only for the Owner and President; everyone else always
+ * `GET /api/audit`. `actor` is honoured only for the Chairman and Vice Chairman; everyone else always
  * gets their own actions.
  */
 export const auditQuerySchema = z.object({

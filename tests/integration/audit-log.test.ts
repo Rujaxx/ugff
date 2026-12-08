@@ -17,8 +17,8 @@ const NOW = new Date("2026-12-08T04:30:00.000Z");
 
 describe.skipIf(!testUrl)("audit log (AUD-02)", () => {
   let handle: DbHandle;
-  let owner: Viewer;
-  let president: Viewer;
+  let chairman: Viewer;
+  let vice_chairman: Viewer;
   let cashier: Viewer;
   let asha: Viewer;
   let phone = 0;
@@ -50,12 +50,12 @@ describe.skipIf(!testUrl)("audit log (AUD-02)", () => {
     await resetDatabase(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     await seedContributionRules(handle.db);
-    owner = await add("Olive", "owner");
-    president = await add("Priya", "president");
+    chairman = await add("Olive", "chairman");
+    vice_chairman = await add("Priya", "vice_chairman");
     cashier = await add("Chetan", "cashier");
     asha = await add("Asha", "member");
     await tx((t) =>
-      updateSettings(t, { actorId: owner.id, changes: { requireMemberConfirmation: false } }),
+      updateSettings(t, { actorId: chairman.id, changes: { requireMemberConfirmation: false } }),
     );
     await tx((t) =>
       recordPayment(t, {
@@ -76,8 +76,8 @@ describe.skipIf(!testUrl)("audit log (AUD-02)", () => {
     await handle.pool.end();
   });
 
-  it("shows the Owner everything", async () => {
-    const seen = await actions(owner);
+  it("shows the Chairman everything", async () => {
+    const seen = await actions(chairman);
     expect(seen).toEqual(
       expect.arrayContaining([
         "settings.update",
@@ -88,11 +88,11 @@ describe.skipIf(!testUrl)("audit log (AUD-02)", () => {
     );
   });
 
-  it("shows the President loans, expenses, payments, corrections and member changes only", async () => {
+  it("shows the Vice Chairman loans, expenses, payments, corrections and member changes only", async () => {
     await tx((t) =>
-      audit.log(t, { actorId: owner.id, action: "member.update", entityType: "members" }),
+      audit.log(t, { actorId: chairman.id, action: "member.update", entityType: "members" }),
     );
-    const seen = await actions(president);
+    const seen = await actions(vice_chairman);
     expect(seen).toContain("payment.record");
     expect(seen).toContain("member.update");
     expect(seen).not.toContain("settings.update");
@@ -108,21 +108,21 @@ describe.skipIf(!testUrl)("audit log (AUD-02)", () => {
   });
 
   it("filters by entity, actor and date", async () => {
-    expect(await actions(owner, { entity: "payments" })).toEqual(["payment.record"]);
-    expect(await actions(owner, { entity: "settings" })).toEqual(["settings.update"]);
-    expect((await actions(owner, { entity: "logins" })).sort()).toEqual([
+    expect(await actions(chairman, { entity: "payments" })).toEqual(["payment.record"]);
+    expect(await actions(chairman, { entity: "settings" })).toEqual(["settings.update"]);
+    expect((await actions(chairman, { entity: "logins" })).sort()).toEqual([
       "auth.login",
       "auth.login_failed",
     ]);
-    expect(await actions(owner, { actorId: cashier.id })).toEqual(["payment.record"]);
-    expect(await actions(owner, { from: "2999-01-01" })).toEqual([]);
-    expect(await actions(owner, { to: "2000-01-01" })).toEqual([]);
+    expect(await actions(chairman, { actorId: cashier.id })).toEqual(["payment.record"]);
+    expect(await actions(chairman, { from: "2999-01-01" })).toEqual([]);
+    expect(await actions(chairman, { to: "2000-01-01" })).toEqual([]);
     const today = istDate(new Date());
-    expect((await actions(owner, { from: today, to: today })).length).toBeGreaterThan(0);
+    expect((await actions(chairman, { from: today, to: today })).length).toBeGreaterThan(0);
   });
 
   it("says who and what in data: actor, member, amount, before and after", async () => {
-    const { items } = await listAudit(handle.db, { viewer: owner, entity: "payments" });
+    const { items } = await listAudit(handle.db, { viewer: chairman, entity: "payments" });
     const first = items[0];
     expect(first).toMatchObject({ kind: "entry" });
     if (first?.kind !== "entry") throw new Error("expected an entry");
@@ -133,7 +133,7 @@ describe.skipIf(!testUrl)("audit log (AUD-02)", () => {
       before: null,
     });
     expect(first.entry.after).toMatchObject({ amountPaise: 100000, method: "cash" });
-    const [settings] = (await listAudit(handle.db, { viewer: owner, entity: "settings" })).items;
+    const [settings] = (await listAudit(handle.db, { viewer: chairman, entity: "settings" })).items;
     if (settings?.kind !== "entry") throw new Error("expected an entry");
     expect(settings.entry.before).not.toBeNull();
     expect(settings.entry.after).not.toBeNull();
@@ -145,12 +145,12 @@ describe.skipIf(!testUrl)("audit log (AUD-02)", () => {
       now: NOW,
       items: [
         { memberId: asha.id, amountPaise: 10000, method: "cash", paidOn: "2026-12-08" },
-        { memberId: owner.id, amountPaise: 10000, method: "cash", paidOn: "2026-12-08" },
-        { memberId: president.id, amountPaise: 10000, method: "cash", paidOn: "2026-12-08" },
+        { memberId: chairman.id, amountPaise: 10000, method: "cash", paidOn: "2026-12-08" },
+        { memberId: vice_chairman.id, amountPaise: 10000, method: "cash", paidOn: "2026-12-08" },
       ],
     });
     expect(outcome.succeeded).toBe(3);
-    const { items } = await listAudit(handle.db, { viewer: owner, entity: "payments" });
+    const { items } = await listAudit(handle.db, { viewer: chairman, entity: "payments" });
     const batches = items.filter((i) => i.kind === "batch");
     expect(batches).toHaveLength(1);
     const batch = batches[0]!;
@@ -163,11 +163,11 @@ describe.skipIf(!testUrl)("audit log (AUD-02)", () => {
   });
 
   it("pages with a cursor", async () => {
-    const first = await listAudit(handle.db, { viewer: owner, limit: 2 });
+    const first = await listAudit(handle.db, { viewer: chairman, limit: 2 });
     expect(first.items.length).toBeGreaterThan(0);
     expect(first.nextBefore).not.toBeNull();
     const second = await listAudit(handle.db, {
-      viewer: owner,
+      viewer: chairman,
       limit: 50,
       before: first.nextBefore!,
     });

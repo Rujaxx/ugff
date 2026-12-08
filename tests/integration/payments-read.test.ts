@@ -24,7 +24,7 @@ const NOW = new Date("2026-12-04T04:30:00.000Z");
 
 describe.skipIf(!testUrl)("payment list and detail (MEM-25, S09, S12)", () => {
   let handle: DbHandle;
-  let owner: Actor;
+  let chairman: Actor;
   let cashier: Actor;
   let asha: Actor;
   let ravi: Actor;
@@ -79,7 +79,7 @@ describe.skipIf(!testUrl)("payment list and detail (MEM-25, S09, S12)", () => {
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     await seedContributionRules(handle.db);
-    owner = await add("Owner", "owner");
+    chairman = await add("Chairman", "chairman");
     cashier = await add("Cleo", "cashier");
     asha = await add("Asha");
     ravi = await add("Ravi");
@@ -89,7 +89,7 @@ describe.skipIf(!testUrl)("payment list and detail (MEM-25, S09, S12)", () => {
     await tx((t) => confirmPayment(t, { paymentId: verified, actor: asha, now: NOW }));
     rejected = (await record(asha.id, { paidOn: "2026-11-20" })).id;
     await tx((t) =>
-      rejectPayment(t, { paymentId: rejected, actor: owner, reason: "No", now: NOW }),
+      rejectPayment(t, { paymentId: rejected, actor: chairman, reason: "No", now: NOW }),
     );
     ravis = (await record(ravi.id)).id;
     await tx((t) =>
@@ -115,7 +115,9 @@ describe.skipIf(!testUrl)("payment list and detail (MEM-25, S09, S12)", () => {
 
     it("filters by status chip", async () => {
       const ids = async (status: "awaiting" | "verified" | "rejected" | "disputed") =>
-        (await listPayments(handle.db, { viewer: viewer(owner), status })).items.map((i) => i.id);
+        (await listPayments(handle.db, { viewer: viewer(chairman), status })).items.map(
+          (i) => i.id,
+        );
       expect(await ids("awaiting")).toEqual([ravis, pending]);
       expect(await ids("verified")).toEqual([verified]);
       expect(await ids("rejected")).toEqual([rejected]);
@@ -123,18 +125,18 @@ describe.skipIf(!testUrl)("payment list and detail (MEM-25, S09, S12)", () => {
     });
 
     it("filters by month paid and by method", async () => {
-      const nov = await listPayments(handle.db, { viewer: viewer(owner), period: "2026-11" });
+      const nov = await listPayments(handle.db, { viewer: viewer(chairman), period: "2026-11" });
       expect(nov.items.map((i) => i.id)).toEqual([rejected]);
-      const upi = await listPayments(handle.db, { viewer: viewer(owner), method: "upi" });
+      const upi = await listPayments(handle.db, { viewer: viewer(chairman), method: "upi" });
       expect(upi.items.map((i) => i.id)).toEqual([verified]);
     });
 
     it("pages with a cursor", async () => {
-      const one = await listPayments(handle.db, { viewer: viewer(owner), limit: 2 });
+      const one = await listPayments(handle.db, { viewer: viewer(chairman), limit: 2 });
       expect(one.items).toHaveLength(2);
       expect(one.nextBefore).not.toBeNull();
       const two = await listPayments(handle.db, {
-        viewer: viewer(owner),
+        viewer: viewer(chairman),
         limit: 2,
         before: new Date(one.nextBefore!),
       });
@@ -189,8 +191,13 @@ describe.skipIf(!testUrl)("payment list and detail (MEM-25, S09, S12)", () => {
       expect((missing as AppError).code).toBe("not_found");
     });
 
-    it("GET /api/payments/:id works for the owner and refuses a stranger with 404", async () => {
-      const ok = await call(owner, detailGet, `http://ugff.test/api/payments/${pending}`, pending);
+    it("GET /api/payments/:id works for the chairman and refuses a stranger with 404", async () => {
+      const ok = await call(
+        chairman,
+        detailGet,
+        `http://ugff.test/api/payments/${pending}`,
+        pending,
+      );
       expect(ok.status).toBe(200);
       const no = await call(ravi, detailGet, `http://ugff.test/api/payments/${pending}`, pending);
       expect(no.status).toBe(404);

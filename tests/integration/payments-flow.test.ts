@@ -40,8 +40,8 @@ const NOW = new Date("2026-12-04T04:30:00.000Z");
 
 describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
   let handle: DbHandle;
-  let owner: Actor;
-  let president: Actor;
+  let chairman: Actor;
+  let vice_chairman: Actor;
   let cashier: Actor;
   let phoneSeq = 0;
 
@@ -61,7 +61,9 @@ describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
     fn: (t: Parameters<Parameters<typeof handle.db.transaction>[0]>[0]) => Promise<T>,
   ) => handle.db.transaction(fn);
   const setConfirmation = (on: boolean) =>
-    tx((t) => updateSettings(t, { actorId: owner.id, changes: { requireMemberConfirmation: on } }));
+    tx((t) =>
+      updateSettings(t, { actorId: chairman.id, changes: { requireMemberConfirmation: on } }),
+    );
   const record = async (
     memberId: string,
     over: Partial<RecordPaymentInput> = {},
@@ -115,8 +117,8 @@ describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     await seedContributionRules(handle.db);
-    owner = await add("Owner", "owner");
-    president = await add("Pres", "president");
+    chairman = await add("Chairman", "chairman");
+    vice_chairman = await add("Pres", "vice_chairman");
     cashier = await add("Cleo", "cashier");
   });
   afterAll(async () => {
@@ -203,15 +205,15 @@ describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
     });
   });
 
-  describe("Owner or President verifies", () => {
-    it("lets the Owner verify, and tells the member and the recorder", async () => {
+  describe("Chairman or Vice Chairman verifies", () => {
+    it("lets the Chairman verify, and tells the member and the recorder", async () => {
       const eli = await add("Eli");
       const p = await record(eli.id);
-      const { payment } = await verify(p.id, owner);
+      const { payment } = await verify(p.id, chairman);
       expect(payment).toMatchObject({
         status: "verified",
         verifiedVia: "staff",
-        verifiedBy: owner.id,
+        verifiedBy: chairman.id,
       });
       expect(payment.receiptNo).not.toBeNull();
       expect(await entriesOf(p.id)).toHaveLength(1);
@@ -229,19 +231,19 @@ describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
 
     it("refuses verifying your own entry while confirmation is ON (ROLE-04), allows it when OFF", async () => {
       const gus = await add("Gus");
-      const p = await record(gus.id, {}, president);
-      const e = await fail(verify(p.id, president));
+      const p = await record(gus.id, {}, vice_chairman);
+      const e = await fail(verify(p.id, vice_chairman));
       expect(e.code).toBe("self_approval");
       expect(e.status).toBe(422);
       expect((await row(p.id)).status).toBe("pending_verification");
-      // The Owner may.
-      await verify(p.id, owner);
+      // The Chairman may.
+      await verify(p.id, chairman);
 
       const hal = await add("Hal");
-      const q = await record(hal.id, {}, president);
+      const q = await record(hal.id, {}, vice_chairman);
       await setConfirmation(false);
       try {
-        await verify(q.id, president);
+        await verify(q.id, vice_chairman);
       } finally {
         await setConfirmation(true);
       }
@@ -251,18 +253,21 @@ describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
     it("cannot verify twice or after a rejection (409)", async () => {
       const ian = await add("Ian");
       const p = await record(ian.id);
-      await verify(p.id, owner);
-      expect((await fail(verify(p.id, president))).code).toBe("wrong_state");
+      await verify(p.id, chairman);
+      expect((await fail(verify(p.id, vice_chairman))).code).toBe("wrong_state");
       const q = await record(ian.id);
-      await reject(q.id, owner);
-      expect((await fail(verify(q.id, owner))).code).toBe("wrong_state");
+      await reject(q.id, chairman);
+      expect((await fail(verify(q.id, chairman))).code).toBe("wrong_state");
     });
 
     it("does not blow the due when two payments of one member are verified at once", async () => {
       const jo = await add("Jo");
       const a = await record(jo.id);
       const b = await record(jo.id);
-      const results = await Promise.allSettled([verify(a.id, owner), verify(b.id, president)]);
+      const results = await Promise.allSettled([
+        verify(a.id, chairman),
+        verify(b.id, vice_chairman),
+      ]);
       expect(results.map((r) => r.status)).toEqual(["fulfilled", "fulfilled"]);
       const dueIds = [...(await allocsOf(a.id)), ...(await allocsOf(b.id))].map((x) => x.dueId);
       expect(new Set(dueIds).size).toBe(2); // two different months, not the same one twice
@@ -273,7 +278,10 @@ describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
     it("two parallel verifies make exactly one cash entry; the loser gets 409", async () => {
       const kai = await add("Kai");
       const p = await record(kai.id);
-      const results = await Promise.allSettled([verify(p.id, owner), verify(p.id, president)]);
+      const results = await Promise.allSettled([
+        verify(p.id, chairman),
+        verify(p.id, vice_chairman),
+      ]);
       expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
       const lost = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
       expect((lost.reason as AppError).code).toBe("wrong_state");
@@ -285,12 +293,12 @@ describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
     it("a confirm racing a verify, or a reject, also decides once", async () => {
       const lia = await add("Lia");
       const p = await record(lia.id);
-      const r1 = await Promise.allSettled([confirm(p.id, lia), verify(p.id, owner)]);
+      const r1 = await Promise.allSettled([confirm(p.id, lia), verify(p.id, chairman)]);
       expect(r1.filter((r) => r.status === "fulfilled")).toHaveLength(1);
       expect(await entriesOf(p.id)).toHaveLength(1);
 
       const q = await record(lia.id);
-      const r2 = await Promise.allSettled([reject(q.id, owner), verify(q.id, president)]);
+      const r2 = await Promise.allSettled([reject(q.id, chairman), verify(q.id, vice_chairman)]);
       expect(r2.filter((r) => r.status === "fulfilled")).toHaveLength(1);
       const status = (await row(q.id)).status;
       expect(await entriesOf(q.id)).toHaveLength(status === "verified" ? 1 : 0);
@@ -301,7 +309,7 @@ describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
     it("rejects with a reason, changes no money, and tells the member and the recorder", async () => {
       const max = await add("Max");
       const p = await record(max.id);
-      const { payment } = await reject(p.id, president, "Wrong amount");
+      const { payment } = await reject(p.id, vice_chairman, "Wrong amount");
       expect(payment.status).toBe("rejected");
       expect(payment.receiptNo).toBeNull();
       expect(await allocsOf(p.id)).toHaveLength(0);
@@ -316,7 +324,7 @@ describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
       expect(log.after).toMatchObject({ reason: "Wrong amount" });
     });
 
-    it("is for the Owner and President only", async () => {
+    it("is for the Chairman and Vice Chairman only", async () => {
       const nia = await add("Nia");
       const p = await record(nia.id);
       expect((await fail(reject(p.id, cashier))).code).toBe("forbidden");
@@ -325,7 +333,7 @@ describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
   });
 
   describe("dispute", () => {
-    it("flags a pending payment and tells the Owner, President and recorder", async () => {
+    it("flags a pending payment and tells the Chairman, Vice Chairman and recorder", async () => {
       const oz = await add("Oz");
       const p = await record(oz.id);
       const { payment } = await dispute(p.id, oz, "Never paid this");
@@ -334,7 +342,7 @@ describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
         memberResponse: "disputed",
         disputeNote: "Never paid this",
       });
-      for (const who of [owner, president, cashier]) {
+      for (const who of [chairman, vice_chairman, cashier]) {
         expect(await notesFor(who.id, "payment_disputed")).not.toHaveLength(0);
       }
       expect(await notesFor(oz.id, "payment_disputed")).toHaveLength(0);
@@ -358,16 +366,16 @@ describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
       const other = await add("Someone");
       const p = await record(raj.id);
       expect((await fail(dispute(p.id, other))).code).toBe("forbidden");
-      expect((await fail(dispute(p.id, owner))).code).toBe("forbidden");
+      expect((await fail(dispute(p.id, chairman))).code).toBe("forbidden");
       await dispute(p.id, raj);
       expect((await fail(dispute(p.id, raj))).code).toBe("wrong_state");
       const q = await record(raj.id);
-      await reject(q.id, owner);
+      await reject(q.id, chairman);
       expect((await fail(dispute(q.id, raj))).code).toBe("wrong_state");
     });
 
     it("an unknown payment is 404", async () => {
-      const e = await fail(dispute("00000000-0000-4000-8000-000000000000", owner));
+      const e = await fail(dispute("00000000-0000-4000-8000-000000000000", chairman));
       expect(e.code).toBe("not_found");
     });
   });
@@ -381,7 +389,7 @@ describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
       const p = await record(una.id);
       await confirm(p.id, una);
       await dispute(p.id, una);
-      await clear(p.id, president);
+      await clear(p.id, vice_chairman);
 
       expect(await row(p.id)).toMatchObject({
         status: "verified",
@@ -406,21 +414,21 @@ describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
       const vic = await add("Vic");
       const pending = await record(vic.id);
       await dispute(pending.id, vic);
-      expect((await fail(clear(pending.id, owner))).code).toBe("wrong_state");
+      expect((await fail(clear(pending.id, chairman))).code).toBe("wrong_state");
 
-      const own = await record(vic.id, {}, president);
-      await verify(own.id, owner);
+      const own = await record(vic.id, {}, vice_chairman);
+      await verify(own.id, chairman);
       await dispute(own.id, vic);
       expect((await fail(clear(own.id, cashier))).code).toBe("forbidden");
-      expect((await fail(clear(own.id, president))).code).toBe("self_approval");
-      await clear(own.id, owner);
-      expect((await fail(clear(own.id, owner))).code).toBe("wrong_state");
+      expect((await fail(clear(own.id, vice_chairman))).code).toBe("self_approval");
+      await clear(own.id, chairman);
+      expect((await fail(clear(own.id, chairman))).code).toBe("wrong_state");
     });
 
     it("a rejected payment carries its reason", async () => {
       const wes = await add("Wes");
       const p = await record(wes.id);
-      await reject(p.id, owner, "Wrong amount");
+      await reject(p.id, chairman, "Wrong amount");
       expect((await getPaymentDetail(handle.db, wes, p.id)).rejectReason).toBe("Wrong amount");
     });
   });
@@ -444,7 +452,7 @@ describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
     it("confirm, dispute, verify and reject work for the right people", async () => {
       const tom = await add("Tom");
       tokens.tom = (await createSession(handle.db, tom.id)).token;
-      tokens.owner = (await createSession(handle.db, owner.id)).token;
+      tokens.chairman = (await createSession(handle.db, chairman.id)).token;
       tokens.cashier = (await createSession(handle.db, cashier.id)).token;
 
       const a = await record(tom.id);
@@ -454,13 +462,13 @@ describe.skipIf(!testUrl)("payment flow (AT-06, AT-07)", () => {
 
       const b = await record(tom.id);
       expect((await call(verifyRoute, "cashier", b.id)).status).toBe(403);
-      expect((await call(verifyRoute, "owner", b.id)).status).toBe(200);
-      expect((await call(verifyRoute, "owner", b.id)).status).toBe(409);
+      expect((await call(verifyRoute, "chairman", b.id)).status).toBe(200);
+      expect((await call(verifyRoute, "chairman", b.id)).status).toBe(409);
 
       const c = await record(tom.id);
-      expect((await call(rejectRoute, "owner", c.id, {})).status).toBe(400); // reason needed
-      expect((await call(rejectRoute, "owner", c.id, { reason: "Duplicate" })).status).toBe(200);
-      expect((await call(verifyRoute, "owner", "nope")).status).toBe(400);
+      expect((await call(rejectRoute, "chairman", c.id, {})).status).toBe(400); // reason needed
+      expect((await call(rejectRoute, "chairman", c.id, { reason: "Duplicate" })).status).toBe(200);
+      expect((await call(verifyRoute, "chairman", "nope")).status).toBe(400);
     });
   });
 });

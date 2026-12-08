@@ -12,10 +12,10 @@ import { ApprovalList, type ApprovalLabels, type ApprovalRow } from "./approval-
 /** The types that have items today; each later module adds its own. */
 const KINDS: ApprovalKind[] = ["loan", "expense", "correction", "repayment", "payment"];
 
-/** S07: what is waiting for the Owner or President. */
+/** S07: what is waiting for the Chairman or Vice Chairman. */
 export default async function ApprovalsPage({ searchParams }: PageProps<"/approvals">) {
   const session = await requireSession();
-  if (session.role !== "owner" && session.role !== "president") redirect("/forbidden");
+  if (session.role !== "chairman" && session.role !== "vice_chairman") redirect("/forbidden");
 
   const raw = (await searchParams).type;
   const type = KINDS.find((k) => k === (Array.isArray(raw) ? raw[0] : raw));

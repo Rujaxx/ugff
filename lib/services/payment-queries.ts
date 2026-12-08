@@ -223,7 +223,7 @@ export async function getPaymentDetail(
     viewer: {
       isOwnPayment: p.memberId === viewer.id,
       isRecorder: p.recordedBy === viewer.id,
-      canDecide: viewer.role === "owner" || viewer.role === "president",
+      canDecide: viewer.role === "chairman" || viewer.role === "vice_chairman",
     },
   };
 }

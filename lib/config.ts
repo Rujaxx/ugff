@@ -23,8 +23,8 @@ const envSchema = z.object({
   // The public address (https://your-app.vercel.app), used in invite and reset links.
   APP_URL: optional(z.string().url("must be a full URL such as https://your-app.vercel.app")),
   // Same rules as everywhere else a phone number is accepted; the value is normalised.
-  OWNER_PHONE: optional(phoneSchema),
-  OWNER_PASSWORD: optional(z.string().min(10, "must be at least 10 characters")),
+  CHAIRMAN_PHONE: optional(phoneSchema),
+  CHAIRMAN_PASSWORD: optional(z.string().min(10, "must be at least 10 characters")),
   VAPID_PUBLIC_KEY: optional(z.string().min(1)),
   VAPID_PRIVATE_KEY: optional(z.string().min(1)),
   VAPID_SUBJECT: optional(z.string().min(1)),

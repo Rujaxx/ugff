@@ -15,25 +15,25 @@ import {
 
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
-let owner: Person;
-let president: Person;
+let chairman: Person;
+let vice_chairman: Person;
 let cashier: Person;
 let asha: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
-  owner = await addMember("Olive Owner", "owner");
-  president = await addMember("Priya President", "president");
+  chairman = await addMember("Olive Chairman", "chairman");
+  vice_chairman = await addMember("Priya Vice Chairman", "vice_chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
   asha = await addMember("Asha Verma");
   await withDb((db) =>
     db.transaction((tx) =>
-      setOpeningBalance(tx, { actorId: owner.id, cashPaise: 1000000, bankPaise: 0 }),
+      setOpeningBalance(tx, { actorId: chairman.id, cashPaise: 1000000, bankPaise: 0 }),
     ),
   );
 });
 
-test("an expense goes from the Cashier to the President and is paid", async ({ page }) => {
+test("an expense goes from the Cashier to the Vice Chairman and is paid", async ({ page }) => {
   await signInAs(page, cashier);
   await page.goto("/dashboard");
   await page.getByTestId("home-expenses").getByRole("link", { name: "Submit an expense" }).click();
@@ -49,7 +49,7 @@ test("an expense goes from the Cashier to the President and is paid", async ({ p
   await expect(page.getByRole("main")).toContainText("Your approver has been notified.");
   const url = page.url().split("?")[0]!;
 
-  await signInAs(page, president);
+  await signInAs(page, vice_chairman);
   await page.goto("/approvals?type=expense");
   await page.getByRole("link", { name: /Expense · Chetan Cashier/ }).click();
   await expect(page).toHaveURL(url);
@@ -87,7 +87,7 @@ test("approving above the balance is blocked, and a rejection shows its reason",
   await expect(page.getByTestId("expense-amount")).toHaveText("₹50,000");
   const url = page.url().split("?")[0]!;
 
-  await signInAs(page, president);
+  await signInAs(page, vice_chairman);
   await page.goto(url);
   await page.getByRole("button", { name: "Approve…" }).click();
   const sheet = page.getByRole("dialog");
@@ -101,7 +101,7 @@ test("approving above the balance is blocked, and a rejection shows its reason",
   await expect(page.getByRole("button", { name: "Approve…" })).toHaveCount(0);
 });
 
-test("a member sees expenses only once the Owner allows it, and can withdraw one", async ({
+test("a member sees expenses only once the Chairman allows it, and can withdraw one", async ({
   page,
 }) => {
   await signInAs(page, asha);
@@ -112,7 +112,7 @@ test("a member sees expenses only once the Owner allows it, and can withdraw one
 
   await withDb((db) =>
     db.transaction((tx) =>
-      updateSettings(tx, { actorId: owner.id, changes: { membersCanSubmitExpenses: true } }),
+      updateSettings(tx, { actorId: chairman.id, changes: { membersCanSubmitExpenses: true } }),
     ),
   );
   await page.goto("/dashboard");

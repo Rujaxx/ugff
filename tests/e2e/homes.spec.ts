@@ -15,15 +15,15 @@ import {
 
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
-let owner: Person;
-let president: Person;
+let chairman: Person;
+let vice_chairman: Person;
 let cashier: Person;
 let asha: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
-  owner = await addMember("Olive Owner", "owner");
-  president = await addMember("Priya President", "president");
+  chairman = await addMember("Olive Chairman", "chairman");
+  vice_chairman = await addMember("Priya Vice Chairman", "vice_chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
   asha = await addMember("Asha Verma");
   const rahul = await addMember("Rahul Shah");
@@ -86,8 +86,8 @@ test("the Cashier reminds an overdue member once a day", async ({ page }) => {
   await expect(page.getByRole("main")).toContainText("Please pay your Cashier");
 });
 
-test("the President sees what is waiting and opens it", async ({ page }) => {
-  await signInAs(page, president);
+test("the Vice Chairman sees what is waiting and opens it", async ({ page }) => {
+  await signInAs(page, vice_chairman);
   await page.goto("/dashboard");
   await expect(page.getByTestId("waiting")).toContainText("Payments to verify");
   await expect(page.getByTestId("setup-checklist")).toHaveCount(0);
@@ -96,8 +96,8 @@ test("the President sees what is waiting and opens it", async ({ page }) => {
   await expect(page).toHaveURL(/\/approvals\?type=payment/);
 });
 
-test("the Owner also gets members, the checklist and the backup card", async ({ page }) => {
-  await signInAs(page, owner);
+test("the Chairman also gets members, the checklist and the backup card", async ({ page }) => {
+  await signInAs(page, chairman);
   await page.goto("/dashboard");
   await expect(page.getByTestId("tile-members")).toContainText("5 active of 5");
   await expect(page.getByTestId("setup-checklist")).toContainText("Set the opening balance");

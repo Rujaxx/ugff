@@ -7,10 +7,10 @@ import { getSettings } from "@/lib/services/settings";
 import { OpeningBalanceSection } from "./opening-balance-section";
 import { SettingsForm } from "./settings-form";
 
-/** S26: the Owner's settings. Everyone else is sent to the "no access" page. */
+/** S26: the Chairman's settings. Everyone else is sent to the "no access" page. */
 export default async function SettingsPage() {
   const session = await requireSession();
-  if (session.role !== "owner") redirect("/forbidden");
+  if (session.role !== "chairman") redirect("/forbidden");
 
   const db = getDb();
   const [t, settings, opening] = await Promise.all([

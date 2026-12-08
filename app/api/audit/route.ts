@@ -3,7 +3,7 @@ import { listAudit } from "@/lib/services/audit-log";
 import { auditQuerySchema } from "@/lib/validation/audit.schema";
 
 /**
- * GET /api/audit?entity=&actor=&from=&to=&before=: the Owner sees all, the President loans,
+ * GET /api/audit?entity=&actor=&from=&to=&before=: the Chairman sees all, the Vice Chairman loans,
  * expenses, payments, corrections and member changes, everyone else only their own actions.
  */
 export const GET = withHandler(async ({ requireSession, query, db }) => {

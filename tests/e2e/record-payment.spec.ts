@@ -26,7 +26,7 @@ test.beforeAll(async () => {
   } finally {
     await handle.pool.end();
   }
-  ownerId = (await seed("Olive Owner", "owner")).id;
+  ownerId = (await seed("Olive Chairman", "chairman")).id;
 });
 
 async function seed(name: string, role: string) {

@@ -14,10 +14,10 @@ export const GET = withHandler(async ({ requireSession, db }) => {
   };
 });
 
-/** POST /api/announcements: Owner and President post one. */
+/** POST /api/announcements: Chairman and Vice Chairman post one. */
 export const POST = withHandler(async ({ requireSession, body, db, ip }) => {
   const session = await requireSession();
-  requireRole(session, ["owner", "president"]);
+  requireRole(session, ["chairman", "vice_chairman"]);
   const data = await body(announcementSchema);
   const announcement = await db.transaction((tx) =>
     postAnnouncement(tx, { actor: { id: session.memberId, role: session.role }, data, ip }),

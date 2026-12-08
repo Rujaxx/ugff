@@ -15,7 +15,7 @@ export default async function ProfilePage() {
   const session = await requireSession();
   const [t, c] = await Promise.all([getTranslations("members"), getTranslations("common")]);
   const profile = await getProfile(getDb(), session.memberId);
-  const roleKey = profile.role as "owner" | "president" | "cashier" | "member";
+  const roleKey = profile.role as "chairman" | "vice_chairman" | "cashier" | "member";
 
   return (
     <section className="space-y-8">

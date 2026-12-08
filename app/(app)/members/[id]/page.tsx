@@ -14,15 +14,15 @@ import { getMemberDetail } from "@/lib/services/members";
 import { toLocale } from "@/lib/i18n";
 import { MemberActions } from "./member-actions";
 
-type RoleKey = "owner" | "president" | "cashier" | "member";
+type RoleKey = "chairman" | "vice_chairman" | "cashier" | "member";
 
-/** S20: one member. Owner and President see everything; the Cashier sees header and dues only. */
+/** S20: one member. Chairman and Vice Chairman see everything; the Cashier sees header and dues only. */
 export default async function MemberDetailPage({
   params,
   searchParams,
 }: PageProps<"/members/[id]">) {
   const session = await requireSession();
-  if (!["owner", "president", "cashier"].includes(session.role)) redirect("/forbidden");
+  if (!["chairman", "vice_chairman", "cashier"].includes(session.role)) redirect("/forbidden");
 
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -40,10 +40,10 @@ export default async function MemberDetailPage({
   ]);
   const locale = toLocale(rawLocale);
   const limited = session.role === "cashier";
-  const isOwner = session.role === "owner";
+  const isChairman = session.role === "chairman";
   // For someone who has already joined, the same one-time link resets the password.
   const resetting = detail.status === "active";
-  const impact = isOwner ? await deactivationImpact(getDb(), id) : null;
+  const impact = isChairman ? await deactivationImpact(getDb(), id) : null;
   const tabParam = Array.isArray(query.tab) ? query.tab[0] : query.tab;
   const tab = !limited && tabParam === "profile" ? "profile" : "dues";
   const thisMonth = detail.history.find(
@@ -55,7 +55,7 @@ export default async function MemberDetailPage({
       <header className="space-y-2">
         <div className="flex items-start justify-between gap-3">
           <h1 className="font-serif text-title">{detail.name}</h1>
-          {isOwner && impact ? (
+          {isChairman && impact ? (
             <MemberActions
               member={{
                 id: detail.id,
@@ -92,7 +92,7 @@ export default async function MemberDetailPage({
                 roleOptions: {
                   member: t("roles.member"),
                   cashier: t("roles.cashier"),
-                  president: t("roles.president"),
+                  vice_chairman: t("roles.vice_chairman"),
                 },
                 roleHint: t("actions.roleHint"),
                 errName: t("actions.errName"),

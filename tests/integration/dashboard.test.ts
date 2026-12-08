@@ -5,7 +5,7 @@ import { createDb, type DbHandle, type Tx } from "@/lib/db/client";
 import { seedContributionRules } from "@/lib/db/seed";
 import { members } from "@/lib/db/schema";
 import { lastExportAt, recordExport } from "@/lib/services/backup";
-import { overdueMembers, ownerOverview, ownMonth, waitingFor } from "@/lib/services/dashboard";
+import { overdueMembers, chairmanOverview, ownMonth, waitingFor } from "@/lib/services/dashboard";
 import { ensureDues, type Viewer } from "@/lib/services/dues";
 import { verifyPayment } from "@/lib/services/payment-flow";
 import { recordPayment } from "@/lib/services/payments";
@@ -17,8 +17,8 @@ const NOW = new Date("2026-12-08T04:30:00.000Z");
 
 describe.skipIf(!testUrl)("role homes", () => {
   let handle: DbHandle;
-  let owner: Viewer;
-  let president: Viewer;
+  let chairman: Viewer;
+  let vice_chairman: Viewer;
   let cashier: Viewer;
   let asha: Viewer;
   let phone = 0;
@@ -37,8 +37,8 @@ describe.skipIf(!testUrl)("role homes", () => {
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     await seedContributionRules(handle.db);
-    owner = await add("Olive", "owner");
-    president = await add("Priya", "president");
+    chairman = await add("Olive", "chairman");
+    vice_chairman = await add("Priya", "vice_chairman");
     cashier = await add("Chetan", "cashier");
     asha = await add("Asha", "member");
     await add("Newbie", "member", "invited");
@@ -60,19 +60,21 @@ describe.skipIf(!testUrl)("role homes", () => {
   it("counts only what the viewer may decide", async () => {
     const { payment } = await tx((t) =>
       recordPayment(t, {
-        actorId: president.id,
+        actorId: vice_chairman.id,
         now: NOW,
         data: { memberId: asha.id, amountPaise: 100000, method: "cash", paidOn: "2026-12-07" },
       }),
     );
-    expect(await waitingFor(handle.db, president, NOW)).toEqual([]);
-    expect(await waitingFor(handle.db, owner, NOW)).toMatchObject([{ kind: "payment", count: 1 }]);
-    await tx((t) => verifyPayment(t, { paymentId: payment.id, actor: owner, now: NOW }));
+    expect(await waitingFor(handle.db, vice_chairman, NOW)).toEqual([]);
+    expect(await waitingFor(handle.db, chairman, NOW)).toMatchObject([
+      { kind: "payment", count: 1 },
+    ]);
+    await tx((t) => verifyPayment(t, { paymentId: payment.id, actor: chairman, now: NOW }));
     expect((await overdueMembers(handle.db, NOW)).map((m) => m.name)).not.toContain("Asha");
   });
 
-  it("gives the Owner the checklist and the backup reminder", async () => {
-    const before = await ownerOverview(handle.db, owner, NOW);
+  it("gives the Chairman the checklist and the backup reminder", async () => {
+    const before = await chairmanOverview(handle.db, chairman, NOW);
     expect(before).toMatchObject({
       activeMembers: 4,
       totalMembers: 5,
@@ -83,9 +85,9 @@ describe.skipIf(!testUrl)("role homes", () => {
     });
     await tx((t) => recordExport(t, NOW));
     expect(await lastExportAt(handle.db)).toEqual(NOW);
-    expect((await ownerOverview(handle.db, owner, NOW)).backupDue).toBe(false);
+    expect((await chairmanOverview(handle.db, chairman, NOW)).backupDue).toBe(false);
     const later = new Date(NOW.getTime() + 31 * 86_400_000);
-    expect((await ownerOverview(handle.db, owner, later)).backupDue).toBe(true);
+    expect((await chairmanOverview(handle.db, chairman, later)).backupDue).toBe(true);
     expect(cashier.role).toBe("cashier");
   });
 });

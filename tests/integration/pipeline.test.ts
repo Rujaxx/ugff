@@ -74,7 +74,7 @@ describe.skipIf(!testUrl)("request pipeline", () => {
     await resetDatabase(testUrl!);
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
-    ownerId = await addMember("owner");
+    ownerId = await addMember("chairman");
     memberId = await addMember("member");
     otherId = await addMember("member");
   });
@@ -293,7 +293,7 @@ describe.skipIf(!testUrl)("request pipeline", () => {
     it("reads a valid session with the member's role", async () => {
       const { token } = await createSession(handle.db, ownerId);
       const session = await readSession(handle.db, token);
-      expect(session).toMatchObject({ memberId: ownerId, role: "owner" });
+      expect(session).toMatchObject({ memberId: ownerId, role: "chairman" });
     });
 
     it("returns null for an unknown token, an empty token and a revoked session", async () => {
@@ -401,7 +401,7 @@ describe.skipIf(!testUrl)("request pipeline", () => {
       const handler = withHandler(
         async ({ requireSession }) => {
           const session = await requireSession();
-          requireRole(session, ["owner", "president"]);
+          requireRole(session, ["chairman", "vice_chairman"]);
           return "approved";
         },
         { db: handle.db },
@@ -419,7 +419,7 @@ describe.skipIf(!testUrl)("request pipeline", () => {
     it("checks the session before the role, and the role before the body", async () => {
       const handler = withHandler(
         async ({ requireSession, body }) => {
-          requireRole(await requireSession(), ["owner"]);
+          requireRole(await requireSession(), ["chairman"]);
           return body(z.object({ a: z.string() }));
         },
         { db: handle.db },

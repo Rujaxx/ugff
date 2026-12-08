@@ -6,7 +6,7 @@ import { audit } from "@/lib/services/audit";
 /** When the last export was taken. Kept in `settings`, but written by the export script only. */
 const KEY = "last_export_at";
 
-/** The Owner is reminded this many days after the last export. */
+/** The Chairman is reminded this many days after the last export. */
 export const BACKUP_REMINDER_DAYS = 30;
 
 export async function recordExport(tx: Tx, now: Date): Promise<void> {

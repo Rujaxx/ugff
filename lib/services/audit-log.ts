@@ -6,7 +6,7 @@ import type { Viewer } from "@/lib/services/dues";
 import type { AuditEntity } from "@/lib/validation/audit.schema";
 
 /**
- * The audit log, read only (AUD-02). The Owner reads everything; the President loans, expenses,
+ * The audit log, read only (AUD-02). The Chairman reads everything; the Vice Chairman loans, expenses,
  * payments, corrections and member changes; the Cashier and a member only what they did.
  */
 
@@ -57,8 +57,8 @@ const ENTITY: Record<AuditEntity, SQL> = {
 };
 
 function scopeOf(viewer: Viewer): SQL | undefined {
-  if (viewer.role === "owner") return undefined;
-  if (viewer.role === "president") {
+  if (viewer.role === "chairman") return undefined;
+  if (viewer.role === "vice_chairman") {
     return or(
       inArray(e, [...MONEY_AND_LOANS, ...CORRECTIONS]),
       and(eq(e, "members"), or(like(a, "member.%"), like(a, "invite.%"))),
@@ -243,7 +243,7 @@ export async function listAudit(
   },
 ): Promise<{ items: AuditItem[]; nextBefore: string | null }> {
   const limit = Math.min(Math.max(input.limit ?? PAGE, 1), 200);
-  const staffView = input.viewer.role === "owner" || input.viewer.role === "president";
+  const staffView = input.viewer.role === "chairman" || input.viewer.role === "vice_chairman";
   const scope = scopeOf(input.viewer);
 
   let cursor: SQL | undefined;

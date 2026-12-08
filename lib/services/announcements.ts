@@ -24,10 +24,10 @@ export interface AnnouncementItem {
   canEnd: boolean;
 }
 
-const canPost = (viewer: Viewer) => viewer.role === "owner" || viewer.role === "president";
+const canPost = (viewer: Viewer) => viewer.role === "chairman" || viewer.role === "vice_chairman";
 
 /**
- * Announcements, pinned first then newest. Members see what is showing; the Owner and President
+ * Announcements, pinned first then newest. Members see what is showing; the Chairman and Vice Chairman
  * also see ended ones when `includeEnded` is set.
  */
 export async function listAnnouncements(
@@ -57,7 +57,7 @@ export async function listAnnouncements(
       active,
       postedBy: { id: a.createdBy, name },
       createdAt: a.createdAt,
-      canEnd: active && (a.createdBy === input.viewer.id || input.viewer.role === "owner"),
+      canEnd: active && (a.createdBy === input.viewer.id || input.viewer.role === "chairman"),
     };
   });
 }
@@ -69,7 +69,7 @@ export async function postAnnouncement(
 ): Promise<{ id: string }> {
   const { actor, data } = input;
   if (!canPost(actor)) {
-    throw new AppError("forbidden", "Only the Owner or President can post an announcement.");
+    throw new AppError("forbidden", "Only the Chairman or Vice Chairman can post an announcement.");
   }
   const today = istDate(input.now ?? new Date());
   if (data.endsOn && data.endsOn < today) {
@@ -112,7 +112,7 @@ export async function postAnnouncement(
   return { id: row!.id };
 }
 
-/** End one early: the person who posted it, or the Owner. */
+/** End one early: the person who posted it, or the Chairman. */
 export async function endAnnouncement(
   tx: Tx,
   input: { actor: Viewer; id: string; now?: Date; ip?: string | null },
@@ -125,8 +125,8 @@ export async function endAnnouncement(
     .where(eq(announcements.id, input.id))
     .for("update");
   if (!row) throw new AppError("not_found", "That announcement does not exist.");
-  if (!canPost(actor) || (row.createdBy !== actor.id && actor.role !== "owner")) {
-    throw new AppError("forbidden", "Only the person who posted it, or the Owner, can end it.");
+  if (!canPost(actor) || (row.createdBy !== actor.id && actor.role !== "chairman")) {
+    throw new AppError("forbidden", "Only the person who posted it, or the Chairman, can end it.");
   }
   if (row.endedAt) throw new AppError("wrong_state", "This announcement has already ended.");
   await tx

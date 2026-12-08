@@ -98,7 +98,7 @@ import { resetDatabase } from "../helpers/db";
 
 const testUrl = loadConfig().TEST_DATABASE_URL;
 const ORIGIN = "http://ugff.test";
-const ROLES = ["anonymous", "member", "cashier", "president", "owner"] as const;
+const ROLES = ["anonymous", "member", "cashier", "vice_chairman", "chairman"] as const;
 type Who = (typeof ROLES)[number];
 
 type Handler = (
@@ -115,9 +115,9 @@ interface Row {
   allowed: readonly Who[];
 }
 
-const SIGNED_IN: readonly Who[] = ["member", "cashier", "president", "owner"];
+const SIGNED_IN: readonly Who[] = ["member", "cashier", "vice_chairman", "chairman"];
 const EVERYONE: readonly Who[] = ROLES;
-const STAFF: readonly Who[] = ["cashier", "president", "owner"];
+const STAFF: readonly Who[] = ["cashier", "vice_chairman", "chairman"];
 const ANY_UUID = "00000000-0000-4000-8000-000000000000";
 
 const MATRIX: Row[] = [
@@ -175,21 +175,21 @@ const MATRIX: Row[] = [
     method: "POST",
     path: "/api/payments/bulk",
     handler: bulkRecord as Handler,
-    allowed: ["owner", "president", "cashier"],
+    allowed: ["chairman", "vice_chairman", "cashier"],
   },
   {
     file: "payments/bulk/verify/route.ts",
     method: "POST",
     path: "/api/payments/bulk/verify",
     handler: bulkVerify as Handler,
-    allowed: ["owner", "president"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "payments/bulk/reject/route.ts",
     method: "POST",
     path: "/api/payments/bulk/reject",
     handler: bulkReject as Handler,
-    allowed: ["owner", "president"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "payments/bulk/confirm/route.ts",
@@ -203,7 +203,7 @@ const MATRIX: Row[] = [
     method: "POST",
     path: "/api/payments",
     handler: paymentsPost as Handler,
-    allowed: ["owner", "president", "cashier"],
+    allowed: ["chairman", "vice_chairman", "cashier"],
   },
   {
     file: "payments/[id]/confirm/route.ts",
@@ -217,7 +217,7 @@ const MATRIX: Row[] = [
     method: "POST",
     path: `/api/payments/${ANY_UUID}/clear-dispute`,
     handler: paymentClearDispute as Handler,
-    allowed: ["president", "owner"],
+    allowed: ["vice_chairman", "chairman"],
   },
   {
     file: "notifications/bulk-remind/route.ts",
@@ -252,14 +252,14 @@ const MATRIX: Row[] = [
     method: "POST",
     path: `/api/payments/${ANY_UUID}/verify`,
     handler: paymentVerify as Handler,
-    allowed: ["owner", "president"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "payments/[id]/reject/route.ts",
     method: "POST",
     path: `/api/payments/${ANY_UUID}/reject`,
     handler: paymentReject as Handler,
-    allowed: ["owner", "president"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "notifications/route.ts",
@@ -315,35 +315,35 @@ const MATRIX: Row[] = [
     method: "POST",
     path: `/api/members/${ANY_UUID}/invite`,
     handler: inviteRoute as Handler,
-    allowed: ["owner"],
+    allowed: ["chairman"],
   },
   {
     file: "settings/route.ts",
     method: "GET",
     path: "/api/settings",
     handler: settingsGet as Handler,
-    allowed: ["owner"],
+    allowed: ["chairman"],
   },
   {
     file: "settings/route.ts",
     method: "PATCH",
     path: "/api/settings",
     handler: settingsPatch as Handler,
-    allowed: ["owner"],
+    allowed: ["chairman"],
   },
   {
     file: "settings/opening-balance/route.ts",
     method: "GET",
     path: "/api/settings/opening-balance",
     handler: openingGet as Handler,
-    allowed: ["owner"],
+    allowed: ["chairman"],
   },
   {
     file: "settings/opening-balance/route.ts",
     method: "PUT",
     path: "/api/settings/opening-balance",
     handler: openingPut as Handler,
-    allowed: ["owner"],
+    allowed: ["chairman"],
   },
   {
     file: "members/route.ts",
@@ -364,49 +364,49 @@ const MATRIX: Row[] = [
     method: "POST",
     path: "/api/members/bulk",
     handler: membersBulk as Handler,
-    allowed: ["owner"],
+    allowed: ["chairman"],
   },
   {
     file: "members/bulk-contribution-rules/route.ts",
     method: "POST",
     path: "/api/members/bulk-contribution-rules",
     handler: bulkContributions as Handler,
-    allowed: ["owner"],
+    allowed: ["chairman"],
   },
   {
     file: "members/route.ts",
     method: "POST",
     path: "/api/members",
     handler: membersPost as Handler,
-    allowed: ["owner"],
+    allowed: ["chairman"],
   },
   {
     file: "members/[id]/route.ts",
     method: "PATCH",
     path: `/api/members/${ANY_UUID}`,
     handler: memberPatch as Handler,
-    allowed: ["owner"],
+    allowed: ["chairman"],
   },
   {
     file: "members/[id]/deactivate/route.ts",
     method: "POST",
     path: `/api/members/${ANY_UUID}/deactivate`,
     handler: deactivateRoute as Handler,
-    allowed: ["owner"],
+    allowed: ["chairman"],
   },
   {
     file: "members/[id]/reactivate/route.ts",
     method: "POST",
     path: `/api/members/${ANY_UUID}/reactivate`,
     handler: reactivateRoute as Handler,
-    allowed: ["owner"],
+    allowed: ["chairman"],
   },
   {
     file: "members/[id]/contribution-rules/route.ts",
     method: "POST",
     path: `/api/members/${ANY_UUID}/contribution-rules`,
     handler: contributionRoute as Handler,
-    allowed: ["owner"],
+    allowed: ["chairman"],
   },
   {
     file: "loans/route.ts",
@@ -441,7 +441,7 @@ const MATRIX: Row[] = [
     method: "POST",
     path: `/api/loans/${ANY_UUID}/decision`,
     handler: loanDecision as Handler,
-    allowed: ["owner", "president"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "loans/[id]/disburse/route.ts",
@@ -483,21 +483,21 @@ const MATRIX: Row[] = [
     method: "POST",
     path: `/api/loan-repayments/${ANY_UUID}/verify`,
     handler: repaymentVerify as Handler,
-    allowed: ["owner", "president"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "loan-repayments/[id]/reject/route.ts",
     method: "POST",
     path: `/api/loan-repayments/${ANY_UUID}/reject`,
     handler: repaymentReject as Handler,
-    allowed: ["owner", "president"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "loan-repayments/[id]/clear-dispute/route.ts",
     method: "POST",
     path: `/api/loan-repayments/${ANY_UUID}/clear-dispute`,
     handler: repaymentClear as Handler,
-    allowed: ["owner", "president"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "loan-repayments/bulk/route.ts",
@@ -511,14 +511,14 @@ const MATRIX: Row[] = [
     method: "POST",
     path: `/api/loan-repayments/bulk/verify`,
     handler: repaymentBulkVerify as Handler,
-    allowed: ["owner", "president"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "loan-repayments/bulk/reject/route.ts",
     method: "POST",
     path: `/api/loan-repayments/bulk/reject`,
     handler: repaymentBulkReject as Handler,
-    allowed: ["owner", "president"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "expenses/route.ts",
@@ -553,7 +553,7 @@ const MATRIX: Row[] = [
     method: "POST",
     path: `/api/expenses/${ANY_UUID}/decision`,
     handler: expenseDecision as Handler,
-    allowed: ["owner", "president"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "expenses/[id]/pay/route.ts",
@@ -588,35 +588,35 @@ const MATRIX: Row[] = [
     method: "POST",
     path: `/api/corrections/${ANY_UUID}/approve`,
     handler: correctionApprove as Handler,
-    allowed: ["owner", "president"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "corrections/[id]/reject/route.ts",
     method: "POST",
     path: `/api/corrections/${ANY_UUID}/reject`,
     handler: correctionReject as Handler,
-    allowed: ["owner", "president"],
+    allowed: ["chairman", "vice_chairman"],
   },
   {
     file: "reports/statement/route.ts",
     method: "GET",
     path: `/api/reports/statement`,
     handler: reportStatement as Handler,
-    allowed: ["member", "cashier", "president", "owner"],
+    allowed: ["member", "cashier", "vice_chairman", "chairman"],
   },
   {
     file: "reports/collection/route.ts",
     method: "GET",
     path: `/api/reports/collection`,
     handler: reportCollection as Handler,
-    allowed: ["cashier", "president", "owner"],
+    allowed: ["cashier", "vice_chairman", "chairman"],
   },
   {
     file: "reports/fund-position/route.ts",
     method: "GET",
     path: `/api/reports/fund-position`,
     handler: reportFundPosition as Handler,
-    allowed: ["cashier", "president", "owner"],
+    allowed: ["cashier", "vice_chairman", "chairman"],
   },
   {
     file: "audit/route.ts",
@@ -672,14 +672,14 @@ const MATRIX: Row[] = [
     method: "POST",
     path: `/api/closing/2026-11/confirm`,
     handler: closingConfirm as Handler,
-    allowed: ["president", "owner"],
+    allowed: ["vice_chairman", "chairman"],
   },
   {
     file: "cashbook/adjustments/route.ts",
     method: "POST",
     path: `/api/cashbook/adjustments`,
     handler: adjustmentPost as Handler,
-    allowed: ["president", "owner"],
+    allowed: ["vice_chairman", "chairman"],
   },
   {
     file: "reports/dues-aging/route.ts",
@@ -721,14 +721,14 @@ const MATRIX: Row[] = [
     method: "POST",
     path: `/api/announcements`,
     handler: announcementsPost as Handler,
-    allowed: ["president", "owner"],
+    allowed: ["vice_chairman", "chairman"],
   },
   {
     file: "announcements/[id]/end/route.ts",
     method: "POST",
     path: `/api/announcements/${ANY_UUID}/end`,
     handler: announcementEnd as Handler,
-    allowed: ["president", "owner"],
+    allowed: ["vice_chairman", "chairman"],
   },
 ];
 

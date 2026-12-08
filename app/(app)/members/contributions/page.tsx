@@ -29,16 +29,16 @@ const KEYS = [
   "notChanged",
 ] as const satisfies readonly (keyof ContributionLabels)[];
 
-/** OWN-22: the Owner changes what many members owe from a chosen month. */
+/** OWN-22: the Chairman changes what many members owe from a chosen month. */
 export default async function ContributionsPage() {
   const session = await requireSession();
-  if (session.role !== "owner") redirect("/forbidden");
+  if (session.role !== "chairman") redirect("/forbidden");
 
   const db = getDb();
   const month = monthKey(currentPeriod(new Date()));
   const t = await getTranslations("members");
   const rules = await allRules(db);
-  const people = (await listMembers(db, { viewerRole: "owner" }))
+  const people = (await listMembers(db, { viewerRole: "chairman" }))
     .filter((m) => m.status !== "inactive")
     .map((m) => {
       const amount = resolveAmount(rules, m.id, month);

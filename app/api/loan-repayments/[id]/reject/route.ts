@@ -3,11 +3,11 @@ import { withHandler } from "@/lib/http/handler";
 import { rejectRepayment } from "@/lib/services/loan-repayments";
 import { repaymentParamsSchema, rejectSchema } from "@/lib/validation/loan.schema";
 
-/** POST /api/loan-repayments/:id/reject: Owner or President, with a reason. */
+/** POST /api/loan-repayments/:id/reject: Chairman or Vice Chairman, with a reason. */
 export const POST = withHandler<{ id: string }>(
   async ({ requireSession, params, body, db, ip }) => {
     const session = await requireSession();
-    requireRole(session, ["owner", "president"]);
+    requireRole(session, ["chairman", "vice_chairman"]);
     const { id } = repaymentParamsSchema.parse(params);
     const { reason } = await body(rejectSchema);
     return db.transaction((tx) =>

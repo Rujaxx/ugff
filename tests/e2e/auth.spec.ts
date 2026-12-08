@@ -25,9 +25,9 @@ test.beforeAll(async () => {
     [{ id: ownerId }] = await handle.db
       .insert(members)
       .values({
-        name: "Owner",
+        name: "Chairman",
         phone: "+919800000099",
-        role: "owner",
+        role: "chairman",
         status: "active",
         language: "en",
       })
@@ -82,7 +82,7 @@ test("login works and lands on the home screen", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Welcome, Asha Verma" })).toBeVisible();
 });
 
-test("a forgotten password: the Owner's link sets a new one and the old one stops", async ({
+test("a forgotten password: the Chairman's link sets a new one and the old one stops", async ({
   page,
 }) => {
   const { national, id } = await seedMember("active");
@@ -121,7 +121,7 @@ test("the login page fits the screen and keeps the +91 chip", async ({ page }, i
   await page.goto("/login?expired=1");
   await expect(page.getByText("Please log in again.")).toBeVisible();
   await expect(page.getByText("+91", { exact: true })).toBeVisible();
-  await expect(page.getByText("Forgot password? Ask your Owner for a new link.")).toBeVisible();
+  await expect(page.getByText("Forgot password? Ask your Chairman for a new link.")).toBeVisible();
   expect(await page.getByRole("link", { name: /forgot/i }).count()).toBe(0);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -240,7 +240,7 @@ test("an invite link sets a password, signs in, and works only once", async ({ p
   await page.context().clearCookies();
   await page.goto(`/invite/${token}`);
   await expect(
-    page.getByText("This link has expired or was already used. Ask your Owner for a new one."),
+    page.getByText("This link has expired or was already used. Ask your Chairman for a new one."),
   ).toBeVisible();
   await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
 });
@@ -248,7 +248,7 @@ test("an invite link sets a password, signs in, and works only once", async ({ p
 test("an unknown invite link shows the not-working message and no form", async ({ page }) => {
   await page.goto("/invite/not-a-real-token");
   await expect(
-    page.getByText("This link has expired or was already used. Ask your Owner for a new one."),
+    page.getByText("This link has expired or was already used. Ask your Chairman for a new one."),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Set password and continue" })).toHaveCount(0);
 });

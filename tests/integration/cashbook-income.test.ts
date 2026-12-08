@@ -18,8 +18,8 @@ const NOW = new Date("2026-12-08T04:30:00.000Z");
 
 describe.skipIf(!testUrl)("other income and cash/bank transfers (AT-18)", () => {
   let handle: DbHandle;
-  let owner: Viewer;
-  let president: Viewer;
+  let chairman: Viewer;
+  let vice_chairman: Viewer;
   let cashier: Viewer;
   let asha: Viewer;
   let phone = 0;
@@ -72,7 +72,7 @@ describe.skipIf(!testUrl)("other income and cash/bank transfers (AT-18)", () => 
     );
     return tx((t) =>
       decideCorrection(t, {
-        actor: president,
+        actor: vice_chairman,
         correctionId: c.id,
         now: NOW,
         data: { decision: "approve" },
@@ -87,12 +87,12 @@ describe.skipIf(!testUrl)("other income and cash/bank transfers (AT-18)", () => 
   beforeEach(async () => {
     await resetDatabase(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
-    owner = await add("Olive", "owner");
-    president = await add("Priya", "president");
+    chairman = await add("Olive", "chairman");
+    vice_chairman = await add("Priya", "vice_chairman");
     cashier = await add("Chetan", "cashier");
     asha = await add("Asha", "member");
     await tx((t) =>
-      setOpeningBalance(t, { actorId: owner.id, cashPaise: 100000, bankPaise: 50000, now: NOW }),
+      setOpeningBalance(t, { actorId: chairman.id, cashPaise: 100000, bankPaise: 50000, now: NOW }),
     );
   });
 
@@ -122,8 +122,8 @@ describe.skipIf(!testUrl)("other income and cash/bank transfers (AT-18)", () => 
       expect((await checkFund(handle.db)).problems).toEqual([]);
     });
 
-    it("is open to Owner, President and Cashier, not to a member", async () => {
-      for (const who of [owner, president, cashier]) await income(who);
+    it("is open to Chairman, Vice Chairman and Cashier, not to a member", async () => {
+      for (const who of [chairman, vice_chairman, cashier]) await income(who);
       await expect(income(asha)).rejects.toMatchObject({ code: "forbidden" });
     });
 
@@ -137,7 +137,7 @@ describe.skipIf(!testUrl)("other income and cash/bank transfers (AT-18)", () => 
 
     it("shows in the fund position as money in", async () => {
       await income(cashier, { amountPaise: 7000 });
-      const report = await fundPositionReport(handle.db, { viewer: owner });
+      const report = await fundPositionReport(handle.db, { viewer: chairman });
       expect(report.categories).toContainEqual({ category: "income", netPaise: 7000 });
       expect(report.closingPaise).toBe(157000);
     });
@@ -176,7 +176,7 @@ describe.skipIf(!testUrl)("other income and cash/bank transfers (AT-18)", () => 
 
     it("does not count as money in or out in the fund position", async () => {
       await move(cashier, "cash", "bank", 40000);
-      const report = await fundPositionReport(handle.db, { viewer: owner });
+      const report = await fundPositionReport(handle.db, { viewer: chairman });
       expect(report.inPaise).toBe(150000);
       expect(report.outPaise).toBe(0);
       expect(report.cashPaise).toBe(60000);
@@ -203,8 +203,8 @@ describe.skipIf(!testUrl)("other income and cash/bank transfers (AT-18)", () => 
     it("lets only as many parallel transfers through as the account can cover", async () => {
       const results = await Promise.allSettled([
         move(cashier, "cash", "bank", 60000),
-        move(owner, "cash", "bank", 60000),
-        move(president, "cash", "bank", 60000),
+        move(chairman, "cash", "bank", 60000),
+        move(vice_chairman, "cash", "bank", 60000),
       ]);
       expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
       expect(await balance("cash")).toBe(40000);

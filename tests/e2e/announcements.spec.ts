@@ -10,18 +10,18 @@ import {
 } from "../helpers/e2e";
 import { notifications } from "@/lib/db/schema";
 
-/** S28: the President posts, a member reads it on Home, the poster ends it. */
+/** S28: the Vice Chairman posts, a member reads it on Home, the poster ends it. */
 
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
-let president: Person;
+let vice_chairman: Person;
 let member: Person;
 let cashier: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
-  await addMember("Olive Owner", "owner");
-  president = await addMember("Priya President", "president");
+  await addMember("Olive Chairman", "chairman");
+  vice_chairman = await addMember("Priya Vice Chairman", "vice_chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
   member = await addMember("Asha Verma");
 });
@@ -33,8 +33,8 @@ test("a member has no way to post", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Post an announcement" })).toHaveCount(0);
 });
 
-test("the President posts one and members and the Cashier see it on Home", async ({ page }) => {
-  await signInAs(page, president);
+test("the Vice Chairman posts one and members and the Cashier see it on Home", async ({ page }) => {
+  await signInAs(page, vice_chairman);
   await page.goto("/dashboard");
   await page.goto("/announcements");
   await page.getByRole("button", { name: "Post an announcement" }).click();
@@ -56,7 +56,7 @@ test("the President posts one and members and the Cashier see it on Home", async
 });
 
 test("the poster ends it and it leaves Home", async ({ page }) => {
-  await signInAs(page, president);
+  await signInAs(page, vice_chairman);
   await page.goto("/announcements");
   await page.getByRole("button", { name: "End now" }).click();
   await page.getByRole("button", { name: "End it" }).click();

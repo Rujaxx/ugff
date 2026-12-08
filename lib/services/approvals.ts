@@ -44,8 +44,8 @@ export interface ApprovalQueue {
 }
 
 export async function approvalQueue(db: Db | Tx, viewer: Viewer): Promise<ApprovalQueue> {
-  if (viewer.role !== "owner" && viewer.role !== "president") {
-    throw new AppError("forbidden", "Only the Owner or President can do this.");
+  if (viewer.role !== "chairman" && viewer.role !== "vice_chairman") {
+    throw new AppError("forbidden", "Only the Chairman or Vice Chairman can do this.");
   }
   const settings = await getSettings(db);
   const recorder = alias(members, "recorder");

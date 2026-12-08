@@ -49,7 +49,7 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
   const today = istDate(new Date());
   const balance = loan.fundBalancePaise;
   const waiting = loan.status === "requested" || loan.status === "approved";
-  const decider = session.role === "owner" || session.role === "president";
+  const decider = session.role === "chairman" || session.role === "vice_chairman";
 
   const rows: [string, string][] = [
     [text.borrower, loan.memberName],

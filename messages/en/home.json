@@ -84,7 +84,7 @@
     "noAmount": "{count, plural, one {# member has} other {# members have}} no contribution amount",
     "none": "No alerts."
   },
-  "owner": {
+  "chairman": {
     "members": "Members",
     "membersCount": "{active} active of {total}",
     "collected": "Collected vs expected this month",

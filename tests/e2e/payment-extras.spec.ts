@@ -15,12 +15,12 @@ import {
 
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
-let owner: Person;
+let chairman: Person;
 let cashier: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
-  owner = await addMember("Olive Owner", "owner");
+  chairman = await addMember("Olive Chairman", "chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
 });
 
@@ -52,11 +52,11 @@ test("a member confirms all pending payments in one go", async ({ page }) => {
   expect(await fitsWidth(page)).toBe(true);
 });
 
-test("the Owner clears a dispute and a rejection shows its reason", async ({ page }) => {
+test("the Chairman clears a dispute and a rejection shows its reason", async ({ page }) => {
   const rahul = await addMember("Rahul Shah");
   const paid = await record(rahul);
   const refused = await record(rahul);
-  const actor = { id: owner.id, role: "owner" as const };
+  const actor = { id: chairman.id, role: "chairman" as const };
   await withDb(async (db) => {
     await db.transaction((tx) => verifyPayment(tx, { paymentId: paid, actor }));
     await db.transaction((tx) =>
@@ -67,7 +67,7 @@ test("the Owner clears a dispute and a rejection shows its reason", async ({ pag
     );
   });
 
-  await signInAs(page, owner);
+  await signInAs(page, chairman);
   await page.goto(`/payments/${paid}`);
   await page.getByRole("button", { name: "Clear dispute…" }).click();
   await page.getByLabel("What did you find?").fill("Matches the cash box");

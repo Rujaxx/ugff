@@ -136,7 +136,7 @@ export async function waitingFor(db: Db | Tx, viewer: Viewer, now: Date): Promis
   ];
 }
 
-export interface OwnerOverview {
+export interface ChairmanOverview {
   activeMembers: number;
   totalMembers: number;
   expectedPaise: number;
@@ -148,11 +148,11 @@ export interface OwnerOverview {
   backupDue: boolean;
 }
 
-export async function ownerOverview(
+export async function chairmanOverview(
   db: Db | Tx,
   viewer: Viewer,
   now: Date,
-): Promise<OwnerOverview> {
+): Promise<ChairmanOverview> {
   const people = await db.select({ status: members.status }).from(members);
   const summary = await duesSummary(db, { viewer, now });
   const opening = await getOpeningBalance(db);

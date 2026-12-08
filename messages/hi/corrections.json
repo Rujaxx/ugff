@@ -58,8 +58,8 @@
     "out": "व्यय",
     "decidedBy": "{status}: {name}, {at}",
     "waitingFor": "निर्णय बाकी: {role}",
-    "owner": "ओनर",
-    "president": "अध्यक्ष"
+    "chairman": "अध्यक्ष",
+    "vice_chairman": "उपाध्यक्ष"
   },
   "decide": {
     "approve": "स्वीकारें…",

@@ -14,7 +14,7 @@ export const GET = withHandler(async ({ requireSession, query, db }) => {
   };
 });
 
-/** POST /api/expenses: Owner, President and Cashier; members only while the setting is on. */
+/** POST /api/expenses: Chairman, Vice Chairman and Cashier; members only while the setting is on. */
 export const POST = withHandler(async ({ requireSession, body, db, ip }) => {
   const session = await requireSession();
   const data = await body(expenseSubmitSchema);

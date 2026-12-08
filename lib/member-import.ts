@@ -18,10 +18,10 @@ export interface ImportRow {
 const ROLE_WORDS: Record<string, string> = {
   member: "member",
   cashier: "cashier",
-  president: "president",
+  vice_chairman: "vice_chairman",
   सदस्य: "member",
   कोषाध्यक्ष: "cashier",
-  अध्यक्ष: "president",
+  अध्यक्ष: "vice_chairman",
 };
 
 /** Split one line into cells, honouring double quotes ("" is a quote inside them). */

@@ -10,7 +10,7 @@ export function requireRole(session: Session, roles: readonly Role[]): void {
 }
 
 /**
- * 403 unless the record belongs to the signed-in member. Staff roles (owner, president,
+ * 403 unless the record belongs to the signed-in member. Staff roles (chairman, vice_chairman,
  * cashier) may see any member's record; pass `staffRoles` to narrow or widen that.
  */
 export function requireOwnRecord(

@@ -46,11 +46,11 @@ describe("member input schemas", () => {
     expect(parsed.email).toBeNull();
   });
 
-  it("never lets the Owner role be handed out", () => {
+  it("never lets the Chairman role be handed out", () => {
     expect(
-      createMemberSchema.safeParse({ name: "A", phone: "9876543210", role: "owner" }).success,
+      createMemberSchema.safeParse({ name: "A", phone: "9876543210", role: "chairman" }).success,
     ).toBe(false);
-    expect(updateMemberSchema.safeParse({ role: "owner" }).success).toBe(false);
+    expect(updateMemberSchema.safeParse({ role: "chairman" }).success).toBe(false);
   });
 
   it("refuses an empty change, an unknown key, and a contribution month that is not the 1st", () => {
@@ -99,7 +99,7 @@ describe.skipIf(!testUrl)("member administration (AT-02)", () => {
     await resetDatabase(testUrl!);
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
-    ownerId = await add("Olive Owner", "owner");
+    ownerId = await add("Olive Chairman", "chairman");
   });
 
   afterAll(async () => {
@@ -269,10 +269,10 @@ describe.skipIf(!testUrl)("member administration (AT-02)", () => {
       await handle.db
         .update(members)
         .set({ role: "member" })
-        .where(and(inArray(members.role, ["president", "cashier"]), ne(members.id, ownerId)));
+        .where(and(inArray(members.role, ["vice_chairman", "cashier"]), ne(members.id, ownerId)));
     });
 
-    const setRole = (id: string, role: "president" | "cashier" | "member") =>
+    const setRole = (id: string, role: "vice_chairman" | "cashier" | "member") =>
       handle.db.transaction((tx) =>
         updateMember(tx, {
           memberId: id,
@@ -281,15 +281,16 @@ describe.skipIf(!testUrl)("member administration (AT-02)", () => {
         }),
       );
 
-    it("never changes the Owner's role", async () => {
+    it("never changes the Chairman's role", async () => {
       expect(await codeOf(setRole(ownerId, "member"))).toBe("last_owner");
-      expect((await row(ownerId))!.role).toBe("owner");
+      expect((await row(ownerId))!.role).toBe("chairman");
     });
 
-    it("keeps at least one active President and Cashier", async () => {
-      const president = await add("Only President", "president");
+    it("keeps at least one active Cashier, while a Vice Chairman is optional", async () => {
+      const viceChairman = await add("Only Vice Chairman", "vice_chairman");
       const cashier = await add("Only Cashier", "cashier");
-      expect(await codeOf(setRole(president, "member"))).toBe("last_role");
+      await setRole(viceChairman, "member");
+      expect((await row(viceChairman))!.role).toBe("member");
       expect(await codeOf(setRole(cashier, "member"))).toBe("last_role");
 
       // With a second holder the first can step down.
@@ -300,8 +301,8 @@ describe.skipIf(!testUrl)("member administration (AT-02)", () => {
     });
 
     it("counts only active holders", async () => {
-      const lone = await add("Lone Treasurer", "president");
-      await add("Gone President", "president", { status: "inactive" });
+      const lone = await add("Lone Treasurer", "cashier");
+      await add("Gone Cashier", "cashier", { status: "inactive" });
       expect(await codeOf(setRole(lone, "member"))).toBe("last_role");
     });
 
@@ -321,16 +322,16 @@ describe.skipIf(!testUrl)("member administration (AT-02)", () => {
         deactivateChecked(tx, { memberId: id, actorId: ownerId, confirm, now: NOW }),
       );
 
-    it("never deactivates the Owner", async () => {
+    it("never deactivates the Chairman", async () => {
       expect(await codeOf(deactivate(ownerId, true))).toBe("last_owner");
     });
 
-    it("keeps the last active President and Cashier", async () => {
+    it("keeps the last active Cashier", async () => {
       const active = async (role: string) =>
         (await handle.db.select().from(members)).filter(
           (m) => m.role === role && m.status === "active",
         );
-      for (const role of ["president", "cashier"]) {
+      for (const role of ["cashier"]) {
         await add(`${role} one`, role);
         await add(`${role} two`, role);
         const holders = await active(role);

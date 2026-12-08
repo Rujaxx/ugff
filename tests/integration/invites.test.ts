@@ -54,7 +54,7 @@ describe.skipIf(!testUrl)("invites", () => {
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     [{ id: ownerId }] = await handle.db
       .insert(members)
-      .values({ name: "Owner", phone: "+919811111111", role: "owner", status: "active" })
+      .values({ name: "Chairman", phone: "+919811111111", role: "chairman", status: "active" })
       .returning({ id: members.id });
     [{ id: newcomerId }] = await handle.db
       .insert(members)
@@ -91,7 +91,7 @@ describe.skipIf(!testUrl)("invites", () => {
       ).toBe(newcomerId);
     });
 
-    it("refuses the joined Owner, and a member who does not exist", async () => {
+    it("refuses the joined Chairman, and a member who does not exist", async () => {
       await expect(issue(ownerId)).rejects.toMatchObject({ code: "wrong_state" });
       await expect(issue("00000000-0000-4000-8000-000000000000")).rejects.toMatchObject({
         code: "not_found",
@@ -323,7 +323,7 @@ describe.skipIf(!testUrl)("invites", () => {
       return `${SESSION_COOKIE}=${token}`;
     };
 
-    it("lets only the Owner create an invite, and returns the link once", async () => {
+    it("lets only the Chairman create an invite, and returns the link once", async () => {
       const cookie = await cookieFor(ownerId);
       const response = await asRoute(
         inviteRoute,
@@ -338,11 +338,11 @@ describe.skipIf(!testUrl)("invites", () => {
       expect((await handle.db.select().from(invites))[0].tokenHash).toBe(hashToken(token));
     });
 
-    it("refuses a president, a member, and a visitor with no session", async () => {
+    it("refuses a vice_chairman, a member, and a visitor with no session", async () => {
       const added = await handle.db
         .insert(members)
         .values([
-          { name: "Pres", phone: "+919833333333", role: "president", status: "active" },
+          { name: "Pres", phone: "+919833333333", role: "vice_chairman", status: "active" },
           { name: "Cash", phone: "+919844444444", role: "cashier", status: "active" },
           { name: "Plain", phone: "+919855555555", status: "active" },
         ])

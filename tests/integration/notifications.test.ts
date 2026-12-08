@@ -41,7 +41,7 @@ describe("notification text helpers", () => {
 
 describe.skipIf(!testUrl)("notifications", () => {
   let handle: DbHandle;
-  let owner: { id: string; role: "owner" };
+  let chairman: { id: string; role: "chairman" };
   let cashier: { id: string; role: "cashier" };
   let asha: string;
   let ravi: string;
@@ -84,7 +84,7 @@ describe.skipIf(!testUrl)("notifications", () => {
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     await seedContributionRules(handle.db);
-    owner = { id: await add("Owner", "owner"), role: "owner" };
+    chairman = { id: await add("Chairman", "chairman"), role: "chairman" };
     cashier = { id: await add("Cleo", "cashier"), role: "cashier" };
     asha = await add("Asha");
     ravi = await add("Ravi");
@@ -236,13 +236,13 @@ describe.skipIf(!testUrl)("notifications", () => {
 
       const q = await rec(zed);
       await handle.db.transaction((tx) =>
-        verifyPayment(tx, { paymentId: q.id, actor: owner, now: NOW }),
+        verifyPayment(tx, { paymentId: q.id, actor: chairman, now: NOW }),
       );
       expect(await typesFor(zed)).toContain("payment_verified");
 
       const r = await rec(zed);
       await handle.db.transaction((tx) =>
-        rejectPayment(tx, { paymentId: r.id, actor: owner, reason: "Wrong", now: NOW }),
+        rejectPayment(tx, { paymentId: r.id, actor: chairman, reason: "Wrong", now: NOW }),
       );
       expect(await typesFor(zed)).toContain("payment_rejected");
 
@@ -254,7 +254,7 @@ describe.skipIf(!testUrl)("notifications", () => {
           now: NOW,
         }),
       );
-      expect(await typesFor(owner.id)).toContain("payment_disputed");
+      expect(await typesFor(chairman.id)).toContain("payment_disputed");
     });
   });
 });

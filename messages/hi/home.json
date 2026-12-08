@@ -84,7 +84,7 @@
     "noAmount": "{count, plural, one {# सदस्य} other {# सदस्यों}} की कोई योगदान राशि नहीं",
     "none": "कोई सूचना नहीं।"
   },
-  "owner": {
+  "chairman": {
     "members": "सदस्य",
     "membersCount": "{total} में से {active} सक्रिय",
     "collected": "इस महीने जमा बनाम अपेक्षित",

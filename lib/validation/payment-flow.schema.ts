@@ -14,5 +14,5 @@ const text = (label: string) =>
 /** A member disputes a payment: what is wrong with it. */
 export const disputeSchema = z.strictObject({ note: text("reason for the dispute") });
 
-/** Owner or President rejects a pending payment: why. */
+/** Chairman or Vice Chairman rejects a pending payment: why. */
 export const rejectSchema = z.strictObject({ reason: text("reason") });

@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     const [row] = await handle.db
       .insert(members)
-      .values({ name: "Test owner", phone: "+919800000200", role: "owner", status: "active" })
+      .values({ name: "Test owner", phone: "+919800000200", role: "chairman", status: "active" })
       .returning({ id: members.id });
     token = (await createSession(handle.db, row.id)).token;
   } finally {
@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }) => {
 
 const section = (page: Page) => page.getByRole("region", { name: "Opening balance" });
 
-test("the Owner sets the opening balance through a confirmation, and it becomes read-only", async ({
+test("the Chairman sets the opening balance through a confirmation, and it becomes read-only", async ({
   page,
 }, info) => {
   await page.goto("/settings");

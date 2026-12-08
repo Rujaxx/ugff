@@ -28,8 +28,10 @@ test.beforeAll(async () => {
       ids[key] = row.id;
       tokens[key] = (await createSession(handle.db, row.id)).token;
     };
-    await add("owner", "Olive Owner", "owner", "+919800000301", { email: "olive@example.com" });
-    await add("president", "Priya President", "president", "+919800000302");
+    await add("chairman", "Olive Chairman", "chairman", "+919800000301", {
+      email: "olive@example.com",
+    });
+    await add("vice_chairman", "Priya Vice Chairman", "vice_chairman", "+919800000302");
     await add("cashier", "Chitra Cashier", "cashier", "+919800000303");
     await add("asha", "Asha Verma", "member", "+919800000304", {
       email: "asha@example.com",
@@ -54,7 +56,7 @@ test.beforeAll(async () => {
         paidOn: `${key}-01`,
         status: "verified",
         recordedBy: ids.cashier,
-        verifiedBy: ids.owner,
+        verifiedBy: ids.chairman,
         verifiedAt: new Date(),
         verifiedVia: "staff",
       })
@@ -81,8 +83,8 @@ const wide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 768;
 /** The member rows on the current layout: cards on a phone, table rows on a wide screen. */
 const rows = (page: Page) => (wide(page) ? page.locator("tbody tr") : page.locator("main ul > li"));
 
-test("the Owner sees everyone with role and dues badges", async ({ page }, info) => {
-  await signInAs(page, "owner");
+test("the Chairman sees everyone with role and dues badges", async ({ page }, info) => {
+  await signInAs(page, "chairman");
   await page.goto("/members");
   await expect(page.getByText("5 members")).toBeVisible();
   await expect(rows(page)).toHaveCount(5);
@@ -90,19 +92,19 @@ test("the Owner sees everyone with role and dues badges", async ({ page }, info)
   await expect(asha).toContainText("Member");
   await expect(asha).toContainText("Paid");
   await expect(rows(page).filter({ hasText: "Bala Iyer" })).toContainText(/Due|Overdue/);
-  await expect(rows(page).filter({ hasText: "Olive Owner" })).toContainText("Owner");
+  await expect(rows(page).filter({ hasText: "Olive Chairman" })).toContainText("Chairman");
   await page.screenshot({ path: `test-results/members-${info.project.name}.png`, fullPage: true });
 });
 
 test("phone numbers are tap-to-call links", async ({ page }) => {
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto("/members");
   const link = page.getByRole("link", { name: "Call Asha Verma" }).filter({ visible: true });
   await expect(link).toHaveAttribute("href", "tel:+919800000304");
 });
 
 test("search by name and by phone narrows the list", async ({ page }) => {
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto("/members");
   await page.getByRole("searchbox").fill("bala");
   await page.getByRole("button", { name: "Search" }).click();
@@ -121,7 +123,7 @@ test("search by name and by phone narrows the list", async ({ page }) => {
 });
 
 test("role chips filter the list", async ({ page }) => {
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   await page.goto("/members");
   await page.getByRole("link", { name: "Cashier", exact: true }).click();
   await expect(rows(page)).toHaveCount(1);
@@ -130,8 +132,8 @@ test("role chips filter the list", async ({ page }) => {
   await expect(rows(page)).toHaveCount(5);
 });
 
-test("the President can read the list too", async ({ page }) => {
-  await signInAs(page, "president");
+test("the Vice Chairman can read the list too", async ({ page }) => {
+  await signInAs(page, "vice_chairman");
   await page.goto("/members");
   await expect(rows(page)).toHaveCount(5);
 });
@@ -142,9 +144,9 @@ test("the Cashier sees name, phone and dues only", async ({ page }) => {
   await expect(rows(page)).toHaveCount(5);
   await expect(page.getByRole("navigation", { name: "Filter by role" })).toHaveCount(0);
   const text = (await page.locator("main").innerText()).toLowerCase();
-  for (const word of ["owner", "president", "inactive", "invited"]) {
-    // Names such as "Olive Owner" are shown; the role badges and filters are not.
-    if (word === "owner" || word === "president") continue;
+  for (const word of ["chairman", "vice_chairman", "inactive", "invited"]) {
+    // Names such as "Olive Chairman" are shown; the role badges and filters are not.
+    if (word === "chairman" || word === "vice_chairman") continue;
     expect(text).not.toContain(word);
   }
   await expect(page.getByRole("link", { name: "Role" })).toHaveCount(0);
@@ -178,8 +180,8 @@ test("a Member is sent to the no-access page", async ({ page }) => {
   await expect(page).toHaveURL(/\/forbidden$/);
 });
 
-test("the Owner opens a member: header, dues, history and profile", async ({ page }, info) => {
-  await signInAs(page, "owner");
+test("the Chairman opens a member: header, dues, history and profile", async ({ page }, info) => {
+  await signInAs(page, "chairman");
   await page.goto("/members");
   await page
     .getByRole("link", { name: "Asha Verma", exact: true })
@@ -217,14 +219,14 @@ test("the Cashier's member view is header and dues only", async ({ page }) => {
 });
 
 test("an unknown member shows the not-found page", async ({ page }) => {
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   // The page streams (app/(app)/loading.tsx), so the status is already 200 when notFound() runs.
   await page.goto("/members/00000000-0000-4000-8000-000000000000");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
 
 test("the list and detail fit the screen", async ({ page }) => {
-  await signInAs(page, "owner");
+  await signInAs(page, "chairman");
   for (const path of ["/members", `/members/${ids.asha}`]) {
     await page.goto(path);
     const overflow = await page.evaluate(

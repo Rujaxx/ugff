@@ -75,8 +75,8 @@ function plannedNav(role: Role): RoleNav {
         ],
         more: [],
       };
-    case "president":
-    case "owner":
+    case "vice_chairman":
+    case "chairman":
       return {
         primary: [
           HOME,
@@ -95,7 +95,7 @@ function plannedNav(role: Role): RoleNav {
           item("closing", "/closing"),
           item("announcements", "/announcements"),
           item("audit", "/audit"),
-          ...(role === "owner" ? [item("settings", "/settings")] : []),
+          ...(role === "chairman" ? [item("settings", "/settings")] : []),
           item("profile", "/profile"),
         ],
       };

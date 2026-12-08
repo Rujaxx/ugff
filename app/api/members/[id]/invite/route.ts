@@ -5,12 +5,12 @@ import { issueInvite } from "@/lib/services/invites";
 import { inviteParamsSchema } from "@/lib/validation/invite.schema";
 
 /**
- * POST /api/members/:id/invite: Owner only. Creates (or reissues) the one-time invite link for
+ * POST /api/members/:id/invite: Chairman only. Creates (or reissues) the one-time invite link for
  * a member who has not joined yet. The link is shown once; only its hash is stored.
  */
 export const POST = withHandler<{ id: string }>(async ({ req, params, requireSession, db, ip }) => {
   const session = await requireSession();
-  requireRole(session, ["owner"]);
+  requireRole(session, ["chairman"]);
   const { id } = inviteParamsSchema.parse(params);
 
   const { token, expiresAt } = await db.transaction((tx) =>

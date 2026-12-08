@@ -19,7 +19,7 @@ const NOW = new Date("2026-12-04T04:30:00.000Z");
 
 describe.skipIf(!testUrl)("cash book and fund (AT-13 first version, AT-14)", () => {
   let handle: DbHandle;
-  let owner: Viewer;
+  let chairman: Viewer;
   let cashier: Viewer;
   let asha: Viewer;
   let phone = 0;
@@ -51,7 +51,7 @@ describe.skipIf(!testUrl)("cash book and fund (AT-13 first version, AT-14)", () 
         },
       }),
     );
-    await tx((t) => verifyPayment(t, { paymentId: payment.id, actor: owner, now: NOW }));
+    await tx((t) => verifyPayment(t, { paymentId: payment.id, actor: chairman, now: NOW }));
   };
 
   beforeAll(async () => {
@@ -59,11 +59,16 @@ describe.skipIf(!testUrl)("cash book and fund (AT-13 first version, AT-14)", () 
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     await seedContributionRules(handle.db);
-    owner = await add("Olive", "owner");
+    chairman = await add("Olive", "chairman");
     cashier = await add("Chetan", "cashier");
     asha = await add("Asha", "member");
     await tx((t) =>
-      setOpeningBalance(t, { actorId: owner.id, cashPaise: 500000, bankPaise: 200000, now: NOW }),
+      setOpeningBalance(t, {
+        actorId: chairman.id,
+        cashPaise: 500000,
+        bankPaise: 200000,
+        now: NOW,
+      }),
     );
     await pay("2026-12-02", "cash", 100000);
     await pay("2026-12-04", "upi", 100000);
@@ -106,10 +111,10 @@ describe.skipIf(!testUrl)("cash book and fund (AT-13 first version, AT-14)", () 
   it("agrees with the fund: both accounts add up to the total (AT-13)", async () => {
     const [cash, bank] = await Promise.all(
       (["cash", "bank"] as const).map((account) =>
-        listCashbook(handle.db, { viewer: owner, account }),
+        listCashbook(handle.db, { viewer: chairman, account }),
       ),
     );
-    const view = await fundView(handle.db, owner);
+    const view = await fundView(handle.db, chairman);
     expect(view).toEqual({
       totalPaise: cash!.closingPaise + bank!.closingPaise,
       cashPaise: 650000,

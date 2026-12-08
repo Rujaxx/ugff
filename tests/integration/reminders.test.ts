@@ -17,7 +17,7 @@ const december = (day: number) => new Date(Date.UTC(2026, 11, day, 6, 30));
 
 describe.skipIf(!testUrl)("reminders (fixed IST dates)", () => {
   let handle: DbHandle;
-  let owner: Viewer;
+  let chairman: Viewer;
   let cashier: Viewer;
   let asha: Viewer;
   let ben: Viewer;
@@ -48,7 +48,7 @@ describe.skipIf(!testUrl)("reminders (fixed IST dates)", () => {
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     await seedContributionRules(handle.db);
-    owner = await add("Olive", "owner");
+    chairman = await add("Olive", "chairman");
     cashier = await add("Chetan", "cashier");
     asha = await add("Asha", "member");
     ben = await add("Ben", "member");
@@ -78,7 +78,7 @@ describe.skipIf(!testUrl)("reminders (fixed IST dates)", () => {
         data: { memberId: ben.id, amountPaise: 100000, method: "cash", paidOn: "2026-12-05" },
       }),
     );
-    await tx((t) => verifyPayment(t, { paymentId: payment.id, actor: owner, now: december(5) }));
+    await tx((t) => verifyPayment(t, { paymentId: payment.id, actor: chairman, now: december(5) }));
     expect(await ensureReminders(handle.db, december(6))).toBe(3);
     expect(await ensureReminders(handle.db, december(20))).toBe(0);
     expect(await of(asha, "dues_overdue")).toHaveLength(1);

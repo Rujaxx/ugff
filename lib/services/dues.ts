@@ -180,7 +180,7 @@ export interface DuesSummary {
   partialCount: number;
   overdueCount: number;
   overduePaise: number;
-  /** Owner and President only: active members with no amount for the month, so no due. */
+  /** Chairman and Vice Chairman only: active members with no amount for the month, so no due. */
   noAmountCount?: number;
 }
 
@@ -217,7 +217,7 @@ export async function duesSummary(
     }
   }
 
-  if (input.viewer.role === "owner" || input.viewer.role === "president") {
+  if (input.viewer.role === "chairman" || input.viewer.role === "vice_chairman") {
     const rules = await allRules(db);
     const have = new Set(rows.map((row) => row.memberId));
     const active = await db

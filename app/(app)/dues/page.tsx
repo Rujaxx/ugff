@@ -139,7 +139,7 @@ export default async function DuesPage({ searchParams }: PageProps<"/dues">) {
         </div>
       )}
 
-      {session.role === "owner" && (summary.noAmountCount ?? 0) > 0 ? (
+      {session.role === "chairman" && (summary.noAmountCount ?? 0) > 0 ? (
         <p role="status" className="rounded-card border border-warn px-3 py-2 text-body text-warn">
           {t("dues.noAmount", { count: summary.noAmountCount ?? 0 })}
         </p>

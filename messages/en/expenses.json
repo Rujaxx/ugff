@@ -57,8 +57,8 @@
     "paidEvent": "Paid",
     "toPayEvent": "Waiting to be paid",
     "cancelledEvent": "Cancelled",
-    "owner": "Owner",
-    "president": "President"
+    "chairman": "Chairman",
+    "vice_chairman": "Vice Chairman"
   },
   "actions": {
     "cancel": "Cancel",
@@ -97,7 +97,7 @@
     "errReference": "Enter the UPI or bank reference.",
     "errDuplicate": "This reference was already used.",
     "errDate": "The date must be between the approval and today.",
-    "errClosed": "That month is closed. Pick a date in the open month, or ask the Owner or President for an adjustment.",
+    "errClosed": "That month is closed. Pick a date in the open month, or ask the Chairman or Vice Chairman for an adjustment.",
     "errFunds": "The group balance is now {amount}, less than the expense."
   }
 }

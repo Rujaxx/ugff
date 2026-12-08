@@ -13,14 +13,14 @@ import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/services/audit";
 import { issueInvite } from "@/lib/services/invites";
 import { deactivateMember } from "@/lib/services/members";
-import { violatedConstraint } from "@/lib/services/setup-owner";
+import { violatedConstraint } from "@/lib/services/setup-chairman";
 import type { CreateMemberInput, UpdateMemberInput } from "@/lib/validation/member.schema";
 
 /** Roles the group must always have at least one active holder of (AT-02). */
-const KEPT_ROLES = ["owner", "president", "cashier"];
+const KEPT_ROLES = ["chairman", "cashier"];
 const OPEN_LOAN_STATUSES = ["requested", "approved", "disbursed"];
 
-/** Serialises role and status changes, so two Owner taps cannot both remove the last holder. */
+/** Serialises role and status changes, so two Chairman taps cannot both remove the last holder. */
 async function lockRoles(tx: Tx): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext('ugff.member-roles'))`);
 }
@@ -77,12 +77,12 @@ async function assertRoleKept(
   action: "demote" | "deactivate",
 ): Promise<void> {
   if (member.status !== "active" || !KEPT_ROLES.includes(member.role)) return;
-  if (member.role === "owner") {
+  if (member.role === "chairman") {
     throw new AppError(
       "last_owner",
       action === "demote"
-        ? "The Owner's role cannot be changed."
-        : "The Owner cannot be deactivated.",
+        ? "The Chairman's role cannot be changed."
+        : "The Chairman cannot be deactivated.",
     );
   }
   const [others] = await tx
@@ -106,7 +106,7 @@ export interface CreatedMember {
 }
 
 /**
- * The Owner adds a member: the row (status "invited"), an optional starting contribution and
+ * The Chairman adds a member: the row (status "invited"), an optional starting contribution and
  * the one-time invite link, all in one transaction. A phone or email that is taken fails with
  * 409 before anything is written.
  */
@@ -193,7 +193,7 @@ export async function createMember(
 
 /**
  * Edit a member's name, phone, email or role. Only what actually changes is written, and the
- * audit row holds the previous values. The Owner's role is fixed; the last active President or
+ * audit row holds the previous values. The Chairman's role is fixed; the last active Vice Chairman or
  * Cashier cannot be moved to another role.
  */
 export async function updateMember(
@@ -231,8 +231,8 @@ export async function updateMember(
   if (changes.phone !== undefined) note("phone", changes.phone);
   if (changes.email !== undefined) note("email", changes.email);
   if (changes.role !== undefined) {
-    if (member.role === "owner") {
-      throw new AppError("last_owner", "The Owner's role cannot be changed.", { field: "role" });
+    if (member.role === "chairman") {
+      throw new AppError("last_owner", "The Chairman's role cannot be changed.", { field: "role" });
     }
     if (changes.role !== member.role) await assertRoleKept(tx, member, "demote");
     note("role", changes.role);
@@ -307,7 +307,7 @@ export async function deactivationImpact(
 }
 
 /**
- * Switch a member off after the group-level checks: never the last active President or
+ * Switch a member off after the group-level checks: never the last active Vice Chairman or
  * Cashier, and with open loans or unpaid months only when the caller passes `confirm`.
  */
 export async function deactivateChecked(

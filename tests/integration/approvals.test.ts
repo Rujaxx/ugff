@@ -20,8 +20,8 @@ const NOW = new Date("2026-12-04T04:30:00.000Z");
 
 describe.skipIf(!testUrl)("approvals queue: payments", () => {
   let handle: DbHandle;
-  let owner: Actor;
-  let president: Actor;
+  let chairman: Actor;
+  let vice_chairman: Actor;
   let cashier: Actor;
   let asha: Actor;
   let phone = 0;
@@ -55,8 +55,8 @@ describe.skipIf(!testUrl)("approvals queue: payments", () => {
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     await seedContributionRules(handle.db);
-    owner = await add("Olive", "owner");
-    president = await add("Priya", "president");
+    chairman = await add("Olive", "chairman");
+    vice_chairman = await add("Priya", "vice_chairman");
     cashier = await add("Chetan", "cashier");
     asha = await add("Asha", "member");
   });
@@ -65,18 +65,18 @@ describe.skipIf(!testUrl)("approvals queue: payments", () => {
     await handle.pool.end();
   });
 
-  it("is for the Owner and President only", async () => {
+  it("is for the Chairman and Vice Chairman only", async () => {
     for (const viewer of [cashier, asha]) {
       await expect(approvalQueue(handle.db, viewer)).rejects.toMatchObject({ code: "forbidden" });
     }
-    await expect(approvalQueue(handle.db, owner)).resolves.toBeDefined();
+    await expect(approvalQueue(handle.db, chairman)).resolves.toBeDefined();
   });
 
   it("lists pending payments, and keeps the viewer's own recording out of reach", async () => {
     const byCashier = await record(cashier);
-    const byPresident = await record(president);
+    const byPresident = await record(vice_chairman);
 
-    const queue = await approvalQueue(handle.db, president);
+    const queue = await approvalQueue(handle.db, vice_chairman);
     const find = (id: string) => queue.waiting.find((i) => i.id === id)!;
     expect(find(byCashier)).toMatchObject({
       memberName: "Asha",
@@ -88,29 +88,29 @@ describe.skipIf(!testUrl)("approvals queue: payments", () => {
 
     // With confirmation off there is no self-approval rule left to apply.
     await tx((t) =>
-      updateSettings(t, { actorId: owner.id, changes: { requireMemberConfirmation: false } }),
+      updateSettings(t, { actorId: chairman.id, changes: { requireMemberConfirmation: false } }),
     );
-    const off = await approvalQueue(handle.db, president);
+    const off = await approvalQueue(handle.db, vice_chairman);
     expect(off.waiting.find((i) => i.id === byPresident)).toMatchObject({ selectable: true });
     await tx((t) =>
-      updateSettings(t, { actorId: owner.id, changes: { requireMemberConfirmation: true } }),
+      updateSettings(t, { actorId: chairman.id, changes: { requireMemberConfirmation: true } }),
     );
   });
 
   it("drops decided payments and shows a disputed verified one apart", async () => {
     const verified = await record(cashier);
     const rejected = await record(cashier);
-    await tx((t) => verifyPayment(t, { paymentId: verified, actor: president, now: NOW }));
+    await tx((t) => verifyPayment(t, { paymentId: verified, actor: vice_chairman, now: NOW }));
     await tx((t) =>
-      rejectPayment(t, { paymentId: rejected, actor: president, reason: "wrong", now: NOW }),
+      rejectPayment(t, { paymentId: rejected, actor: vice_chairman, reason: "wrong", now: NOW }),
     );
-    let queue = await approvalQueue(handle.db, president);
+    let queue = await approvalQueue(handle.db, vice_chairman);
     const ids = [...queue.waiting, ...queue.disputed].map((i) => i.id);
     expect(ids).not.toContain(verified);
     expect(ids).not.toContain(rejected);
 
     await tx((t) => disputePayment(t, { paymentId: verified, actor: asha, note: "not mine" }));
-    queue = await approvalQueue(handle.db, president);
+    queue = await approvalQueue(handle.db, vice_chairman);
     expect(queue.disputed.find((i) => i.id === verified)).toMatchObject({
       disputed: true,
       selectable: false,

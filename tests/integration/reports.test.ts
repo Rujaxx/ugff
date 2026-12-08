@@ -39,8 +39,8 @@ function seeded(seed: number) {
 
 describe.skipIf(!testUrl)("reports", () => {
   let handle: DbHandle;
-  let owner: Viewer;
-  let president: Viewer;
+  let chairman: Viewer;
+  let vice_chairman: Viewer;
   let cashier: Viewer;
   let asha: Viewer;
   let ben: Viewer;
@@ -72,7 +72,7 @@ describe.skipIf(!testUrl)("reports", () => {
       )
     ).payment.id;
 
-  const approverOf = (who: Viewer) => (who.role === "president" ? owner : president);
+  const approverOf = (who: Viewer) => (who.role === "vice_chairman" ? chairman : vice_chairman);
 
   const lend = async (who: Viewer, amount: number) => {
     const { id } = await tx((t) =>
@@ -122,7 +122,7 @@ describe.skipIf(!testUrl)("reports", () => {
     );
     await tx((t) =>
       decideExpense(t, {
-        actor: president,
+        actor: vice_chairman,
         expenseId: id,
         now: NOW,
         data: { decision: "approve" },
@@ -141,7 +141,7 @@ describe.skipIf(!testUrl)("reports", () => {
     );
     await tx((t) =>
       decideCorrection(t, {
-        actor: subject?.role === "president" ? owner : president,
+        actor: subject?.role === "vice_chairman" ? chairman : vice_chairman,
         correctionId: id,
         now: NOW,
         data: { decision: "approve" },
@@ -157,17 +157,17 @@ describe.skipIf(!testUrl)("reports", () => {
     await resetDatabase(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     await seedContributionRules(handle.db);
-    owner = await add("Olive", "owner");
-    president = await add("Priya", "president");
+    chairman = await add("Olive", "chairman");
+    vice_chairman = await add("Priya", "vice_chairman");
     cashier = await add("Chetan", "cashier");
     asha = await add("Asha", "member");
     ben = await add("Ben", "member");
     await tx((t) =>
-      updateSettings(t, { actorId: owner.id, changes: { requireMemberConfirmation: false } }),
+      updateSettings(t, { actorId: chairman.id, changes: { requireMemberConfirmation: false } }),
     );
     await tx((t) =>
       setOpeningBalance(t, {
-        actorId: owner.id,
+        actorId: chairman.id,
         cashPaise: OPENING,
         bankPaise: 0,
         now: new Date("2026-11-30T04:30:00.000Z"),
@@ -218,7 +218,7 @@ describe.skipIf(!testUrl)("reports", () => {
 
     it("shows an unverified payment without counting it, and leaves a rejected one out", async () => {
       await tx((t) =>
-        updateSettings(t, { actorId: owner.id, changes: { requireMemberConfirmation: true } }),
+        updateSettings(t, { actorId: chairman.id, changes: { requireMemberConfirmation: true } }),
       );
       const waiting = await pay(asha, 30000);
       const report = await statementReport(handle.db, { viewer: asha, now: NOW });
@@ -248,13 +248,13 @@ describe.skipIf(!testUrl)("reports", () => {
       await expect(
         statementReport(handle.db, { viewer: asha, memberId: ben.id, now: NOW }),
       ).rejects.toMatchObject({ code: "forbidden" });
-      for (const viewer of [owner, president, cashier]) {
+      for (const viewer of [chairman, vice_chairman, cashier]) {
         const report = await statementReport(handle.db, { viewer, memberId: ben.id, now: NOW });
         expect(report.member.name).toBe("Ben");
       }
       await expect(
         statementReport(handle.db, {
-          viewer: owner,
+          viewer: chairman,
           memberId: "00000000-0000-4000-8000-000000000000",
           now: NOW,
         }),
@@ -295,7 +295,7 @@ describe.skipIf(!testUrl)("reports", () => {
       await correct("expense", await spend(7000, "Meeting"));
 
       const report = await fundPositionReport(handle.db, {
-        viewer: president,
+        viewer: vice_chairman,
         from: "2026-12-01",
         to: "2026-12-31",
       });
@@ -321,7 +321,7 @@ describe.skipIf(!testUrl)("reports", () => {
 
     it("stands as it was at the end of an earlier period", async () => {
       await lend(ben, 200000);
-      const november = await fundPositionReport(handle.db, { viewer: owner, to: "2026-11-30" });
+      const november = await fundPositionReport(handle.db, { viewer: chairman, to: "2026-11-30" });
       expect(november).toMatchObject({
         broughtForwardPaise: 0,
         closingPaise: OPENING,
@@ -379,10 +379,10 @@ describe.skipIf(!testUrl)("reports", () => {
 
     async function holds(step: string) {
       const records = await fromRecords();
-      const report = await fundPositionReport(handle.db, { viewer: owner });
+      const report = await fundPositionReport(handle.db, { viewer: chairman });
       expect((await checkFund(handle.db)).problems, step).toEqual([]);
       expect(await fundBalance(handle.db), step).toBe(records.balance);
-      expect((await fundView(handle.db, owner)).totalPaise, step).toBe(records.balance);
+      expect((await fundView(handle.db, chairman)).totalPaise, step).toBe(records.balance);
       expect(report.closingPaise, step).toBe(records.balance);
       expect(report.inPaise - report.outPaise, step).toBe(records.balance);
       expect(report.cashPaise + report.bankPaise, step).toBe(records.balance);
@@ -394,7 +394,7 @@ describe.skipIf(!testUrl)("reports", () => {
       "holds after every step of a random sequence (seed %i)",
       async (seed) => {
         const random = seeded(seed);
-        const people = [asha, ben, president];
+        const people = [asha, ben, vice_chairman];
         const made: { type: CorrectionTarget; id: string; subject: Viewer }[] = [];
         const open: { id: string; who: Viewer }[] = [];
         const done = { pay: 0, lend: 0, repay: 0, spend: 0, correct: 0, income: 0, move: 0 };

@@ -59,10 +59,10 @@ const KEYS = [
   "errAll",
 ] as const;
 
-/** S11: the Cashier's collection sheet. Owner and President may use it too. */
+/** S11: the Cashier's collection sheet. Chairman and Vice Chairman may use it too. */
 export default async function CollectPage() {
   const session = await requireSession();
-  if (!["owner", "president", "cashier"].includes(session.role)) redirect("/forbidden");
+  if (!["chairman", "vice_chairman", "cashier"].includes(session.role)) redirect("/forbidden");
 
   const [t, rawLocale] = await Promise.all([getTranslations("payments"), getLocale()]);
   const locale = toLocale(rawLocale);

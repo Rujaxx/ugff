@@ -15,14 +15,14 @@ import {
 
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
-let owner: Person;
-let president: Person;
+let chairman: Person;
+let vice_chairman: Person;
 let cashier: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
-  owner = await addMember("Olive Owner", "owner");
-  president = await addMember("Priya President", "president");
+  chairman = await addMember("Olive Chairman", "chairman");
+  vice_chairman = await addMember("Priya Vice Chairman", "vice_chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
 });
 
@@ -44,15 +44,15 @@ async function record(memberName: string, by: Person = cashier) {
   return payment.id;
 }
 
-test("the President verifies two together, rejects one, and cannot tick their own", async ({
+test("the Vice Chairman verifies two together, rejects one, and cannot tick their own", async ({
   page,
 }) => {
   await record("Asha Verma");
   await record("Rahul Shah");
   await record("Meera Pillai");
-  await record("Own Entry", president);
+  await record("Own Entry", vice_chairman);
 
-  await signInAs(page, president);
+  await signInAs(page, vice_chairman);
   await page.goto("/dashboard");
   await page
     .getByRole("navigation", { name: "Main navigation" })
@@ -83,20 +83,20 @@ test("the President verifies two together, rejects one, and cannot tick their ow
 
 test("a payment someone else verified first is reported with their name", async ({ page }) => {
   const id = await record("Late Comer");
-  await signInAs(page, president);
+  await signInAs(page, vice_chairman);
   await page.goto("/approvals?type=payment");
   await page.getByRole("checkbox", { name: "Select ₹1,000 from Late Comer" }).check();
 
   await withDb((db) =>
     db.transaction((tx) =>
-      verifyPayment(tx, { paymentId: id, actor: { id: owner.id, role: "owner" } }),
+      verifyPayment(tx, { paymentId: id, actor: { id: chairman.id, role: "chairman" } }),
     ),
   );
 
   await page.getByRole("button", { name: "Verify 1 · ₹1,000" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Verify", exact: true }).click();
   await expect(page.getByTestId("approval-report")).toContainText(
-    "Late Comer: Already verified by Olive Owner",
+    "Late Comer: Already verified by Olive Chairman",
   );
 });
 

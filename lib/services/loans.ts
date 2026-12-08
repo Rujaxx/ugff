@@ -19,7 +19,7 @@ import { lockFund } from "@/lib/services/cashbook";
 import { istDate, type Viewer } from "@/lib/services/dues";
 import { notify } from "@/lib/services/notifications";
 import { accountFor, nameOf, others, postCash } from "@/lib/services/posted-money";
-import { violatedConstraint } from "@/lib/services/setup-owner";
+import { violatedConstraint } from "@/lib/services/setup-chairman";
 import { getSettings } from "@/lib/services/settings";
 import type {
   DisburseInput,
@@ -79,7 +79,7 @@ export const outstandingOf = (
 ): number =>
   loan.status === "disbursed" ? Math.max(0, (loan.approvedPaise ?? 0) - repaidPaise) : 0;
 
-/** Ask for a loan. Limits apply only when the Owner has set them. Tells the approver. */
+/** Ask for a loan. Limits apply only when the Chairman has set them. Tells the approver. */
 export async function requestLoan(
   tx: Tx,
   input: { actor: Viewer; data: LoanRequestInput; ip?: string | null },
@@ -127,7 +127,7 @@ export async function requestLoan(
     ip: input.ip,
   });
   const memberName = await nameOf(tx, actor.id);
-  const approvers = await holdersOf(tx, approverRoleFor(actor.role));
+  const approvers = await holdersOf(tx, approverRoleFor());
   await notify(
     tx,
     approvers.map((memberId) => ({
@@ -212,14 +212,11 @@ export async function decideLoan(
     .select({ role: members.role, name: members.name, status: members.status })
     .from(members)
     .where(eq(members.id, loan.memberId));
-  if (loan.memberId === actor.id) {
+  if (loan.memberId === actor.id && actor.role !== "chairman") {
     throw new AppError("forbidden", "You cannot decide your own loan request.");
   }
   if (!mayDecide(actor, { id: loan.memberId, role: borrower!.role as Role })) {
-    throw new AppError(
-      "forbidden",
-      `This request is for the ${approverRoleFor(borrower!.role as Role)} to decide.`,
-    );
+    throw new AppError("forbidden", `This request is for the ${approverRoleFor()} to decide.`);
   }
   if (loan.status !== "requested") {
     throw new AppError("wrong_state", "This request is no longer waiting for a decision.");
@@ -272,9 +269,12 @@ export async function decideLoan(
     entityType: "loans",
     entityId: loan.id,
     before: { status: loan.status },
-    after: approved
-      ? { status: "approved", approvedPaise: data.approvedPaise, installments: data.installments }
-      : { status: "rejected", note: data.note },
+    after: {
+      ...(approved
+        ? { status: "approved", approvedPaise: data.approvedPaise, installments: data.installments }
+        : { status: "rejected", note: data.note }),
+      ...(loan.memberId === actor.id ? { selfDecision: true } : {}),
+    },
     ip: input.ip,
   });
 
@@ -315,7 +315,10 @@ export async function disburseLoan(
   const now = input.now ?? new Date();
   const { actor, data } = input;
   if (actor.role === "member") {
-    throw new AppError("forbidden", "Only the Cashier, President or Owner can record a payout.");
+    throw new AppError(
+      "forbidden",
+      "Only the Cashier, Vice Chairman or Chairman can record a payout.",
+    );
   }
   await lockFund(tx);
   const loan = await lockLoan(tx, input.loanId);
@@ -545,7 +548,7 @@ export interface LoanDetail extends LoanListItem {
   /** The cash line of the payout, while it stands. A correction of the payout targets it. */
   payoutEntryId: string | null;
   /** Who is to decide it (ROLE-03). */
-  approverRole: "president" | "owner";
+  approverRole: "vice_chairman" | "chairman";
   /** Staff only: cash plus bank today. */
   fundBalancePaise: number | null;
   viewer: {
@@ -554,7 +557,7 @@ export interface LoanDetail extends LoanListItem {
     canDecide: boolean;
     canDisburse: boolean;
     canRecordRepayment: boolean;
-    /** Owner or President: may verify, reject and clear disputes on repayments. */
+    /** Chairman or Vice Chairman: may verify, reject and clear disputes on repayments. */
     canVerify: boolean;
   };
 }
@@ -659,7 +662,7 @@ export async function getLoanDetail(
     disbursedBy: row.disbursedBy,
     disbursementMethod: loan.disbursementMethod,
     disbursementRef: loan.disbursementRef,
-    approverRole: approverRoleFor(requester.role),
+    approverRole: approverRoleFor(),
     fundBalancePaise: staff ? await fundBalance(db) : null,
     viewer: {
       isBorrower: loan.memberId === viewer.id,
@@ -667,7 +670,7 @@ export async function getLoanDetail(
       canDecide: loan.status === "requested" && mayDecide(viewer, requester),
       canDisburse: loan.status === "approved" && staff,
       canRecordRepayment: loan.status === "disbursed" && staff,
-      canVerify: viewer.role === "owner" || viewer.role === "president",
+      canVerify: viewer.role === "chairman" || viewer.role === "vice_chairman",
     },
   };
 }

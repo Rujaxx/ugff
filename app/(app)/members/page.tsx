@@ -9,7 +9,7 @@ import { requireSession } from "@/lib/auth/server-session";
 import { getDb } from "@/lib/db/client";
 import { listMembers, type MemberSort } from "@/lib/services/members";
 
-const ROLES = ["owner", "president", "cashier", "member"] as const;
+const ROLES = ["chairman", "vice_chairman", "cashier", "member"] as const;
 const SORTS: MemberSort[] = ["name", "role", "dues"];
 
 /** The first value of a query parameter that may repeat. */
@@ -18,7 +18,7 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 /** S19: everyone in the group. The Cashier sees name, phone and dues only. */
 export default async function MembersPage({ searchParams }: PageProps<"/members">) {
   const session = await requireSession();
-  if (!["owner", "president", "cashier"].includes(session.role)) redirect("/forbidden");
+  if (!["chairman", "vice_chairman", "cashier"].includes(session.role)) redirect("/forbidden");
 
   const raw = await searchParams;
   const search = one(raw.q)?.slice(0, 100) ?? "";
@@ -51,7 +51,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
 
   return (
     <div className="space-y-4">
-      {session.role === "owner" ? (
+      {session.role === "chairman" ? (
         <div className="flex flex-col gap-2 md:flex-row md:items-center">
           <Link href="/members/new" className={`${buttonClass} w-full md:w-auto`}>
             {t("list.add")}

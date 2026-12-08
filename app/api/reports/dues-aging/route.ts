@@ -3,7 +3,7 @@ import { STAFF_ROLES } from "@/lib/auth/roles";
 import { withHandler } from "@/lib/http/handler";
 import { duesAgingReport } from "@/lib/services/reports-more";
 
-/** GET /api/reports/dues-aging: Owner, President and Cashier. */
+/** GET /api/reports/dues-aging: Chairman, Vice Chairman and Cashier. */
 export const GET = withHandler(async ({ requireSession, db }) => {
   const session = await requireSession();
   requireRole(session, STAFF_ROLES);

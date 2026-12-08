@@ -44,7 +44,7 @@ describe.skipIf(!testUrl)("password change and deactivation", () => {
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     [{ id: ownerId }] = await handle.db
       .insert(members)
-      .values({ name: "Owner", phone: "+919811111111", role: "owner", status: "active" })
+      .values({ name: "Chairman", phone: "+919811111111", role: "chairman", status: "active" })
       .returning({ id: members.id });
     [{ id: memberId }] = await handle.db
       .insert(members)
@@ -246,7 +246,7 @@ describe.skipIf(!testUrl)("password change and deactivation", () => {
       expect(invite.expiresAt.getTime()).toBeLessThanOrEqual(T0.getTime());
     });
 
-    it("refuses the Owner, an unknown member, and one already inactive", async () => {
+    it("refuses the Chairman, an unknown member, and one already inactive", async () => {
       await expect(deactivate(ownerId)).rejects.toMatchObject({ code: "last_owner" });
       await expect(deactivate("00000000-0000-4000-8000-000000000000")).rejects.toMatchObject({
         code: "not_found",

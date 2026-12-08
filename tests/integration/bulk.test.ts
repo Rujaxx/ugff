@@ -24,8 +24,8 @@ const NOW = new Date("2026-12-04T04:30:00.000Z");
 
 describe.skipIf(!testUrl)("bulk actions (T5.8)", () => {
   let handle: DbHandle;
-  let owner: Actor;
-  let president: Actor;
+  let chairman: Actor;
+  let vice_chairman: Actor;
   let cashier: Actor;
   let seq = 0;
 
@@ -38,7 +38,7 @@ describe.skipIf(!testUrl)("bulk actions (T5.8)", () => {
   };
   const setConfirmation = (on: boolean) =>
     handle.db.transaction((t) =>
-      updateSettings(t, { actorId: owner.id, changes: { requireMemberConfirmation: on } }),
+      updateSettings(t, { actorId: chairman.id, changes: { requireMemberConfirmation: on } }),
     );
   const row = (memberId: string, over: Record<string, unknown> = {}) => ({
     memberId,
@@ -55,8 +55,8 @@ describe.skipIf(!testUrl)("bulk actions (T5.8)", () => {
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     await seedContributionRules(handle.db);
-    owner = await add("Owner", "owner");
-    president = await add("Pres", "president");
+    chairman = await add("Chairman", "chairman");
+    vice_chairman = await add("Pres", "vice_chairman");
     cashier = await add("Cleo", "cashier");
   });
   afterAll(async () => {
@@ -225,9 +225,9 @@ describe.skipIf(!testUrl)("bulk actions (T5.8)", () => {
       const out = await record(people.map((p) => row(p.id)));
       const ids = out.results.map((r) => r.id!);
       // Verify the second one first, singly.
-      await verifyPaymentsBulk(handle.db, { actor: president, ids: [ids[1]], now: NOW });
+      await verifyPaymentsBulk(handle.db, { actor: vice_chairman, ids: [ids[1]], now: NOW });
 
-      const result = await verifyPaymentsBulk(handle.db, { actor: owner, ids, now: NOW });
+      const result = await verifyPaymentsBulk(handle.db, { actor: chairman, ids, now: NOW });
       expect(result.succeeded).toBe(2);
       expect(result.results[1]).toMatchObject({ ok: false, code: "wrong_state" });
       const rows = await handle.db.select().from(payments).where(inArray(payments.id, ids));
@@ -235,21 +235,21 @@ describe.skipIf(!testUrl)("bulk actions (T5.8)", () => {
       expect(new Set(rows.map((p) => p.receiptNo)).size).toBe(3);
     });
 
-    it("a recorder who is also Owner cannot bulk-verify their own entries while confirmation is ON", async () => {
+    it("a recorder who is also Chairman cannot bulk-verify their own entries while confirmation is ON", async () => {
       const m = await add("Own M");
       const mine = await recordPaymentsBulk(handle.db, {
-        actorId: owner.id,
+        actorId: chairman.id,
         items: [row(m.id)],
         now: NOW,
       });
       const out = await verifyPaymentsBulk(handle.db, {
-        actor: owner,
+        actor: chairman,
         ids: mine.results.map((r) => r.id!),
         now: NOW,
       });
       expect(out.results[0]).toMatchObject({ ok: false, code: "self_approval" });
       const other = await verifyPaymentsBulk(handle.db, {
-        actor: president,
+        actor: vice_chairman,
         ids: mine.results.map((r) => r.id!),
         now: NOW,
       });
@@ -261,7 +261,7 @@ describe.skipIf(!testUrl)("bulk actions (T5.8)", () => {
       const out = await record(people.map((p) => row(p.id)));
       const ids = out.results.map((r) => r.id!);
       const result = await rejectPaymentsBulk(handle.db, {
-        actor: owner,
+        actor: chairman,
         ids,
         reason: "Wrong sheet",
         now: NOW,

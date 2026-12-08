@@ -30,8 +30,8 @@ const TODAY = "2026-12-08";
 
 describe.skipIf(!testUrl)("more reports (AT-20)", () => {
   let handle: DbHandle;
-  let owner: Viewer;
-  let president: Viewer;
+  let chairman: Viewer;
+  let vice_chairman: Viewer;
   let cashier: Viewer;
   let asha: Viewer;
   let ben: Viewer;
@@ -72,7 +72,7 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
     );
     await tx((t) =>
       decideLoan(t, {
-        actor: president,
+        actor: vice_chairman,
         loanId: id,
         now: NOW,
         data: {
@@ -99,7 +99,7 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
     );
     await tx((t) =>
       decideExpense(t, {
-        actor: president,
+        actor: vice_chairman,
         expenseId: id,
         now: NOW,
         data: { decision: "approve" },
@@ -124,16 +124,16 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
     await resetDatabase(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     await seedContributionRules(handle.db);
-    owner = await add("Olive", "owner");
-    president = await add("Priya", "president");
+    chairman = await add("Olive", "chairman");
+    vice_chairman = await add("Priya", "vice_chairman");
     cashier = await add("Chetan", "cashier");
     asha = await add("Asha", "member");
     ben = await add("Ben", "member");
     await tx((t) =>
-      updateSettings(t, { actorId: owner.id, changes: { requireMemberConfirmation: false } }),
+      updateSettings(t, { actorId: chairman.id, changes: { requireMemberConfirmation: false } }),
     );
     await tx((t) =>
-      setOpeningBalance(t, { actorId: owner.id, cashPaise: 5_000_000, bankPaise: 0, now: NOW }),
+      setOpeningBalance(t, { actorId: chairman.id, cashPaise: 5_000_000, bankPaise: 0, now: NOW }),
     );
   });
 
@@ -210,14 +210,14 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
         }),
       );
       await lend(ben, 100000);
-      const register = await loanRegisterReport(handle.db, { viewer: president, now: NOW });
+      const register = await loanRegisterReport(handle.db, { viewer: vice_chairman, now: NOW });
       expect(register.loans).toHaveLength(2);
       expect(register.totals).toEqual({
         lentPaise: 300000,
         repaidPaise: 50000,
         outstandingPaise: 250000,
       });
-      const fund = await fundPositionReport(handle.db, { viewer: president });
+      const fund = await fundPositionReport(handle.db, { viewer: vice_chairman });
       expect(fund.loansOutstandingPaise).toBe(register.totals.outstandingPaise);
       const row = register.loans.find((l) => l.memberName === "Asha")!;
       expect(row).toMatchObject({
@@ -227,7 +227,7 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
       });
       expect(row.nextDue).not.toBeNull();
       const closed = await loanRegisterReport(handle.db, {
-        viewer: president,
+        viewer: vice_chairman,
         status: "closed",
         now: NOW,
       });
@@ -248,7 +248,7 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
       );
       await tx((t) =>
         decideCorrection(t, {
-          actor: president,
+          actor: vice_chairman,
           correctionId: c.id,
           now: NOW,
           data: { decision: "approve" },
@@ -298,7 +298,7 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
           data: { kind: "interest", source: "Bank", account: "bank", amountPaise: 7000 },
         }),
       );
-      const report = await annualReport(handle.db, { viewer: owner, year: 2026, now: NOW });
+      const report = await annualReport(handle.db, { viewer: chairman, year: 2026, now: NOW });
       const dec = report.months.find((m) => m.period === "2026-12")!;
       const nov = report.months.find((m) => m.period === "2026-11")!;
       expect(nov.collectedPaise).toBe(100000);
@@ -310,18 +310,18 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
         incomePaise: 7000,
         otherPaise: 5_000_000, // the opening balance, dated today
       });
-      const fund = await fundPositionReport(handle.db, { viewer: owner, to: "2026-12-31" });
+      const fund = await fundPositionReport(handle.db, { viewer: chairman, to: "2026-12-31" });
       expect(report.closingPaise).toBe(fund.closingPaise);
       expect(dec.closingPaise).toBe(fund.closingPaise);
       expect(report.months).toHaveLength(12);
       expect(report.totals.collectedPaise).toBe(150000);
-      const other = await annualReport(handle.db, { viewer: owner, year: 2025, now: NOW });
+      const other = await annualReport(handle.db, { viewer: chairman, year: 2025, now: NOW });
       expect(other.closingPaise).toBe(0);
     });
 
     it("carries the balance brought forward into the next year", async () => {
       await pay(asha, 100000, "2026-11-10");
-      const next = await annualReport(handle.db, { viewer: owner, year: 2027, now: NOW });
+      const next = await annualReport(handle.db, { viewer: chairman, year: 2027, now: NOW });
       expect(next.broughtForwardPaise).toBe(5_100_000);
       expect(next.closingPaise).toBe(5_100_000);
     });

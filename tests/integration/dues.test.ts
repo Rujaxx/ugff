@@ -107,7 +107,7 @@ describe.skipIf(!testUrl)("dues (AT-03, AT-04)", () => {
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     await seedContributionRules(handle.db);
-    ownerId = await add("Owner", "owner");
+    ownerId = await add("Chairman", "chairman");
     cashier = await add("Cleo Cashier", "cashier");
     asha = await add("Asha");
     ravi = await add("Ravi");
@@ -123,7 +123,7 @@ describe.skipIf(!testUrl)("dues (AT-03, AT-04)", () => {
         now: DEC_4,
       }),
     );
-    for (const [key, id] of Object.entries({ asha, ravi, cashier, owner: ownerId })) {
+    for (const [key, id] of Object.entries({ asha, ravi, cashier, chairman: ownerId })) {
       tokens[key] = (await createSession(handle.db, id)).token;
     }
   });
@@ -134,7 +134,7 @@ describe.skipIf(!testUrl)("dues (AT-03, AT-04)", () => {
 
   it("creates one due per active member from the rules, and none for invited or inactive", async () => {
     const { created } = await ensureDues(handle.db, "2026-12", { now: DEC_4 });
-    expect(created).toBe(4); // owner, cashier, asha, ravi
+    expect(created).toBe(4); // chairman, cashier, asha, ravi
     const rows = await duesOf("2026-12");
     const by = new Map(rows.map((row) => [row.memberId, row]));
     expect(by.get(asha)?.amountDuePaise).toBe(100000); // default Rs 1,000
@@ -173,7 +173,7 @@ describe.skipIf(!testUrl)("dues (AT-03, AT-04)", () => {
     expect(oct?.amountDuePaise).toBe(100000);
   });
 
-  it("makes no due for a member with no amount, and the Owner is told", async () => {
+  it("makes no due for a member with no amount, and the Chairman is told", async () => {
     // With no group default and no own rule, there is no amount for that month.
     await handle.db.execute(sql`delete from contribution_rules where member_id is null`);
     const nina = await add("No Rule Nina");
@@ -181,7 +181,7 @@ describe.skipIf(!testUrl)("dues (AT-03, AT-04)", () => {
     expect(created).toBe(0);
     expect((await duesOf("2026-10")).some((row) => row.memberId === nina)).toBe(false);
     const summary = await duesSummary(handle.db, {
-      viewer: { id: ownerId, role: "owner" },
+      viewer: { id: ownerId, role: "chairman" },
       period: "2026-10",
       now: DEC_4,
     });
@@ -241,7 +241,7 @@ describe.skipIf(!testUrl)("dues (AT-03, AT-04)", () => {
       const [ashaDue] = (await duesOf("2026-12")).filter((row) => row.memberId === asha);
       await pay(asha, ashaDue.id, 30000, "pending_verification"); // not counted
       let rows = await listDues(handle.db, {
-        viewer: { id: ownerId, role: "owner" },
+        viewer: { id: ownerId, role: "chairman" },
         period: "2026-12",
         now: DEC_4,
       });
@@ -251,7 +251,7 @@ describe.skipIf(!testUrl)("dues (AT-03, AT-04)", () => {
 
       await pay(asha, ashaDue.id, 40000, "verified");
       rows = await listDues(handle.db, {
-        viewer: { id: ownerId, role: "owner" },
+        viewer: { id: ownerId, role: "chairman" },
         period: "2026-12",
         now: DEC_4,
       });
@@ -263,7 +263,7 @@ describe.skipIf(!testUrl)("dues (AT-03, AT-04)", () => {
       const at = async (now: Date) =>
         (
           await listDues(handle.db, {
-            viewer: { id: ownerId, role: "owner" },
+            viewer: { id: ownerId, role: "chairman" },
             period: "2026-12",
             now,
           })
@@ -275,7 +275,7 @@ describe.skipIf(!testUrl)("dues (AT-03, AT-04)", () => {
 
     it("shows a future month as upcoming and a fully paid one as paid", async () => {
       const rows = await listDues(handle.db, {
-        viewer: { id: ownerId, role: "owner" },
+        viewer: { id: ownerId, role: "chairman" },
         period: "2027-01",
         now: DEC_4,
       });
@@ -283,7 +283,7 @@ describe.skipIf(!testUrl)("dues (AT-03, AT-04)", () => {
       const [raviDue] = (await duesOf("2026-12")).filter((row) => row.memberId === ravi);
       await pay(ravi, raviDue.id, 200000);
       const dec = await listDues(handle.db, {
-        viewer: { id: ownerId, role: "owner" },
+        viewer: { id: ownerId, role: "chairman" },
         period: "2026-12",
         now: DEC_6,
       });
@@ -338,20 +338,20 @@ describe.skipIf(!testUrl)("dues (AT-03, AT-04)", () => {
       const asStaff = await api(duesRoute, "cashier", "?period=2026-12");
       expect(((await asStaff.json()).data as unknown[]).length).toBeGreaterThan(2);
 
-      expect((await api(duesRoute, "owner", "?period=nope")).status).toBe(400);
-      expect((await api(duesRoute, "owner", "?memberId=nope")).status).toBe(400);
+      expect((await api(duesRoute, "chairman", "?period=nope")).status).toBe(400);
+      expect((await api(duesRoute, "chairman", "?memberId=nope")).status).toBe(400);
     });
   });
 
   describe("summary", () => {
     it("adds up expected, collected, pending and overdue for staff", async () => {
       const summary = await duesSummary(handle.db, {
-        viewer: { id: ownerId, role: "owner" },
+        viewer: { id: ownerId, role: "chairman" },
         period: "2026-12",
         now: DEC_6,
       });
       expect(summary.count).toBe(4);
-      expect(summary.expectedPaise).toBe(100000 * 3 + 200000); // owner, cashier, asha + ravi
+      expect(summary.expectedPaise).toBe(100000 * 3 + 200000); // chairman, cashier, asha + ravi
       expect(summary.collectedPaise).toBe(40000 + 200000);
       expect(summary.pendingPaise).toBe(summary.expectedPaise - summary.collectedPaise);
       expect(summary.paidCount).toBe(1);
@@ -369,13 +369,13 @@ describe.skipIf(!testUrl)("dues (AT-03, AT-04)", () => {
       expect(Object.keys(summary)).not.toContain("noAmountCount");
     });
 
-    it("tells the Owner and President, not the Cashier, how many have no amount", async () => {
-      const owner = await duesSummary(handle.db, {
-        viewer: { id: ownerId, role: "owner" },
+    it("tells the Chairman and Vice Chairman, not the Cashier, how many have no amount", async () => {
+      const chairman = await duesSummary(handle.db, {
+        viewer: { id: ownerId, role: "chairman" },
         period: "2026-12",
         now: DEC_6,
       });
-      expect(typeof owner.noAmountCount).toBe("number");
+      expect(typeof chairman.noAmountCount).toBe("number");
       const cash = await duesSummary(handle.db, {
         viewer: { id: cashier, role: "cashier" },
         period: "2026-12",
@@ -385,7 +385,7 @@ describe.skipIf(!testUrl)("dues (AT-03, AT-04)", () => {
     });
 
     it("is available over HTTP", async () => {
-      const res = await api(summaryRoute, "owner", "/summary?period=2026-12");
+      const res = await api(summaryRoute, "chairman", "/summary?period=2026-12");
       expect(res.status).toBe(200);
       expect((await res.json()).data.period).toBe("2026-12");
     });

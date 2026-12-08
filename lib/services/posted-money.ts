@@ -11,8 +11,8 @@ import { getSettings } from "@/lib/services/settings";
 
 /**
  * What happens to money that someone says they handed over: a contribution payment or a loan
- * repayment. Both follow the same steps (AT-06, AT-07, AT-09): the member confirms it, Owner or
- * President verifies or rejects it, the member disputes it. Every step runs in the caller's
+ * repayment. Both follow the same steps (AT-06, AT-07, AT-09): the member confirms it, Chairman or
+ * Vice Chairman verifies or rejects it, the member disputes it. Every step runs in the caller's
  * transaction with the row locked, so two calls at the same moment cannot both succeed: the second
  * finds the new status and gets 409. Receipt number, cash entry, audit row and notifications are
  * written together with the change. What differs between the two is described by a `MoneyKind`.
@@ -35,8 +35,8 @@ export async function postCash(tx: Tx, entry: typeof cashEntries.$inferInsert): 
 }
 
 export function requireDecider(actor: Actor): void {
-  if (actor.role !== "owner" && actor.role !== "president") {
-    throw new AppError("forbidden", "Only the Owner or President can do this.");
+  if (actor.role !== "chairman" && actor.role !== "vice_chairman") {
+    throw new AppError("forbidden", "Only the Chairman or Vice Chairman can do this.");
   }
 }
 
@@ -49,12 +49,12 @@ export async function nameOf(tx: Tx, memberId: string): Promise<string> {
   return row?.name ?? "";
 }
 
-/** The active Owner and President: who hears about things that need a decision. */
+/** The active Chairman and Vice Chairman: who hears about things that need a decision. */
 export async function deciderIds(tx: Tx): Promise<string[]> {
   const rows = await tx
     .select({ id: members.id })
     .from(members)
-    .where(and(inArray(members.role, ["owner", "president"]), eq(members.status, "active")));
+    .where(and(inArray(members.role, ["chairman", "vice_chairman"]), eq(members.status, "active")));
   return rows.map((r) => r.id);
 }
 
@@ -206,7 +206,7 @@ export function moneyFlow<Row extends MoneyRow, Plan>(kind: MoneyKind<Row, Plan>
       return result;
     },
 
-    /** Owner or President verifies a pending entry. Tells the member and the recorder. */
+    /** Chairman or Vice Chairman verifies a pending entry. Tells the member and the recorder. */
     async verify(tx: Tx, input: MoneyStep) {
       const now = input.now ?? new Date();
       requireDecider(input.actor);
@@ -237,7 +237,7 @@ export function moneyFlow<Row extends MoneyRow, Plan>(kind: MoneyKind<Row, Plan>
       return result;
     },
 
-    /** Owner or President rejects a pending entry, with a reason. Nothing else changes. */
+    /** Chairman or Vice Chairman rejects a pending entry, with a reason. Nothing else changes. */
     async reject(tx: Tx, input: MoneyStep & { reason: string }) {
       const now = input.now ?? new Date();
       requireDecider(input.actor);
@@ -272,7 +272,7 @@ export function moneyFlow<Row extends MoneyRow, Plan>(kind: MoneyKind<Row, Plan>
 
     /**
      * The member says an entry is wrong: pending or verified. A verified one stays counted but is
-     * flagged. Tells the Owner, the President and the recorder.
+     * flagged. Tells the Chairman, the Vice Chairman and the recorder.
      */
     async dispute(tx: Tx, input: MoneyStep & { note: string }) {
       const { row, memberId } = await kind.lock(tx, input.id);
@@ -304,7 +304,7 @@ export function moneyFlow<Row extends MoneyRow, Plan>(kind: MoneyKind<Row, Plan>
     },
 
     /**
-     * Owner or President closes a dispute on a verified entry that turned out to be right. It
+     * Chairman or Vice Chairman closes a dispute on a verified entry that turned out to be right. It
      * stays as it was (it never stopped counting); the member is told why. A wrong entry is not
      * cleared but corrected. While confirmation is ON the recorder cannot clear it (ROLE-04).
      */

@@ -5,10 +5,10 @@ import { requireSession } from "@/lib/auth/server-session";
 import { currentPeriod, monthKey } from "@/lib/dates";
 import { NewMemberForm } from "./new-member-form";
 
-/** S21 (new): the Owner adds one member and gets their one-time invite link. */
+/** S21 (new): the Chairman adds one member and gets their one-time invite link. */
 export default async function NewMemberPage() {
   const session = await requireSession();
-  if (session.role !== "owner") redirect("/forbidden");
+  if (session.role !== "chairman") redirect("/forbidden");
 
   const t = await getTranslations("members");
   const labels = {
@@ -20,7 +20,7 @@ export default async function NewMemberPage() {
     roleOptions: {
       member: t("roles.member"),
       cashier: t("roles.cashier"),
-      president: t("roles.president"),
+      vice_chairman: t("roles.vice_chairman"),
     },
     contribution: t("new.contribution"),
     contributionHint: t("new.contributionHint"),

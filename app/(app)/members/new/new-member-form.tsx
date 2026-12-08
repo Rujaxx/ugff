@@ -16,7 +16,7 @@ interface Labels {
   phoneHint: string;
   email: string;
   role: string;
-  roleOptions: { member: string; cashier: string; president: string };
+  roleOptions: { member: string; cashier: string; vice_chairman: string };
   contribution: string;
   contributionHint: string;
   month: string;
@@ -69,7 +69,7 @@ export function NewMemberForm({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"member" | "cashier" | "president">("member");
+  const [role, setRole] = useState<"member" | "cashier" | "vice_chairman">("member");
   const [amount, setAmount] = useState("");
   const [month, setMonth] = useState(currentMonth);
   const [errors, setErrors] = useState<Errors>({});
@@ -244,7 +244,7 @@ export function NewMemberForm({
         >
           <option value="member">{labels.roleOptions.member}</option>
           <option value="cashier">{labels.roleOptions.cashier}</option>
-          <option value="president">{labels.roleOptions.president}</option>
+          <option value="vice_chairman">{labels.roleOptions.vice_chairman}</option>
         </select>
       </Field>
       <Field

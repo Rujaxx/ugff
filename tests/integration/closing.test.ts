@@ -27,8 +27,8 @@ const NOV = "2026-11";
 
 describe.skipIf(!testUrl)("monthly closing (AT-19)", () => {
   let handle: DbHandle;
-  let owner: Viewer;
-  let president: Viewer;
+  let chairman: Viewer;
+  let vice_chairman: Viewer;
   let cashier: Viewer;
   let asha: Viewer;
   let phone = 0;
@@ -114,12 +114,12 @@ describe.skipIf(!testUrl)("monthly closing (AT-19)", () => {
     await resetDatabase(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     await seedContributionRules(handle.db);
-    owner = await add("Olive", "owner");
-    president = await add("Priya", "president");
+    chairman = await add("Olive", "chairman");
+    vice_chairman = await add("Priya", "vice_chairman");
     cashier = await add("Chetan", "cashier");
     asha = await add("Asha", "member");
     await tx((t) =>
-      updateSettings(t, { actorId: owner.id, changes: { requireMemberConfirmation: false } }),
+      updateSettings(t, { actorId: chairman.id, changes: { requireMemberConfirmation: false } }),
     );
   });
 
@@ -196,18 +196,18 @@ describe.skipIf(!testUrl)("monthly closing (AT-19)", () => {
     expect((await submit(cashier)).status).toBe("submitted");
   });
 
-  it("is confirmed by the Owner or President, never the one who prepared it", async () => {
+  it("is confirmed by the Chairman or Vice Chairman, never the one who prepared it", async () => {
     await seedNovember();
-    await prepare(owner, 170000, 100000);
-    await submit(owner);
-    await expect(confirm(owner)).rejects.toMatchObject({ code: "self_approval" });
+    await prepare(chairman, 170000, 100000);
+    await submit(chairman);
+    await expect(confirm(chairman)).rejects.toMatchObject({ code: "self_approval" });
     await expect(confirm(cashier)).rejects.toMatchObject({ code: "forbidden" });
-    const closed = await confirm(president);
-    expect(closed).toMatchObject({ status: "closed", reviewedBy: { id: president.id } });
+    const closed = await confirm(vice_chairman);
+    expect(closed).toMatchObject({ status: "closed", reviewedBy: { id: vice_chairman.id } });
     expect(closed.closedAt).not.toBeNull();
   });
 
-  it("tells the Owner, President and Cashier when it closes, and the deciders when it is submitted", async () => {
+  it("tells the Chairman, Vice Chairman and Cashier when it closes, and the deciders when it is submitted", async () => {
     await seedNovember();
     await prepare(cashier, 170000, 100000);
     await submit(cashier);
@@ -215,10 +215,10 @@ describe.skipIf(!testUrl)("monthly closing (AT-19)", () => {
       (await handle.db.select().from(notifications).where(eq(notifications.memberId, id))).map(
         (n) => n.type,
       );
-    expect(await types(owner.id)).toContain("closing_submitted");
-    expect(await types(president.id)).toContain("closing_submitted");
-    await confirm(president);
-    expect(await types(owner.id)).toContain("closing_complete");
+    expect(await types(chairman.id)).toContain("closing_submitted");
+    expect(await types(vice_chairman.id)).toContain("closing_submitted");
+    await confirm(vice_chairman);
+    expect(await types(chairman.id)).toContain("closing_complete");
     expect(await types(cashier.id)).toContain("closing_complete");
   });
 
@@ -227,7 +227,7 @@ describe.skipIf(!testUrl)("monthly closing (AT-19)", () => {
     await prepare(cashier, 170000, 100000);
     await submit(cashier);
     await income("2026-11-20", 5000);
-    await expect(confirm(president)).rejects.toMatchObject({ code: "wrong_state" });
+    await expect(confirm(vice_chairman)).rejects.toMatchObject({ code: "wrong_state" });
   });
 
   describe("once closed", () => {
@@ -235,7 +235,7 @@ describe.skipIf(!testUrl)("monthly closing (AT-19)", () => {
       await seedNovember();
       await prepare(cashier, 170000, 100000);
       await submit(cashier);
-      await confirm(president);
+      await confirm(vice_chairman);
     });
 
     it("refuses new entries dated in the month", async () => {
@@ -278,7 +278,7 @@ describe.skipIf(!testUrl)("monthly closing (AT-19)", () => {
     it("is put right with an adjustment dated in the open month, with a reason", async () => {
       const { id } = await tx((t) =>
         recordAdjustment(t, {
-          actor: president,
+          actor: vice_chairman,
           now: NOW,
           data: { account: "cash", direction: "out", amountPaise: 1000, reason: "Count was short" },
         }),

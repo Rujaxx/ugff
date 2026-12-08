@@ -1,7 +1,7 @@
 {
   "title": "Month closing",
   "back": "Back to months",
-  "intro": "At the end of each month the Cashier counts the cash and checks the bank balance. The Owner or President then confirms, and the month is locked.",
+  "intro": "At the end of each month the Cashier counts the cash and checks the bank balance. The Chairman or Vice Chairman then confirms, and the month is locked.",
   "empty": "No entries yet, so there is nothing to close.",
   "status": {
     "none": "Not started",
@@ -50,7 +50,7 @@
     "yes": "Close the month",
     "no": "Not yet",
     "working": "Closing…",
-    "waiting": "Waiting for the Owner or President to confirm.",
+    "waiting": "Waiting for the Chairman or Vice Chairman to confirm.",
     "own": "You prepared this month, so someone else must confirm it.",
     "changed": "The month's entries changed after it was sent. Count it again."
   },

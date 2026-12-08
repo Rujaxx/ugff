@@ -74,7 +74,7 @@ describe.skipIf(!testUrl)("contribution rules (AT-03)", () => {
     await resetDatabase(testUrl!);
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
-    ownerId = await add("Owner", "+919830000001", "owner");
+    ownerId = await add("Chairman", "+919830000001", "chairman");
     memberId = await add("Asha", "+919830000002");
   });
   afterAll(async () => {
@@ -82,13 +82,13 @@ describe.skipIf(!testUrl)("contribution rules (AT-03)", () => {
     await closeDb();
   });
 
-  it("with no rules at all, a member has no amount and the Owner is warned", async () => {
+  it("with no rules at all, a member has no amount and the Chairman is warned", async () => {
     expect(await contributionFor(handle.db, memberId, "2026-12")).toBeNull();
-    const list = await listMembers(handle.db, { viewerRole: "owner", now: NOW });
+    const list = await listMembers(handle.db, { viewerRole: "chairman", now: NOW });
     expect(list.find((m) => m.id === memberId)?.noAmount).toBe(true);
     const detail = await getMemberDetail(handle.db, {
       memberId,
-      viewerRole: "president",
+      viewerRole: "vice_chairman",
       now: NOW,
     });
     expect(detail.noAmount).toBe(true);
@@ -106,7 +106,7 @@ describe.skipIf(!testUrl)("contribution rules (AT-03)", () => {
     expect(await contributionFor(handle.db, memberId, "2024-09")).toBe(50_000);
     expect(await contributionFor(handle.db, memberId, "2024-10")).toBe(100_000);
     expect(await contributionFor(handle.db, memberId, "2024-08")).toBe(50_000); // the seed starts in 2000
-    const list = await listMembers(handle.db, { viewerRole: "owner", now: NOW });
+    const list = await listMembers(handle.db, { viewerRole: "chairman", now: NOW });
     expect(list.find((m) => m.id === memberId)?.noAmount).toBe(false);
   });
 
@@ -154,7 +154,7 @@ describe.skipIf(!testUrl)("contribution rules (AT-03)", () => {
   });
 
   it("shows the default up to the member's own amount, then their own", async () => {
-    const detail = await getMemberDetail(handle.db, { memberId, viewerRole: "owner", now: NOW });
+    const detail = await getMemberDetail(handle.db, { memberId, viewerRole: "chairman", now: NOW });
     expect(detail.contribution).toEqual([
       { amountPaise: 50_000, from: "2000-01-01" },
       { amountPaise: 100_000, from: "2024-10-01" },

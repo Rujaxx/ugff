@@ -126,7 +126,7 @@ export async function changePassword(
 
 /**
  * Switch a member off. Every session they have ends at once, any unused invite is cancelled, and
- * the change is audited. Nothing else about the member is touched (history stays). The Owner
+ * the change is audited. Nothing else about the member is touched (history stays). The Chairman
  * cannot be deactivated here: the group must always have one.
  */
 export async function deactivateMember(
@@ -144,8 +144,8 @@ export async function deactivateMember(
   if (member.status === "inactive") {
     throw new AppError("wrong_state", "That member is already inactive.");
   }
-  if (member.role === "owner") {
-    throw new AppError("last_owner", "The Owner cannot be deactivated.");
+  if (member.role === "chairman") {
+    throw new AppError("last_owner", "The Chairman cannot be deactivated.");
   }
 
   await tx
@@ -185,7 +185,7 @@ export interface MemberSummary {
   /** Not sent to the Cashier. */
   role?: string;
   status?: string;
-  /** Owner and President only: no contribution amount applies to this month. */
+  /** Chairman and Vice Chairman only: no contribution amount applies to this month. */
   noAmount?: boolean;
 }
 
@@ -203,7 +203,7 @@ export interface ContributionStep {
 }
 
 export interface MemberDetail extends MemberSummary {
-  /** Everything below is for the Owner and President only, never the Cashier. */
+  /** Everything below is for the Chairman and Vice Chairman only, never the Cashier. */
   email?: string | null;
   language?: string;
   joinedOn?: string | null;
@@ -249,7 +249,7 @@ export async function paidByDue(db: Db | Tx, dueIds: string[]): Promise<Map<stri
 }
 
 const DUES_RANK: Record<DueBadge, number> = { overdue: 0, part: 1, due: 2, none: 3, paid: 4 };
-const ROLE_RANK: Record<string, number> = { owner: 0, president: 1, cashier: 2, member: 3 };
+const ROLE_RANK: Record<string, number> = { chairman: 0, vice_chairman: 1, cashier: 2, member: 3 };
 
 /**
  * Everyone in the group with this month's dues badge. The Cashier gets name, phone and dues only:

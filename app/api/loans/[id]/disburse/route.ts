@@ -6,7 +6,7 @@ import { disburseSchema, loanParamsSchema } from "@/lib/validation/loan.schema";
 
 /**
  * POST /api/loans/:id/disburse: record that an approved loan was handed over. Any of Cashier,
- * President or Owner may record it (record book); the balance is checked again.
+ * Vice Chairman or Chairman may record it (record book); the balance is checked again.
  */
 export const POST = withHandler<{ id: string }>(
   async ({ requireSession, params, body, db, ip }) => {

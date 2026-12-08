@@ -12,14 +12,14 @@ import {
 
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
-let owner: Person;
+let chairman: Person;
 
 test.beforeAll(async () => {
   await freshDatabase();
-  owner = await addMember("Olive Owner", "owner");
+  chairman = await addMember("Olive Chairman", "chairman");
 });
 
-test("the Owner imports 11 rows with one duplicate phone and copies all links", async ({
+test("the Chairman imports 11 rows with one duplicate phone and copies all links", async ({
   page,
 }) => {
   const lines = Array.from(
@@ -29,7 +29,7 @@ test("the Owner imports 11 rows with one duplicate phone and copies all links", 
   // The last row repeats the first row's phone.
   lines[10] = "Friend 11,9700000010,,member,1000";
 
-  await signInAs(page, owner);
+  await signInAs(page, chairman);
   await page.goto("/members");
   await page.getByRole("link", { name: "Import a list" }).click();
   await page.getByLabel("Member list").fill(lines.join("\n"));
@@ -50,8 +50,8 @@ test("the Owner imports 11 rows with one duplicate phone and copies all links", 
   expect(await fitsWidth(page)).toBe(true);
 });
 
-test("the Owner changes the amount for many members from this month", async ({ page }) => {
-  await signInAs(page, owner);
+test("the Chairman changes the amount for many members from this month", async ({ page }) => {
+  await signInAs(page, chairman);
   await page.goto("/members/contributions");
   await page.getByLabel("New monthly amount (₹)").fill("1500");
   await page.getByRole("button", { name: "Select all" }).click();

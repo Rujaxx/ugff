@@ -15,8 +15,8 @@ const NOW = new Date("2026-12-08T04:30:00.000Z");
 
 describe.skipIf(!testUrl)("deciding a loan (AT-08)", () => {
   let handle: DbHandle;
-  let owner: Viewer;
-  let president: Viewer;
+  let chairman: Viewer;
+  let vice_chairman: Viewer;
   let asha: Viewer;
   let ben: Viewer;
   let phone = 0;
@@ -63,11 +63,13 @@ describe.skipIf(!testUrl)("deciding a loan (AT-08)", () => {
     await resetDatabase(testUrl!);
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
-    owner = await add("Olive", "owner");
-    president = await add("Priya", "president");
+    chairman = await add("Olive", "chairman");
+    vice_chairman = await add("Priya", "vice_chairman");
     asha = await add("Asha", "member");
     ben = await add("Ben", "member");
-    await tx((t) => setOpeningBalance(t, { actorId: owner.id, cashPaise: 600000, bankPaise: 0 }));
+    await tx((t) =>
+      setOpeningBalance(t, { actorId: chairman.id, cashPaise: 600000, bankPaise: 0 }),
+    );
     loanId = await ask(asha, 800000);
   });
 
@@ -76,19 +78,29 @@ describe.skipIf(!testUrl)("deciding a loan (AT-08)", () => {
   });
 
   it("refuses your own request and anyone but the approver", async () => {
-    const own = await ask(president, 100000);
-    await expect(approve(president, own, 100000)).rejects.toMatchObject({
+    const own = await ask(vice_chairman, 100000);
+    await expect(approve(vice_chairman, own, 100000)).rejects.toMatchObject({
       code: "forbidden",
       status: 403,
     });
-    await expect(approve(owner, loanId, 500000)).rejects.toMatchObject({ code: "forbidden" });
     await expect(approve(ben, loanId, 500000)).rejects.toMatchObject({ code: "forbidden" });
-    expect((await approve(owner, own, 100000)).status).toBe("approved");
+    // The Chairman decides anyone's, and a Vice Chairman's goes to the Chairman.
+    expect((await approve(chairman, own, 100000)).status).toBe("approved");
+  });
+
+  it("lets the Chairman approve their own request, flagged in the audit log", async () => {
+    const own = await ask(chairman, 100000);
+    expect((await approve(chairman, own, 100000)).status).toBe("approved");
+    const [entry] = await handle.db
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.action, "loan.approve"), eq(auditLog.entityId, own)));
+    expect(entry!.after).toMatchObject({ selfDecision: true });
   });
 
   it("refuses installments that do not add up, or dates out of order", async () => {
     const short = equalSplit(499900, 4, "2027-01-05");
-    await expect(approve(president, loanId, 500000, short)).rejects.toMatchObject({
+    await expect(approve(vice_chairman, loanId, 500000, short)).rejects.toMatchObject({
       code: "installments_mismatch",
       status: 422,
     });
@@ -96,38 +108,40 @@ describe.skipIf(!testUrl)("deciding a loan (AT-08)", () => {
       ...i,
       dueDate: "2027-01-05",
     }));
-    await expect(approve(president, loanId, 500000, jumbled)).rejects.toMatchObject({
+    await expect(approve(vice_chairman, loanId, 500000, jumbled)).rejects.toMatchObject({
       code: "invalid_input",
     });
     await expect(
-      approve(president, loanId, 500000, equalSplit(500000, 4, "2026-12-01")),
+      approve(vice_chairman, loanId, 500000, equalSplit(500000, 4, "2026-12-01")),
     ).rejects.toMatchObject({ code: "invalid_input" });
   });
 
   it("refuses more than asked, or more than the fund holds", async () => {
-    await expect(approve(president, loanId, 800100)).rejects.toMatchObject({
+    await expect(approve(vice_chairman, loanId, 800100)).rejects.toMatchObject({
       code: "limit_exceeded",
     });
-    await expect(approve(president, loanId, 600100)).rejects.toMatchObject({
+    await expect(approve(vice_chairman, loanId, 600100)).rejects.toMatchObject({
       code: "insufficient_funds",
       status: 422,
     });
-    expect((await getLoanDetail(handle.db, president, loanId, NOW)).status).toBe("requested");
+    expect((await getLoanDetail(handle.db, vice_chairman, loanId, NOW)).status).toBe("requested");
   });
 
   it("approves a lower amount with its schedule, once, audited and told", async () => {
-    const loan = await approve(president, loanId, 500000);
+    const loan = await approve(vice_chairman, loanId, 500000);
     expect(loan).toMatchObject({
       status: "approved",
       approvedPaise: 500000,
-      decidedBy: president.id,
+      decidedBy: vice_chairman.id,
     });
     const rows = await handle.db
       .select()
       .from(loanInstallments)
       .where(eq(loanInstallments.loanId, loanId));
     expect(rows.map((r) => r.amountPaise)).toEqual([125000, 125000, 125000, 125000]);
-    await expect(approve(president, loanId, 500000)).rejects.toMatchObject({ code: "wrong_state" });
+    await expect(approve(vice_chairman, loanId, 500000)).rejects.toMatchObject({
+      code: "wrong_state",
+    });
     const log = await handle.db
       .select()
       .from(auditLog)
@@ -144,7 +158,7 @@ describe.skipIf(!testUrl)("deciding a loan (AT-08)", () => {
     const id = await ask(ben, 100000);
     const loan = await tx((t) =>
       decideLoan(t, {
-        actor: president,
+        actor: vice_chairman,
         loanId: id,
         data: { decision: "reject", note: "Try next month" },
       }),

@@ -1,8 +1,8 @@
 {
   "title": "ऑडिट लॉग",
   "scope": {
-    "owner": "जो कुछ भी दर्ज हुआ है।",
-    "president": "ऋण, खर्च, भुगतान, सुधार और सदस्यों में बदलाव।",
+    "chairman": "जो कुछ भी दर्ज हुआ है।",
+    "vice_chairman": "ऋण, खर्च, भुगतान, सुधार और सदस्यों में बदलाव।",
     "own": "जो आपने किया।"
   },
   "chipsLabel": "विषय से छाँटें",
@@ -51,8 +51,8 @@
     "auth_password_change_failed": "{actor} पासवर्ड नहीं बदल सके",
     "password_reset_link": "{actor} ने {subject} के लिए पासवर्ड रीसेट लिंक बनाया",
     "password_reset": "{subject} ने रीसेट लिंक से नया पासवर्ड रखा",
-    "owner_reset_password": "ओनर का पासवर्ड रीसेट हुआ",
-    "owner_create": "ओनर का खाता बना",
+    "owner_reset_password": "अध्यक्ष का पासवर्ड रीसेट हुआ",
+    "owner_create": "अध्यक्ष का खाता बना",
     "member_create": "{actor} ने {subject} को जोड़ा",
     "member_update": "{actor} ने {subject} का विवरण बदला",
     "member_deactivate": "{actor} ने {subject} को निष्क्रिय किया",

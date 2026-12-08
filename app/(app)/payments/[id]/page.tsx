@@ -22,7 +22,7 @@ const TONE: Record<string, Tone> = {
 };
 
 type Method = "cash" | "upi" | "bank";
-type RoleKey = "owner" | "president" | "cashier" | "member";
+type RoleKey = "chairman" | "vice_chairman" | "cashier" | "member";
 
 /** S12: one payment, its receipt details and the actions this viewer may take. */
 export default async function PaymentDetailPage({ params }: PageProps<"/payments/[id]">) {

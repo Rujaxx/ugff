@@ -24,8 +24,8 @@ describe("navFor (USER_STORIES 9.2)", () => {
     expect(keys(navFor("cashier").primary)).toEqual(["home", "collect", "payments", "dues", "me"]);
   });
 
-  it("gives the President and Owner the same bar, ending in More", () => {
-    for (const role of ["president", "owner"] as const) {
+  it("gives the Vice Chairman and Chairman the same bar, ending in More", () => {
+    for (const role of ["vice_chairman", "chairman"] as const) {
       expect(keys(navFor(role).primary)).toEqual([
         "home",
         "approvals",
@@ -36,8 +36,8 @@ describe("navFor (USER_STORIES 9.2)", () => {
     }
   });
 
-  it("puts Settings in More for the Owner only", () => {
-    expect(keys(navFor("owner").more)).toEqual([
+  it("puts Settings in More for the Chairman only", () => {
+    expect(keys(navFor("chairman").more)).toEqual([
       "loans",
       "dues",
       "payments",
@@ -50,17 +50,17 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "settings",
       "profile",
     ]);
-    expect(keys(navFor("president").more)).not.toContain("settings");
+    expect(keys(navFor("vice_chairman").more)).not.toContain("settings");
   });
 
   it("never has more than five bar items", () => {
-    for (const role of ["owner", "president", "cashier", "member"] as const) {
+    for (const role of ["chairman", "vice_chairman", "cashier", "member"] as const) {
       expect(navFor(role).primary.length).toBeLessThanOrEqual(5);
     }
   });
 
   it("lists every destination directly on the wide rail, without More", () => {
-    expect(keys(railItems(navFor("owner")))).toEqual([
+    expect(keys(railItems(navFor("chairman")))).toEqual([
       "home",
       "approvals",
       "members",
@@ -81,7 +81,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
   });
 
   it("links to real, unique paths that have a page", () => {
-    for (const role of ["owner", "president", "cashier", "member"] as const) {
+    for (const role of ["chairman", "vice_chairman", "cashier", "member"] as const) {
       const hrefs = railItems(navFor(role)).map((item) => item.href);
       expect(new Set(hrefs).size).toBe(hrefs.length);
       for (const href of hrefs) expect(hasPage(href), `${href} has a page`).toBe(true);
@@ -103,11 +103,11 @@ describe("active item", () => {
   });
 
   it("lights More for pages inside it", () => {
-    const owner = navFor("owner");
-    expect(activeKey(owner, "/payments/new")).toBe("more");
-    expect(activeKey(owner, "/more")).toBe("more");
-    expect(activeKey(owner, "/members/123")).toBe("members");
-    expect(activeKey(owner, "/dashboard")).toBe("home");
+    const chairman = navFor("chairman");
+    expect(activeKey(chairman, "/payments/new")).toBe("more");
+    expect(activeKey(chairman, "/more")).toBe("more");
+    expect(activeKey(chairman, "/members/123")).toBe("members");
+    expect(activeKey(chairman, "/dashboard")).toBe("home");
   });
 
   it("lights nothing for an unknown page", () => {

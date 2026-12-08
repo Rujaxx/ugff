@@ -24,8 +24,8 @@ const NOW = new Date("2026-12-08T04:30:00.000Z");
 
 describe.skipIf(!testUrl)("expenses (AT-10)", () => {
   let handle: DbHandle;
-  let owner: Viewer;
-  let president: Viewer;
+  let chairman: Viewer;
+  let vice_chairman: Viewer;
   let cashier: Viewer;
   let asha: Viewer;
   let phone = 0;
@@ -63,11 +63,13 @@ describe.skipIf(!testUrl)("expenses (AT-10)", () => {
     await resetDatabase(testUrl!);
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
-    owner = await add("Olive", "owner");
-    president = await add("Priya", "president");
+    chairman = await add("Olive", "chairman");
+    vice_chairman = await add("Priya", "vice_chairman");
     cashier = await add("Chetan", "cashier");
     asha = await add("Asha", "member");
-    await tx((t) => setOpeningBalance(t, { actorId: owner.id, cashPaise: 100000, bankPaise: 0 }));
+    await tx((t) =>
+      setOpeningBalance(t, { actorId: chairman.id, cashPaise: 100000, bankPaise: 0 }),
+    );
   });
 
   afterAll(async () => {
@@ -77,7 +79,7 @@ describe.skipIf(!testUrl)("expenses (AT-10)", () => {
   it("lets a member submit only while the setting is on", async () => {
     await expect(submit(asha, 1000)).rejects.toMatchObject({ code: "forbidden" });
     await tx((t) =>
-      updateSettings(t, { actorId: owner.id, changes: { membersCanSubmitExpenses: true } }),
+      updateSettings(t, { actorId: chairman.id, changes: { membersCanSubmitExpenses: true } }),
     );
     const mine = await submit(asha, 1000);
     await expect(submit(asha, 1000, "Party")).rejects.toMatchObject({ code: "invalid_input" });
@@ -86,23 +88,25 @@ describe.skipIf(!testUrl)("expenses (AT-10)", () => {
     expect(await listExpenses(handle.db, { viewer: cashier })).toHaveLength(2);
     expect((await getExpense(handle.db, asha, mine.id)).fundBalancePaise).toBeNull();
     await expect(
-      tx((t) => cancelExpense(t, { actor: president, expenseId: mine.id })),
+      tx((t) => cancelExpense(t, { actor: vice_chairman, expenseId: mine.id })),
     ).rejects.toMatchObject({ code: "forbidden" });
     await tx((t) => cancelExpense(t, { actor: asha, expenseId: mine.id }));
-    await expect(decide(president, mine.id)).rejects.toMatchObject({ code: "wrong_state" });
+    await expect(decide(vice_chairman, mine.id)).rejects.toMatchObject({ code: "wrong_state" });
   });
 
   it("is decided by the right person, within the balance", async () => {
-    const own = await submit(president, 1000);
-    await expect(decide(president, own.id)).rejects.toMatchObject({ code: "forbidden" });
-    expect((await decide(owner, own.id)).status).toBe("approved");
+    const own = await submit(vice_chairman, 1000);
+    await expect(decide(vice_chairman, own.id)).rejects.toMatchObject({ code: "forbidden" });
+    expect((await decide(chairman, own.id)).status).toBe("approved");
     const other = await submit(cashier, 1000);
-    await expect(decide(owner, other.id)).rejects.toMatchObject({ code: "forbidden" });
+    expect((await decide(chairman, other.id)).status).toBe("approved");
     const big = await submit(cashier, 200000);
-    await expect(decide(president, big.id)).rejects.toMatchObject({ code: "insufficient_funds" });
+    await expect(decide(vice_chairman, big.id)).rejects.toMatchObject({
+      code: "insufficient_funds",
+    });
     const no = await tx((t) =>
       decideExpense(t, {
-        actor: president,
+        actor: vice_chairman,
         expenseId: big.id,
         data: { decision: "reject", note: "Too much" },
       }),
@@ -113,11 +117,11 @@ describe.skipIf(!testUrl)("expenses (AT-10)", () => {
   it("is paid once, with one cash entry, even if tried twice at once", async () => {
     const first = await submit(cashier, 60000);
     await expect(pay(cashier, first.id)).rejects.toMatchObject({ code: "wrong_state" });
-    await decide(president, first.id);
+    await decide(vice_chairman, first.id);
     const second = await submit(cashier, 60000);
-    await decide(president, second.id);
+    await decide(vice_chairman, second.id);
     await expect(pay(asha, first.id)).rejects.toMatchObject({ code: "forbidden" });
-    const tries = await Promise.allSettled([pay(cashier, first.id), pay(owner, first.id)]);
+    const tries = await Promise.allSettled([pay(cashier, first.id), pay(chairman, first.id)]);
     expect(tries.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect(
       await handle.db.select().from(cashEntries).where(eq(cashEntries.sourceId, first.id)),
@@ -131,25 +135,25 @@ describe.skipIf(!testUrl)("expenses (AT-10)", () => {
   });
 
   it("puts a waiting expense in its approver's queue only", async () => {
-    const theirs = await submit(president, 300);
+    const theirs = await submit(vice_chairman, 300);
     const other = await submit(cashier, 400);
     const ids = async (viewer: Viewer) =>
       (await approvalQueue(handle.db, viewer)).waiting
         .filter((item) => item.kind === "expense")
         .map((item) => item.id);
-    expect(await ids(owner)).toContain(theirs.id);
-    expect(await ids(owner)).not.toContain(other.id);
-    expect(await ids(president)).toContain(other.id);
-    expect(await ids(president)).not.toContain(theirs.id);
+    expect(await ids(chairman)).toContain(theirs.id);
+    expect(await ids(chairman)).toContain(other.id);
+    expect(await ids(vice_chairman)).toContain(other.id);
+    expect(await ids(vice_chairman)).not.toContain(theirs.id);
   });
 
   it("refuses a reused reference and tells the people involved", async () => {
     const a = await submit(cashier, 100);
     const b = await submit(cashier, 100);
-    await decide(president, a.id);
-    await decide(president, b.id);
-    await pay(owner, a.id, "UPI-9");
-    await expect(pay(owner, b.id, "UPI-9")).rejects.toMatchObject({ code: "duplicate_payment" });
+    await decide(vice_chairman, a.id);
+    await decide(vice_chairman, b.id);
+    await pay(chairman, a.id, "UPI-9");
+    await expect(pay(chairman, b.id, "UPI-9")).rejects.toMatchObject({ code: "duplicate_payment" });
     const told = await handle.db
       .select({ type: notifications.type })
       .from(notifications)

@@ -7,7 +7,7 @@ import { expenseParamsSchema, expenseDecisionSchema } from "@/lib/validation/exp
 export const POST = withHandler<{ id: string }>(
   async ({ requireSession, params, body, db, ip }) => {
     const session = await requireSession();
-    requireRole(session, ["owner", "president"]);
+    requireRole(session, ["chairman", "vice_chairman"]);
     const { id } = expenseParamsSchema.parse(params);
     const data = await body(expenseDecisionSchema);
     const expense = await db.transaction((tx) =>

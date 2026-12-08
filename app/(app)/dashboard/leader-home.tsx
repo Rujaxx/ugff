@@ -10,10 +10,10 @@ import { getDb } from "@/lib/db/client";
 import { dmy } from "@/lib/format";
 import { formatRupees } from "@/lib/money";
 import { fundView } from "@/lib/services/cashbook";
-import { overdueMembers, ownerOverview, waitingFor } from "@/lib/services/dashboard";
+import { overdueMembers, chairmanOverview, waitingFor } from "@/lib/services/dashboard";
 import { duesSummary, istDate } from "@/lib/services/dues";
 
-/** S05 and S06: what is waiting, where the money is, and (Owner) set-up and backup. */
+/** S05 and S06: what is waiting, where the money is, and (Chairman) set-up and backup. */
 export async function LeaderHome({ session }: { session: Session }) {
   const db = getDb();
   const viewer = { id: session.memberId, role: session.role };
@@ -23,7 +23,7 @@ export async function LeaderHome({ session }: { session: Session }) {
   const fund = await fundView(db, viewer);
   const overdue = await overdueMembers(db, now);
   const summary = await duesSummary(db, { viewer, now });
-  const owner = session.role === "owner" ? await ownerOverview(db, viewer, now) : null;
+  const chairman = session.role === "chairman" ? await chairmanOverview(db, viewer, now) : null;
   const split = "cashPaise" in fund ? fund : null;
   const noAmount = summary.noAmountCount ?? 0;
   const alerts = [
@@ -36,19 +36,20 @@ export async function LeaderHome({ session }: { session: Session }) {
   ].filter((a) => a !== null);
 
   const percent =
-    owner && owner.expectedPaise > 0
-      ? Math.min(100, Math.round((owner.collectedPaise / owner.expectedPaise) * 100))
+    chairman && chairman.expectedPaise > 0
+      ? Math.min(100, Math.round((chairman.collectedPaise / chairman.expectedPaise) * 100))
       : 0;
-  const steps = owner
+  const steps = chairman
     ? [
-        { key: "opening", done: owner.setup.openingBalance, href: "/settings", note: null },
+        { key: "opening", done: chairman.setup.openingBalance, href: "/settings", note: null },
         {
           key: "joined",
-          done: owner.setup.everyoneJoined,
+          done: chairman.setup.everyoneJoined,
           href: "/members",
-          note: owner.notJoined > 0 ? t("owner.notJoined", { count: owner.notJoined }) : null,
+          note:
+            chairman.notJoined > 0 ? t("chairman.notJoined", { count: chairman.notJoined }) : null,
         },
-        { key: "contributions", done: owner.setup.contributions, href: "/members", note: null },
+        { key: "contributions", done: chairman.setup.contributions, href: "/members", note: null },
       ]
     : [];
 
@@ -101,43 +102,43 @@ export async function LeaderHome({ session }: { session: Session }) {
 
       <ClosingPanel viewer={viewer} />
 
-      {owner ? (
+      {chairman ? (
         <>
           <div className="grid gap-3 md:grid-cols-2">
             <Tile
               testId="tile-members"
-              label={t("owner.members")}
-              value={t("owner.membersCount", {
-                active: owner.activeMembers,
-                total: owner.totalMembers,
+              label={t("chairman.members")}
+              value={t("chairman.membersCount", {
+                active: chairman.activeMembers,
+                total: chairman.totalMembers,
               })}
               href="/members"
             />
             <div className={`${card} space-y-2`} data-testid="tile-progress">
-              <p className="text-meta text-ink-muted">{t("owner.collected")}</p>
+              <p className="text-meta text-ink-muted">{t("chairman.collected")}</p>
               <p className="text-body">
-                {t("owner.collectedOf", {
-                  collected: formatRupees(owner.collectedPaise),
-                  expected: formatRupees(owner.expectedPaise),
+                {t("chairman.collectedOf", {
+                  collected: formatRupees(chairman.collectedPaise),
+                  expected: formatRupees(chairman.expectedPaise),
                 })}
               </p>
               <progress
                 max={100}
                 value={percent}
-                aria-label={t("owner.collected")}
+                aria-label={t("chairman.collected")}
                 className="h-2 w-full accent-accent"
               />
             </div>
           </div>
 
           {steps.some((s) => !s.done) ? (
-            <Panel title={t("owner.setup")} testId="setup-checklist">
+            <Panel title={t("chairman.setup")} testId="setup-checklist">
               <ul className={list}>
                 {steps.map((step) => (
                   <RowLink key={step.key} href={step.href}>
                     <span>
                       <span className="block text-body">
-                        {t(`owner.${step.key as "opening" | "joined" | "contributions"}`)}
+                        {t(`chairman.${step.key as "opening" | "joined" | "contributions"}`)}
                       </span>
                       {step.note ? (
                         <span className="block text-meta text-ink-muted">{step.note}</span>
@@ -147,7 +148,7 @@ export async function LeaderHome({ session }: { session: Session }) {
                       tone={step.done ? "neutral" : "warn"}
                       icon={step.done ? Check : CircleDashed}
                     >
-                      {step.done ? t("owner.done") : t("owner.toDo")}
+                      {step.done ? t("chairman.done") : t("chairman.toDo")}
                     </Badge>
                   </RowLink>
                 ))}
@@ -155,15 +156,15 @@ export async function LeaderHome({ session }: { session: Session }) {
             </Panel>
           ) : null}
 
-          <Panel title={t("owner.backup")} testId="backup-card">
+          <Panel title={t("chairman.backup")} testId="backup-card">
             <div className={`${card} space-y-1`}>
               <p className="text-body">
-                {owner.lastExport
-                  ? t("owner.lastExport", { date: dmy(istDate(owner.lastExport)) })
-                  : t("owner.noExport")}
+                {chairman.lastExport
+                  ? t("chairman.lastExport", { date: dmy(istDate(chairman.lastExport)) })
+                  : t("chairman.noExport")}
               </p>
-              {owner.backupDue ? (
-                <p className="text-body text-warn">{t("owner.backupDue")}</p>
+              {chairman.backupDue ? (
+                <p className="text-body text-warn">{t("chairman.backupDue")}</p>
               ) : null}
             </div>
           </Panel>

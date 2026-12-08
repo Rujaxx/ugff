@@ -71,8 +71,8 @@ async function takeReference(memberId: string, cashierId: string, reference: str
 let ownerId = "";
 
 async function confirmationOn() {
-  // There is one Owner for the whole file.
-  if (!ownerId) ownerId = (await seed("Olive Collect", "owner")).id;
+  // There is one Chairman for the whole file.
+  if (!ownerId) ownerId = (await seed("Olive Collect", "chairman")).id;
   const handle = createDb(testUrl!);
   try {
     await handle.db.transaction((tx) =>

@@ -1,8 +1,8 @@
 {
   "title": "Audit log",
   "scope": {
-    "owner": "Everything that has been recorded.",
-    "president": "Loans, expenses, payments, corrections and member changes.",
+    "chairman": "Everything that has been recorded.",
+    "vice_chairman": "Loans, expenses, payments, corrections and member changes.",
     "own": "What you did."
   },
   "chipsLabel": "Filter by what it was about",
@@ -51,8 +51,8 @@
     "auth_password_change_failed": "{actor} could not change their password",
     "password_reset_link": "{actor} made a password reset link for {subject}",
     "password_reset": "{subject} set a new password with a reset link",
-    "owner_reset_password": "The Owner's password was reset",
-    "owner_create": "The Owner account was created",
+    "owner_reset_password": "The Chairman's password was reset",
+    "owner_create": "The Chairman account was created",
     "member_create": "{actor} added {subject}",
     "member_update": "{actor} changed the details of {subject}",
     "member_deactivate": "{actor} deactivated {subject}",

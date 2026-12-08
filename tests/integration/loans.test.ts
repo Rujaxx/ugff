@@ -13,8 +13,8 @@ const testUrl = loadConfig().TEST_DATABASE_URL;
 
 describe.skipIf(!testUrl)("loan requests", () => {
   let handle: DbHandle;
-  let owner: Viewer;
-  let president: Viewer;
+  let chairman: Viewer;
+  let vice_chairman: Viewer;
   let cashier: Viewer;
   let asha: Viewer;
   let ben: Viewer;
@@ -53,8 +53,8 @@ describe.skipIf(!testUrl)("loan requests", () => {
     await resetDatabase(testUrl!);
     handle = createDb(testUrl!);
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
-    owner = await add("Olive", "owner");
-    president = await add("Priya", "president");
+    chairman = await add("Olive", "chairman");
+    vice_chairman = await add("Priya", "vice_chairman");
     cashier = await add("Chetan", "cashier");
     asha = await add("Asha", "member");
     ben = await add("Ben", "member");
@@ -67,15 +67,16 @@ describe.skipIf(!testUrl)("loan requests", () => {
 
   it("tells the approver of ROLE-03", async () => {
     const mine = await ask(asha);
-    expect(await told(president, mine.id)).toEqual(["loan_requested"]);
-    expect(await told(owner, mine.id)).toEqual([]);
+    expect(await told(chairman, mine.id)).toEqual(["loan_requested"]);
+    expect(await told(vice_chairman, mine.id)).toEqual([]);
 
-    const byPresident = await ask(president);
-    expect(await told(owner, byPresident.id)).toEqual(["loan_requested"]);
-    const byOwner = await ask(owner);
-    expect(await told(president, byOwner.id)).toEqual(["loan_requested"]);
+    const byViceChairman = await ask(vice_chairman);
+    expect(await told(chairman, byViceChairman.id)).toEqual(["loan_requested"]);
     const byCashier = await ask(cashier);
-    expect(await told(president, byCashier.id)).toEqual(["loan_requested"]);
+    expect(await told(chairman, byCashier.id)).toEqual(["loan_requested"]);
+    // The Chairman decides their own too, so nobody else is told.
+    const byChairman = await ask(chairman);
+    expect(await told(vice_chairman, byChairman.id)).toEqual([]);
   });
 
   it("allows one active loan per member, also when asked twice at once", async () => {
@@ -90,7 +91,7 @@ describe.skipIf(!testUrl)("loan requests", () => {
   it("applies caps only when set", async () => {
     await tx((t) =>
       updateSettings(t, {
-        actorId: owner.id,
+        actorId: chairman.id,
         changes: { loanMaxAmountPaise: 1000000, loanMaxInstallments: 6 },
       }),
     );
@@ -113,15 +114,16 @@ describe.skipIf(!testUrl)("loan requests", () => {
     await expect(getLoanDetail(handle.db, asha, bens.id)).rejects.toMatchObject({
       code: "not_found",
     });
-    const detail = await getLoanDetail(handle.db, president, bens.id);
+    const detail = await getLoanDetail(handle.db, vice_chairman, bens.id);
     expect(detail.viewer).toMatchObject({ canDecide: true, canDisburse: false });
-    expect((await getLoanDetail(handle.db, owner, bens.id)).viewer.canDecide).toBe(false);
+    expect((await getLoanDetail(handle.db, chairman, bens.id)).viewer.canDecide).toBe(true);
+    expect((await getLoanDetail(handle.db, cashier, bens.id)).viewer.canDecide).toBe(false);
   });
 
   it("lets only the requester cancel, once, and then ask again", async () => {
     const [mine] = await listLoans(handle.db, { viewer: asha });
     const cancel = (actor: Viewer) => tx((t) => cancelLoan(t, { actor, loanId: mine!.id }));
-    await expect(cancel(president)).rejects.toMatchObject({ code: "forbidden" });
+    await expect(cancel(vice_chairman)).rejects.toMatchObject({ code: "forbidden" });
     expect((await cancel(asha)).status).toBe("cancelled");
     await expect(cancel(asha)).rejects.toMatchObject({ code: "wrong_state" });
     await ask(asha, 100000, 2);

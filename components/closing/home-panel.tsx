@@ -9,7 +9,7 @@ import { listClosings } from "@/lib/services/closing";
 import type { Viewer } from "@/lib/services/dues";
 
 /**
- * Home, for the Owner, President and Cashier: the newest month that has ended and is not closed
+ * Home, for the Chairman, Vice Chairman and Cashier: the newest month that has ended and is not closed
  * yet, and what it needs from them. The Cashier has no More menu, so this is their way in.
  */
 export async function ClosingPanel({ viewer }: { viewer: Viewer }) {

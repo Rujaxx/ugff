@@ -35,7 +35,7 @@ export default async function ExpensePage({ params, searchParams }: PageProps<"/
   const amount = formatRupees(expense.amountPaise);
   const balance = expense.fundBalancePaise;
   const waiting = expense.status === "requested" || expense.status === "approved";
-  const leader = session.role === "owner" || session.role === "president";
+  const leader = session.role === "chairman" || session.role === "vice_chairman";
 
   const rows: [string, string][] = [
     [text.submitter, expense.submitterName],

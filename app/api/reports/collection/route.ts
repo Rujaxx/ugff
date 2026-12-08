@@ -4,7 +4,7 @@ import { withHandler } from "@/lib/http/handler";
 import { collectionReport } from "@/lib/services/reports";
 import { collectionQuerySchema } from "@/lib/validation/report.schema";
 
-/** GET /api/reports/collection?period=: Owner, President and Cashier. */
+/** GET /api/reports/collection?period=: Chairman, Vice Chairman and Cashier. */
 export const GET = withHandler(async ({ requireSession, query, db }) => {
   const session = await requireSession();
   requireRole(session, STAFF_ROLES);

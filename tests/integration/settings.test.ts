@@ -30,7 +30,7 @@ describe.skipIf(!testUrl)("settings", () => {
     await migrate(handle.db, { migrationsFolder: "lib/db/migrations" });
     [{ id: ownerId }] = await handle.db
       .insert(members)
-      .values({ name: "Owner", phone: "+919811111111", role: "owner", status: "active" })
+      .values({ name: "Chairman", phone: "+919811111111", role: "chairman", status: "active" })
       .returning({ id: members.id });
   });
 
@@ -164,7 +164,7 @@ describe.skipIf(!testUrl)("settings", () => {
           .returning({ id: members.id })
       )[0].id;
 
-    it("lets the Owner read and change settings", async () => {
+    it("lets the Chairman read and change settings", async () => {
       const cookie = await cookieFor(ownerId);
       const read = await call("GET", cookie);
       expect(read.status).toBe(200);
@@ -181,9 +181,9 @@ describe.skipIf(!testUrl)("settings", () => {
       expect(data.changed).toEqual(["requireMemberConfirmation"]);
     });
 
-    it("gives everyone but the Owner a 403, and a visitor a 401, for read and write", async () => {
+    it("gives everyone but the Chairman a 403, and a visitor a 401, for read and write", async () => {
       for (const [role, phone] of [
-        ["president", "+919833333333"],
+        ["vice_chairman", "+919833333333"],
         ["cashier", "+919844444444"],
         ["member", "+919855555555"],
       ] as const) {

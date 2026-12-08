@@ -35,8 +35,8 @@ import type {
  * rows that cancel the original, marks it reversed, and leaves its amounts as they were. The right
  * entry is then recorded as a normal new one.
  *
- * Staff ask, the President decides. The Owner decides instead when the entry is the President's
- * own, or when the President asked. Nobody decides what they asked for.
+ * Staff ask, the Vice Chairman decides. The Chairman decides instead when the entry is the Vice Chairman's
+ * own, or when the Vice Chairman asked. Nobody decides what they asked for.
  */
 
 export type CorrectionRow = typeof corrections.$inferSelect;
@@ -274,18 +274,22 @@ async function correctionOf(
   return row?.id ?? null;
 }
 
-/** Who decides: the President, or the Owner when the President is concerned either way. */
-export const correctionApprover = (subject: Role | null, requester: Role): "president" | "owner" =>
-  subject === "president" || requester === "president" ? "owner" : "president";
-
 /**
- * A request nobody could decide: the person who would have to is the one asking, or the Owner
- * would be deciding about their own entry on the President's request.
+ * Who normally decides: the Vice Chairman, or the Chairman when a Vice Chairman is concerned
+ * either way. The Chairman may decide any correction, including one they asked for (audited).
  */
-function noDecider(subject: Role | null, requester: Role): boolean {
-  const approver = correctionApprover(subject, requester);
-  return approver === requester || (approver === "owner" && subject === "owner");
-}
+export const correctionApprover = (
+  subject: Role | null,
+  requester: Role,
+): "vice_chairman" | "chairman" =>
+  subject === "vice_chairman" || requester === "vice_chairman" ? "chairman" : "vice_chairman";
+
+/** Can this person decide it: the Chairman always, the Vice Chairman where it is theirs and not their own. */
+const mayDecideCorrection = (
+  actor: { id: string; role: Role },
+  correction: { requestedBy: string },
+  approver: Role,
+) => actor.role === "chairman" || (actor.role === approver && actor.id !== correction.requestedBy);
 
 /** What a record is, and what this viewer may do about correcting it. */
 export async function correctionTarget(
@@ -301,7 +305,7 @@ export async function correctionTarget(
     target,
     openCorrectionId,
     approvedCorrectionId: await correctionOf(db, type, id, "approved"),
-    canRequest: !problem && !openCorrectionId && !noDecider(target.memberRole, viewer.role),
+    canRequest: !problem && !openCorrectionId,
   };
 }
 
@@ -317,9 +321,6 @@ export async function requestCorrection(
   if (problem) throw problem;
   // A closed month is fixed with an adjustment, not by reversing what is in it.
   await assertPeriodOpen(tx, target.date);
-  if (noDecider(target.memberRole, actor.role)) {
-    throw new AppError("forbidden", "Nobody could decide this one. Ask the Cashier to request it.");
-  }
   if (await correctionOf(tx, data.targetType, data.targetId, "requested")) {
     throw wrongState("A correction for this entry is already waiting.");
   }
@@ -594,10 +595,7 @@ export async function decideCorrection(
   const { target, problem } = await LOADERS[type](tx, correction.targetId);
   const requester = await person(tx, correction.requestedBy);
   const approver = correctionApprover(target.memberRole, requester.memberRole);
-  if (actor.id === correction.requestedBy) {
-    throw new AppError("forbidden", "You cannot decide a correction you asked for.");
-  }
-  if (actor.role !== approver) {
+  if (!mayDecideCorrection(actor, correction, approver)) {
     throw new AppError("forbidden", `This correction is for the ${approver} to decide.`);
   }
   if (correction.status !== "requested") {
@@ -625,7 +623,11 @@ export async function decideCorrection(
     entityType: "corrections",
     entityId: correction.id,
     before: { status: correction.status },
-    after: { status, note: decisionNote },
+    after: {
+      status,
+      note: decisionNote,
+      ...(actor.id === correction.requestedBy ? { selfDecision: true } : {}),
+    },
     ip: input.ip,
   });
   // The Cashier and whoever asked read it in Corrections; the member reads their own record.
@@ -653,7 +655,7 @@ export interface CorrectionItem {
   createdAt: Date;
   target: CorrectionTargetInfo;
   /** Who is to decide it. */
-  approverRole: "president" | "owner";
+  approverRole: "vice_chairman" | "chairman";
   /** May this viewer decide it now? */
   canDecide: boolean;
 }
@@ -687,7 +689,8 @@ async function rows(db: Executor, viewer: Viewer, where: ReturnType<typeof eq> |
       target,
       approverRole,
       canDecide:
-        c.status === "requested" && viewer.role === approverRole && viewer.id !== c.requestedBy,
+        c.status === "requested" &&
+        mayDecideCorrection(viewer, { requestedBy: c.requestedBy }, approverRole),
     };
     list.push({ item, row: c, deciderName });
   }

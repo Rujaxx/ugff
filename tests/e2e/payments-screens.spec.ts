@@ -148,7 +148,7 @@ test("the cashier sees the waiting note, and the list and dues screens work", as
   await noSideScroll(page);
 
   await page.goto(`/payments/${id}`);
-  await expect(page.getByText("Waiting for Ravi Lists or the President.")).toBeVisible();
+  await expect(page.getByText("Waiting for Ravi Lists or the Chairman.")).toBeVisible();
 
   await page.goto("/dues");
   await expect(page.getByTestId("dues-month")).toBeVisible();
@@ -184,9 +184,9 @@ test("a disputed payment shows the flag and the note", async ({ page }) => {
 
 test("a member cannot open someone else's payment", async ({ page }) => {
   const cashier = await seed("Cleo Private", "cashier");
-  const owner = await seed("Olga Private", "member");
+  const chairman = await seed("Olga Private", "member");
   const stranger = await seed("Sam Private", "member");
-  const id = await payment(owner.id, cashier.id, false);
+  const id = await payment(chairman.id, cashier.id, false);
 
   await logIn(page, stranger.phone);
   await page.goto(`/payments/${id}`);

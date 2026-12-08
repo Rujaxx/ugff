@@ -58,8 +58,8 @@
     "out": "Out",
     "decidedBy": "{status} by {name}, {at}",
     "waitingFor": "Waiting for the {role} to decide.",
-    "owner": "Owner",
-    "president": "President"
+    "chairman": "Chairman",
+    "vice_chairman": "Vice Chairman"
   },
   "decide": {
     "approve": "Approve…",

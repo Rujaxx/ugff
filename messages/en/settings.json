@@ -24,12 +24,12 @@
     "add": "Add category",
     "remove": "Remove {name}",
     "membersCanSubmit": "Members can submit expenses",
-    "membersCanSubmitHint": "When off, only the Owner and President can record expenses."
+    "membersCanSubmitHint": "When off, only the Chairman and Vice Chairman can record expenses."
   },
   "payments": {
     "title": "Payments",
     "requireConfirmation": "Require member confirmation",
-    "requireConfirmationHint": "When on, a payment counts after the member confirms or the Owner/President verifies. When off, it counts as soon as it is recorded. Members can dispute either way."
+    "requireConfirmationHint": "When on, a payment counts after the member confirms or the Chairman/Vice Chairman verifies. When off, it counts as soon as it is recorded. Members can dispute either way."
   },
   "switch": {
     "on": "On",
