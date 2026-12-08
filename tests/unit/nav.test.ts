@@ -22,6 +22,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "expenses",
       "announcements",
       "votes",
+      "fines",
       "me",
     ]);
   });
@@ -34,7 +35,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "dues",
       "more",
     ]);
-    expect(keys(navFor("cashier").more)).toEqual(["investments", "votes", "me"]);
+    expect(keys(navFor("cashier").more)).toEqual(["investments", "votes", "fines", "me"]);
   });
 
   it("gives the Vice Chairman and Chairman the same bar, ending in More", () => {
@@ -61,6 +62,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "closing",
       "announcements",
       "votes",
+      "fines",
       "audit",
       "settings",
       "changes",
@@ -92,6 +94,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "closing",
       "announcements",
       "votes",
+      "fines",
       "audit",
       "settings",
       "changes",
@@ -106,6 +109,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "expenses",
       "announcements",
       "votes",
+      "fines",
       "me",
     ]);
   });

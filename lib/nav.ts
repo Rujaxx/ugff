@@ -21,6 +21,7 @@ export type NavKey =
   | "changes"
   | "investments"
   | "votes"
+  | "fines"
   | "audit"
   | "settings"
   | "profile";
@@ -70,6 +71,7 @@ function plannedNav(role: Role): RoleNav {
           item("expenses", "/expenses"),
           item("announcements", "/announcements"),
           item("votes", "/votes"),
+          item("fines", "/fines"),
           ME,
         ],
       };
@@ -82,7 +84,12 @@ function plannedNav(role: Role): RoleNav {
           DUES,
           item("more", "/more"),
         ],
-        more: [item("investments", "/investments"), item("votes", "/votes"), ME],
+        more: [
+          item("investments", "/investments"),
+          item("votes", "/votes"),
+          item("fines", "/fines"),
+          ME,
+        ],
       };
     case "vice_chairman":
     case "chairman":
@@ -105,6 +112,7 @@ function plannedNav(role: Role): RoleNav {
           item("closing", "/closing"),
           item("announcements", "/announcements"),
           item("votes", "/votes"),
+          item("fines", "/fines"),
           item("audit", "/audit"),
           item("settings", "/settings"),
           item("changes", "/changes"),
@@ -157,6 +165,7 @@ const TITLES: NavItem[] = [
   item("changes", "/changes"),
   item("investments", "/investments"),
   item("votes", "/votes"),
+  item("fines", "/fines"),
 ];
 
 /** The page title key for a path (longest matching route), or null for an unknown path. */

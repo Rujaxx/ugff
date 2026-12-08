@@ -632,8 +632,9 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 **Done 2026-12-05:** Fines service and API: tables fines and fine_payments (migration 0020); Chairman or Vice (held) fines a member; Cashier, Chairman or Vice records the payment of the whole fine as one receipted cash in entry (category fine), taken directly instead of the record, confirm, verify steps; Chairman waives with a reason (Vice's held, replacing the approval by another); a paid fine is reversed only by a correction (new target fine_payment); notifications fine_created, fine_paid, fine_waived. AT-13 random sequence not extended
 
 ### T14.5 Fine screens (M)
-**Acceptance:** [ ] S31 `/fines`: list with status chips, create form, detail with record payment, waive request and approval; the member sees their own; the Cashier reaches it from Home; both languages.
+**Acceptance:** [x] S31 `/fines`: list with status chips, create form, detail with record payment, waive request and approval; the member sees their own; the Cashier reaches it from Home; both languages.
 **Verify:** Playwright `fines`. **Depends:** T14.4.
+**Done 2026-12-05:** Screens /fines (unpaid and settled lists, fine-a-member sheet with member picker for Chairman and Vice; a member sees only their own) and /fines/[id] (details, receipt, waiver, record-payment and waive sheets, correction link for a paid fine); Fines in every role's More; en and hi. The Cashier reaches it from More, not Home. e2e fines
 
 ### T14.6 Investments: service and API (M) — **TF**
 **Acceptance:** [x] Owner or President records an investment (type, name, amount, date, expected maturity); the other of the two approves it (nobody approves their own); the fund balance is checked under the fund lock as for loans; the payout is one cash `out` entry with category `investment`. Later: value updates (audited), and a redemption or return that creates a cash `in` entry (`investment_return`) and closes it. Members see the group's invested total, not details. Documents attach through T15.3 once Step 15 is built.
