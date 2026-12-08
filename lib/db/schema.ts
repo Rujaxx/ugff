@@ -265,12 +265,15 @@ export const paymentAllocations = pgTable(
       .notNull()
       .references(() => dues.id, { onDelete: "restrict" }),
     amountPaise: integer("amount_paise").notNull(),
+    /** What the money pays: the month's contribution, or the late fee that month earned. */
+    kind: text("kind").notNull().default("due"),
     /** Set when a correction reverses the payment. The row stays; readers and checks use live rows only. */
     reversedAt: timestamp("reversed_at", { withTimezone: true }),
     reversedByCorrectionId: uuid("reversed_by_correction_id"),
   },
   (t) => [
-    uniqueIndex("payment_allocations_payment_due_key").on(t.paymentId, t.dueId),
+    uniqueIndex("payment_allocations_payment_due_key").on(t.paymentId, t.dueId, t.kind),
+    check("payment_allocations_kind_check", sql`${t.kind} in ('due', 'late_fee')`),
     index("payment_allocations_due_idx").on(t.dueId),
     check("payment_allocations_amount_check", sql`${t.amountPaise} > 0`),
   ],

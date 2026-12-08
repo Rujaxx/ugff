@@ -27,6 +27,8 @@ export const recordPaymentSchema = z
       .array(
         z.strictObject({
           dueId: z.uuid("That due is not valid."),
+          /** Leave out for the month's contribution; "late_fee" pays the fee that month earned. */
+          kind: z.enum(["due", "late_fee"]).optional(),
           amountPaise: z.number().int("Whole paise only."),
         }),
       )

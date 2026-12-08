@@ -1,3 +1,4 @@
+import { feesForDues } from "@/lib/services/late-fees";
 import { and, asc, desc, eq } from "drizzle-orm";
 import type { Role } from "@/lib/auth/roles";
 import { currentPeriod, isWithinAdvanceLimit, istParts, monthKey, type Period } from "@/lib/dates";
@@ -99,6 +100,10 @@ export interface DueRow {
   balancePaise: number;
   dueDate: string;
   status: DueStatus;
+  /** Late fee earned (₹50 a day from the 6th), the days it covers, and what is still unpaid. */
+  lateFeePaise: number;
+  lateFeeDays: number;
+  lateFeeOutstandingPaise: number;
 }
 
 export interface Viewer {
@@ -140,10 +145,15 @@ async function loadDues(
     rows.map((row) => row.id),
   );
   const today = istDate(input.now);
+  const fees = await feesForDues(db, rows, today);
   return rows.map((row) => {
     const paidPaise = Math.min(paid.get(row.id) ?? 0, row.amountDuePaise);
+    const fee = fees.get(row.id);
     return {
       ...row,
+      lateFeePaise: fee?.feePaise ?? 0,
+      lateFeeDays: fee?.days ?? 0,
+      lateFeeOutstandingPaise: fee?.outstandingPaise ?? 0,
       paidPaise,
       balancePaise: row.amountDuePaise - paidPaise,
       status: dueStatusFor(row, paidPaise, today),

@@ -244,6 +244,15 @@ function DueCard({
       {row.status !== "paid" ? (
         <p className="text-meta text-ink-muted">{t("dues.dueBy", { date: dmy(row.dueDate) })}</p>
       ) : null}
+      {row.lateFeePaise > 0 ? (
+        <p className="text-meta text-bad" data-testid="late-fee">
+          {t("dues.lateFee", {
+            fee: formatRupees(row.lateFeePaise),
+            days: row.lateFeeDays,
+            owed: formatRupees(row.lateFeeOutstandingPaise),
+          })}
+        </p>
+      ) : null}
     </li>
   );
 }

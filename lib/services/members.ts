@@ -241,6 +241,7 @@ export async function paidByDue(db: Db | Tx, dueIds: string[]): Promise<Map<stri
     .where(
       and(
         inArray(paymentAllocations.dueId, dueIds),
+        eq(paymentAllocations.kind, "due"),
         eq(payments.status, "verified"),
         isNull(paymentAllocations.reversedAt),
       ),

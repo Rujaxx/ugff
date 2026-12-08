@@ -121,6 +121,9 @@ export function CollectSheet({
         selectable,
         checked: row.selected && selectable,
         arrears: m.open.some((d) => d.period < thisMonth),
+        fee: m.open
+          .filter((d) => d.kind === "late_fee")
+          .reduce((sum, d) => sum + d.outstandingPaise, 0),
       };
     });
   }, [members, rows, thisMonth]);
@@ -460,7 +463,7 @@ export function CollectSheet({
                     ? labels.paidInFull!
                     : `${methods[r.row.method]} · ${fill(labels.dueAmount!, { amount: money(r.owed) })}${
                         r.arrears ? ` · ${labels.arrears}` : ""
-                      }`
+                      }${r.fee > 0 ? ` · ${fill(labels.lateFee!, { amount: money(r.fee) })}` : ""}`
                 }
                 warning={
                   r.twice ? labels.refTwice : r.needsRef && !r.muted ? labels.refNeeded : null

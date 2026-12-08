@@ -5,7 +5,8 @@ import type { Db, Tx } from "@/lib/db/client";
 import { auditLog, dues, members, paymentAllocations, payments } from "@/lib/db/schema";
 import { AppError } from "@/lib/http/errors";
 import type { OpenDue } from "@/lib/services/allocation";
-import { ensureDues, type Viewer } from "@/lib/services/dues";
+import { ensureDues, istDate, type Viewer } from "@/lib/services/dues";
+import { feesForDues } from "@/lib/services/late-fees";
 import { paidByDue } from "@/lib/services/members";
 
 /** What the list chips mean. `awaiting` is pending verification; `disputed` is the member's flag. */
@@ -117,7 +118,7 @@ export interface PaymentDetail {
   /** When a correction reversed this payment, and who approved it, from the audit log. */
   reversed: { at: Date; by: string } | null;
   /** The months it was applied to; empty until the payment is verified, and once reversed. */
-  allocations: { period: string; amountPaise: number }[];
+  allocations: { period: string; kind: string; amountPaise: number }[];
   /** What the screen needs to choose its buttons. */
   viewer: {
     isOwnPayment: boolean;
@@ -157,7 +158,11 @@ export async function getPaymentDetail(
   const p = row.p;
 
   const allocations = await db
-    .select({ period: dues.period, amountPaise: paymentAllocations.amountPaise })
+    .select({
+      period: dues.period,
+      kind: paymentAllocations.kind,
+      amountPaise: paymentAllocations.amountPaise,
+    })
     .from(paymentAllocations)
     .innerJoin(dues, eq(dues.id, paymentAllocations.dueId))
     .where(and(eq(paymentAllocations.paymentId, p.id), isNull(paymentAllocations.reversedAt)))
@@ -256,6 +261,7 @@ export async function payableMembers(db: Db | Tx, now: Date): Promise<PayableMem
       memberId: dues.memberId,
       period: dues.period,
       amountDuePaise: dues.amountDuePaise,
+      dueDate: dues.dueDate,
     })
     .from(dues)
     .where(lte(dues.period, last))
@@ -264,12 +270,17 @@ export async function payableMembers(db: Db | Tx, now: Date): Promise<PayableMem
     db,
     rows.map((r) => r.id),
   );
+  const fees = await feesForDues(db, rows, istDate(now));
   const byMember = new Map<string, OpenDue[]>();
   for (const r of rows) {
     const outstandingPaise = Math.max(0, r.amountDuePaise - (paid.get(r.id) ?? 0));
-    if (outstandingPaise === 0) continue;
+    const fee = fees.get(r.id)?.outstandingPaise ?? 0;
+    if (outstandingPaise === 0 && fee === 0) continue;
     const list = byMember.get(r.memberId) ?? [];
-    list.push({ dueId: r.id, period: r.period, outstandingPaise });
+    if (outstandingPaise > 0) list.push({ dueId: r.id, period: r.period, outstandingPaise });
+    // A late fee is its own line, paid in the same payment.
+    if (fee > 0)
+      list.push({ dueId: r.id, kind: "late_fee", period: r.period, outstandingPaise: fee });
     byMember.set(r.memberId, list);
   }
   return people.map((p) => ({ id: p.id, name: p.name, open: byMember.get(p.id) ?? [] }));

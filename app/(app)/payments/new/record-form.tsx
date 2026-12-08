@@ -29,6 +29,8 @@ interface Labels {
   referenceHint: string;
   paidOn: string;
   appliedTo: string;
+  lateFeeLine: string;
+  splitForFee: string;
   inAdvance: string;
   nothingOpen: string;
   review: string;
@@ -56,6 +58,8 @@ interface Labels {
 
 const fill = (template: string, values: Record<string, string>) =>
   template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "");
+
+const keyOf = (d: { dueId: string; kind?: string }) => `${d.kind ?? "due"}:${d.dueId}`;
 
 /** Rupees as a plain number for the box: 150000 paise -> "1500". */
 const plain = (paise: number) =>
@@ -108,7 +112,7 @@ export function RecordForm({
   const [split, setSplit] = useState<Record<string, string> | null>(null);
 
   const splitLines = (member?.open ?? []).map((due) => {
-    const typed = (split?.[due.dueId] ?? "").trim();
+    const typed = (split?.[keyOf(due)] ?? "").trim();
     return { due, typed, paise: typed === "" ? 0 : parseRupees(typed) };
   });
   const splitSum = splitLines.reduce((sum, line) => sum + (line.paise ?? 0), 0);
@@ -117,17 +121,27 @@ export function RecordForm({
     splitLines.every((l) => l.paise !== null && l.paise >= 0 && l.paise <= l.due.outstandingPaise);
   const chosenSplit = splitLines
     .filter((l) => (l.paise ?? 0) > 0)
-    .map((l) => ({ dueId: l.due.dueId, amountPaise: l.paise! }));
+    .map((l) => ({
+      dueId: l.due.dueId,
+      ...(l.due.kind === "late_fee" ? { kind: "late_fee" as const } : {}),
+      amountPaise: l.paise!,
+    }));
 
   /** Start the split from what would happen automatically. */
   function startSplit() {
     if (!member) return;
-    let left = paise ?? 0;
     const start: Record<string, string> = {};
-    for (const due of member.open) {
-      const take = Math.min(left, due.outstandingPaise);
-      start[due.dueId] = take > 0 ? plain(take) : "";
-      left -= take;
+    for (const due of member.open) start[keyOf(due)] = "";
+    try {
+      for (const a of allocatePayment({
+        amountPaise: paise ?? 0,
+        openDues: member.open,
+        now: new Date(),
+      })) {
+        start[keyOf(a)] = plain(a.amountPaise);
+      }
+    } catch {
+      // Not allocatable yet: start with empty boxes.
     }
     setSplit(start);
   }
@@ -142,8 +156,9 @@ export function RecordForm({
           openDues: member.open,
           now: new Date(),
         }).map((a) => {
-          const due = member.open.find((d) => d.dueId === a.dueId)!;
-          return `${monthLabel(due.period, locale)} ${formatRupees(a.amountPaise)}`;
+          const due = member.open.find((d) => keyOf(d) === keyOf(a))!;
+          const month = monthLabel(due.period, locale);
+          return `${due.kind === "late_fee" ? fill(labels.lateFeeLine, { month }) : month} ${formatRupees(a.amountPaise)}`;
         }),
         error: null as string | null,
       };
@@ -348,15 +363,15 @@ export function RecordForm({
               <div className="space-y-3 pt-1">
                 {splitLines.map(({ due }) => (
                   <AmountField
-                    key={due.dueId}
-                    id={`split-${due.dueId}`}
-                    label={fill(labels.splitFor, {
+                    key={keyOf(due)}
+                    id={`split-${keyOf(due)}`}
+                    label={fill(due.kind === "late_fee" ? labels.splitForFee : labels.splitFor, {
                       month: monthLabel(due.period, locale),
                       owed: formatRupees(due.outstandingPaise),
                     })}
-                    value={split[due.dueId] ?? ""}
+                    value={split[keyOf(due)] ?? ""}
                     onChange={(value) => {
-                      setSplit({ ...split, [due.dueId]: value });
+                      setSplit({ ...split, [keyOf(due)]: value });
                       setErrors((e) => ({ ...e, amount: undefined }));
                     }}
                   />

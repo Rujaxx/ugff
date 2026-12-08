@@ -38,6 +38,8 @@ export default async function NewPaymentPage({ searchParams }: PageProps<"/payme
     "referenceHint",
     "paidOn",
     "appliedTo",
+    "lateFeeLine",
+    "splitForFee",
     "inAdvance",
     "nothingOpen",
     "review",

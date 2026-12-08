@@ -17,6 +17,7 @@ const KEYS = [
   "paidInFull",
   "dueAmount",
   "arrears",
+  "lateFee",
   "refNeeded",
   "refTwice",
   "edit",

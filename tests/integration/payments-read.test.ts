@@ -167,7 +167,7 @@ describe.skipIf(!testUrl)("payment list and detail (MEM-25, S09, S12)", () => {
         verifiedBy: { name: "Asha" },
       });
       expect(d.receiptNo).toMatch(/^UGFF-2026-\d{4}$/);
-      expect(d.allocations).toEqual([{ period: "2026-12", amountPaise: 100000 }]);
+      expect(d.allocations).toEqual([{ period: "2026-12", kind: "due", amountPaise: 100000 }]);
       expect(d.disputedAt).toBeInstanceOf(Date);
       expect(d.viewer).toMatchObject({ isOwnPayment: true, isRecorder: false, canDecide: false });
     });

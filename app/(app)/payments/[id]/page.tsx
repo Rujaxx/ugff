@@ -120,7 +120,8 @@ export default async function PaymentDetailPage({ params }: PageProps<"/payments
   events.sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0));
 
   const applied = p.allocations.map(
-    (a) => `${monthLabel(a.period, locale)} ${formatRupees(a.amountPaise)}`,
+    (a) =>
+      `${monthLabel(a.period, locale)}${a.kind === "late_fee" ? ` ${t("detail.lateFeeWord")}` : ""} ${formatRupees(a.amountPaise)}`,
   );
 
   const rows: [string, string][] = [

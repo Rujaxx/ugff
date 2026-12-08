@@ -6,6 +6,7 @@ import { AppError } from "@/lib/http/errors";
 import { allocatePayment, type Allocation, type OpenDue } from "@/lib/services/allocation";
 import { audit } from "@/lib/services/audit";
 import { ensureDues, istDate } from "@/lib/services/dues";
+import { feesForDues } from "@/lib/services/late-fees";
 import { paidByDue } from "@/lib/services/members";
 import { notify } from "@/lib/services/notifications";
 import { accountFor, postCash } from "@/lib/services/posted-money";
@@ -37,20 +38,43 @@ export async function openDuesFor(tx: Tx, memberId: string, now: Date): Promise<
   }
   const last = monthKey(addMonths(here, MAX_ADVANCE_MONTHS));
   const rows = await tx
-    .select({ id: dues.id, period: dues.period, amountDuePaise: dues.amountDuePaise })
+    .select({
+      id: dues.id,
+      period: dues.period,
+      amountDuePaise: dues.amountDuePaise,
+      dueDate: dues.dueDate,
+    })
     .from(dues)
     .where(and(eq(dues.memberId, memberId), lte(dues.period, last)));
   const paid = await paidByDue(
     tx,
     rows.map((r) => r.id),
   );
-  return rows
+  const fees = await feesForDues(
+    tx,
+    rows.map((r) => ({ id: r.id, dueDate: r.dueDate, amountDuePaise: r.amountDuePaise })),
+    istDate(now),
+  );
+  const open: OpenDue[] = rows
     .map((r) => ({
       dueId: r.id,
       period: r.period,
       outstandingPaise: Math.max(0, r.amountDuePaise - (paid.get(r.id) ?? 0)),
     }))
     .filter((d) => d.outstandingPaise > 0);
+  // A late fee is its own line, paid in the same payment flow.
+  for (const r of rows) {
+    const fee = fees.get(r.id);
+    if (fee && fee.outstandingPaise > 0) {
+      open.push({
+        dueId: r.id,
+        kind: "late_fee",
+        period: r.period,
+        outstandingPaise: fee.outstandingPaise,
+      });
+    }
+  }
+  return open;
 }
 
 /**

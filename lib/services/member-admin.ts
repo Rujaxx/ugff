@@ -345,6 +345,7 @@ export async function deactivationImpact(
             paymentAllocations.dueId,
             dueRows.map((row) => row.id),
           ),
+          eq(paymentAllocations.kind, "due"),
           eq(payments.status, "verified"),
           isNull(paymentAllocations.reversedAt),
         ),

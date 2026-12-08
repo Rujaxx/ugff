@@ -11,8 +11,12 @@ import { addMonths, currentPeriod, monthKey } from "@/lib/dates";
  *   paid more than it still owes. Both break a rule, so both are 422 limit_exceeded.
  */
 
+export type AllocationKind = "due" | "late_fee";
+
 export interface OpenDue {
   dueId: string;
+  /** The month's contribution (the default), or the late fee that month earned. */
+  kind?: AllocationKind;
   /** "YYYY-MM". */
   period: string;
   /** Amount due minus verified payments. */
@@ -21,8 +25,11 @@ export interface OpenDue {
 
 export interface Allocation {
   dueId: string;
+  kind?: AllocationKind;
   amountPaise: number;
 }
+
+const keyOf = (d: { dueId: string; kind?: AllocationKind }) => `${d.kind ?? "due"}:${d.dueId}`;
 
 export interface AllocateInput {
   amountPaise: number;
@@ -46,13 +53,21 @@ export function allocatePayment(input: AllocateInput): Allocation[] {
 
   const allocations: Allocation[] = [];
   let left = amountPaise;
+  // Contributions up to this month first, then the late fees they earned, then months ahead.
+  const here = currentPeriod(now);
+  const thisMonth = monthKey(here);
+  const rank = (d: OpenDue) => (d.kind === "late_fee" ? 1 : d.period <= thisMonth ? 0 : 2);
   const ordered = openDues
     .filter((d) => d.outstandingPaise > 0 && !beyondLimit(d.period))
-    .sort((a, b) => (a.period < b.period ? -1 : a.period > b.period ? 1 : 0));
+    .sort((a, b) => rank(a) - rank(b) || (a.period < b.period ? -1 : a.period > b.period ? 1 : 0));
   for (const d of ordered) {
     if (left === 0) break;
     const take = Math.min(left, d.outstandingPaise);
-    allocations.push({ dueId: d.dueId, amountPaise: take });
+    allocations.push(
+      d.kind === "late_fee"
+        ? { dueId: d.dueId, kind: "late_fee", amountPaise: take }
+        : { dueId: d.dueId, amountPaise: take },
+    );
     left -= take;
   }
   if (left > 0) {
@@ -69,11 +84,11 @@ function checkExplicit(
   explicit: Allocation[],
   beyondLimit: (period: string) => boolean,
 ): Allocation[] {
-  const byId = new Map(openDues.map((d) => [d.dueId, d]));
+  const byId = new Map(openDues.map((d) => [keyOf(d), d]));
   const seen = new Set<string>();
   // Shape first (unknown, repeated, not above zero), then the rules (limit, over-allocation).
   for (const a of explicit) {
-    if (!byId.has(a.dueId) || seen.has(a.dueId)) {
+    if (!byId.has(keyOf(a)) || seen.has(keyOf(a))) {
       throw new AppError("invalid_input", "That allocation points to a due that cannot be paid.", {
         field: "allocations",
       });
@@ -83,11 +98,11 @@ function checkExplicit(
         field: "allocations",
       });
     }
-    seen.add(a.dueId);
+    seen.add(keyOf(a));
   }
   let sum = 0;
   for (const a of explicit) {
-    const target = byId.get(a.dueId)!;
+    const target = byId.get(keyOf(a))!;
     if (beyondLimit(target.period) || a.amountPaise > target.outstandingPaise) {
       throw new AppError("limit_exceeded", "An allocation is more than that month allows.", {
         field: "allocations",
@@ -100,5 +115,9 @@ function checkExplicit(
       field: "allocations",
     });
   }
-  return explicit.map((a) => ({ dueId: a.dueId, amountPaise: a.amountPaise }));
+  return explicit.map((a) =>
+    a.kind === "late_fee"
+      ? { dueId: a.dueId, kind: "late_fee" as const, amountPaise: a.amountPaise }
+      : { dueId: a.dueId, amountPaise: a.amountPaise },
+  );
 }
