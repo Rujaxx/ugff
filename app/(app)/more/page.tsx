@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { requireSession } from "@/lib/auth/server-session";
 import { navFor } from "@/lib/nav";
 
-/** What the "More" tab opens for the Chairman, Vice Chairman and a member. */
+/** What the "More" tab opens for every role. */
 export default async function MorePage() {
   const session = await requireSession();
   const t = await getTranslations("common");

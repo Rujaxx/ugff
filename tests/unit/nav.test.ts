@@ -20,8 +20,15 @@ describe("navFor (USER_STORIES 9.2)", () => {
     expect(keys(navFor("member").more)).toEqual(["payments", "expenses", "announcements", "me"]);
   });
 
-  it("gives a cashier Home, Collect, Payments, Dues, Me", () => {
-    expect(keys(navFor("cashier").primary)).toEqual(["home", "collect", "payments", "dues", "me"]);
+  it("gives a cashier Home, Collect, Payments, Dues, More", () => {
+    expect(keys(navFor("cashier").primary)).toEqual([
+      "home",
+      "collect",
+      "payments",
+      "dues",
+      "more",
+    ]);
+    expect(keys(navFor("cashier").more)).toEqual(["investments", "me"]);
   });
 
   it("gives the Vice Chairman and Chairman the same bar, ending in More", () => {

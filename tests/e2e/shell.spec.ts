@@ -13,7 +13,7 @@ test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
 const ROLES = {
   member: { phone: "+919800000001", links: ["Home", "Dues", "Loans", "Alerts", "More"] },
-  cashier: { phone: "+919800000002", links: ["Home", "Collect", "Payments", "Dues", "Me"] },
+  cashier: { phone: "+919800000002", links: ["Home", "Collect", "Payments", "Dues", "More"] },
   vice_chairman: {
     phone: "+919800000003",
     links: ["Home", "Approvals", "Members", "Cash book", "More"],

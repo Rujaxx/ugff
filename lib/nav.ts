@@ -78,9 +78,9 @@ function plannedNav(role: Role): RoleNav {
           item("collect", "/payments/collect"),
           item("payments", "/payments"),
           DUES,
-          ME,
+          item("more", "/more"),
         ],
-        more: [],
+        more: [item("investments", "/investments"), ME],
       };
     case "vice_chairman":
     case "chairman":

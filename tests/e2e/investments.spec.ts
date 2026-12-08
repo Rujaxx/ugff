@@ -54,7 +54,12 @@ test("invest twice, close one, record its return and see the profit", async ({ p
   await expect(page.getByTestId("invested-total")).toContainText("₹2,000");
 
   await signInAs(page, cashier);
-  await page.goto("/investments");
+  await page.goto("/dashboard");
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "More" })
+    .click();
+  await page.getByRole("link", { name: "Investments" }).click();
   await expect(page.getByTestId("investment")).toHaveCount(2);
   await expect(page.getByTestId("invest-open")).toHaveCount(0);
 });
