@@ -1,0 +1,53 @@
+{
+  "title": "Votes",
+  "none": "No votes yet.",
+  "new": "Open a vote",
+  "openTitle": "Open now",
+  "closedTitle": "Finished",
+  "deadline": "Vote by {date}",
+  "turnout": "{count} of {eligible} have voted",
+  "by": "Opened by {name}",
+  "results": {
+    "passed": "Passed",
+    "not_passed": "Not passed",
+    "expired": "Too few voted"
+  },
+  "choices": {
+    "yes": "Yes",
+    "no": "No",
+    "abstain": "Abstain"
+  },
+  "form": {
+    "title": "Open a vote",
+    "name": "What is being decided?",
+    "description": "Details",
+    "closesOn": "Last day to vote",
+    "quorum": "Members who must vote (%)",
+    "approval": "Yes needed of yes and no (%)",
+    "hint": "It passes when enough members vote and yes is above the share you set.",
+    "save": "Open the vote",
+    "cancel": "Cancel",
+    "working": "Saving…",
+    "errTitle": "Write the title.",
+    "errDescription": "Write what is being decided.",
+    "errDate": "Choose the last day to vote.",
+    "errPercent": "Use whole numbers: quorum 1 to 100, approval 1 to 99.",
+    "errFailed": "That could not be saved. Try again."
+  },
+  "detail": {
+    "rules": "It passes when at least {quorum}% of {eligible} members vote and yes is more than {approval}% of yes plus no.",
+    "yourVote": "You voted: {choice}",
+    "notEligible": "You were not a member when this vote opened.",
+    "closed": "Voting has ended.",
+    "vote": "Cast your vote",
+    "final": "A vote cannot be changed.",
+    "working": "Saving…",
+    "errFailed": "That could not be saved. Try again.",
+    "counts": "Counts",
+    "voters": "Who voted what",
+    "notVoted": "Not voted",
+    "yes": "Yes",
+    "no": "No",
+    "abstain": "Abstain"
+  }
+}

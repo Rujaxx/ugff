@@ -17,7 +17,13 @@ const keys = (items: { key: string }[]) => items.map((item) => item.key);
 describe("navFor (USER_STORIES 9.2)", () => {
   it("gives a member Home, Dues, Loans, Alerts, More", () => {
     expect(keys(navFor("member").primary)).toEqual(["home", "dues", "loans", "alerts", "more"]);
-    expect(keys(navFor("member").more)).toEqual(["payments", "expenses", "announcements", "me"]);
+    expect(keys(navFor("member").more)).toEqual([
+      "payments",
+      "expenses",
+      "announcements",
+      "votes",
+      "me",
+    ]);
   });
 
   it("gives a cashier Home, Collect, Payments, Dues, More", () => {
@@ -28,7 +34,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "dues",
       "more",
     ]);
-    expect(keys(navFor("cashier").more)).toEqual(["investments", "me"]);
+    expect(keys(navFor("cashier").more)).toEqual(["investments", "votes", "me"]);
   });
 
   it("gives the Vice Chairman and Chairman the same bar, ending in More", () => {
@@ -54,6 +60,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "reports",
       "closing",
       "announcements",
+      "votes",
       "audit",
       "settings",
       "changes",
@@ -84,6 +91,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "reports",
       "closing",
       "announcements",
+      "votes",
       "audit",
       "settings",
       "changes",
@@ -97,6 +105,7 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "payments",
       "expenses",
       "announcements",
+      "votes",
       "me",
     ]);
   });
