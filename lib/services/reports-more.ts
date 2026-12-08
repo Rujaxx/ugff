@@ -132,7 +132,7 @@ export async function loanRegisterReport(
     status: input.status ?? null,
     loans,
     totals: {
-      lentPaise: lentLoans.reduce((n, l) => n + (l.approvedPaise ?? 0), 0),
+      lentPaise: lentLoans.reduce((n, l) => n + (l.netPaise ?? 0), 0),
       repaidPaise: lentLoans.reduce((n, l) => n + l.repaidPaise, 0),
       outstandingPaise: lentLoans.reduce((n, l) => n + l.outstandingPaise, 0),
     },
@@ -282,7 +282,15 @@ export async function annualReport(
       movement
         .filter((r) => r.period === period && r.category === category)
         .reduce((n, r) => n + num(r.net), 0);
-    const known = ["contribution", "loan_out", "loan_back", "expense", "income", "transfer"];
+    const known = [
+      "contribution",
+      "loan_out",
+      "loan_back",
+      "expense",
+      "income",
+      "transfer",
+      "file_charge",
+    ];
     const other = movement
       .filter((r) => r.period === period && !known.includes(r.category))
       .reduce((n, r) => n + num(r.net), 0);
@@ -292,7 +300,7 @@ export async function annualReport(
       loansOutPaise: -net("loan_out"),
       loansRepaidPaise: net("loan_back"),
       expensesPaise: -net("expense"),
-      incomePaise: net("income"),
+      incomePaise: net("income") + net("file_charge"),
       otherPaise: other,
       closingPaise: 0,
     };

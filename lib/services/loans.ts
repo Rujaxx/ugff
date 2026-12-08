@@ -6,6 +6,7 @@ import type { Db, Tx } from "@/lib/db/client";
 import {
   auditLog,
   cashEntries,
+  loanFees,
   loanInstallments,
   loanRepayments,
   loans,
@@ -13,6 +14,7 @@ import {
 } from "@/lib/db/schema";
 import { fundBalance } from "@/lib/fund";
 import { AppError } from "@/lib/http/errors";
+import { FILE_CHARGE_PERCENT, fileChargeOf, netOf } from "@/lib/loan-fee";
 import { scheduleState, type InstallmentState } from "@/lib/loan-schedule";
 import { audit } from "@/lib/services/audit";
 import { lockFund } from "@/lib/services/cashbook";
@@ -82,10 +84,9 @@ export async function repaidByLoan(db: Db | Tx, loanIds: string[]): Promise<Map<
 
 /** Money still owed: only a disbursed loan owes anything. */
 export const outstandingOf = (
-  loan: Pick<LoanRow, "status" | "approvedPaise">,
+  loan: Pick<LoanRow, "status" | "approvedPaise" | "fileChargePaise">,
   repaidPaise: number,
-): number =>
-  loan.status === "disbursed" ? Math.max(0, (loan.approvedPaise ?? 0) - repaidPaise) : 0;
+): number => (loan.status === "disbursed" ? Math.max(0, netOf(loan) - repaidPaise) : 0);
 
 /** Ask for a loan. Limits apply only when the Chairman has set them. Tells the approver. */
 export async function requestLoan(
@@ -197,7 +198,7 @@ function checkSchedule(
   if (total !== approvedPaise) {
     throw new AppError(
       "installments_mismatch",
-      "The installments must add up exactly to the approved amount.",
+      "The installments must add up exactly to the amount the member receives (approved minus the file charge).",
       { field: "installments" },
     );
   }
@@ -239,6 +240,7 @@ export async function decideLoan(
         field: "approvedPaise",
       });
     }
+    const fileCharge = fileChargeOf(data.approvedPaise);
     const settings = await getSettings(tx);
     if (
       settings.loanMaxInstallments !== null &&
@@ -248,8 +250,8 @@ export async function decideLoan(
         field: "installments",
       });
     }
-    checkSchedule(data.installments, data.approvedPaise, istDate(now));
-    if (data.approvedPaise > (await fundBalance(tx))) {
+    checkSchedule(data.installments, data.approvedPaise - fileCharge, istDate(now));
+    if (data.approvedPaise - fileCharge > (await fundBalance(tx))) {
       throw new AppError("insufficient_funds", "The fund does not hold that much today.", {
         field: "approvedPaise",
       });
@@ -265,6 +267,7 @@ export async function decideLoan(
     .set({
       status: approved ? "approved" : "rejected",
       approvedPaise: approved ? data.approvedPaise : null,
+      fileChargePaise: approved ? fileChargeOf(data.approvedPaise) : 0,
       decidedBy: actor.id,
       decidedAt: now,
       decisionNote: data.note || null,
@@ -279,7 +282,12 @@ export async function decideLoan(
     before: { status: loan.status },
     after: {
       ...(approved
-        ? { status: "approved", approvedPaise: data.approvedPaise, installments: data.installments }
+        ? {
+            status: "approved",
+            approvedPaise: data.approvedPaise,
+            fileChargePaise: fileChargeOf(data.approvedPaise),
+            installments: data.installments,
+          }
         : { status: "rejected", note: data.note }),
       ...(loan.memberId === actor.id ? { selfDecision: true } : {}),
     },
@@ -346,7 +354,8 @@ export async function disburseLoan(
     throw new AppError("wrong_state", "A loan cannot be paid out to an inactive member.");
   }
   const amountPaise = loan.approvedPaise!;
-  if (amountPaise > (await fundBalance(tx))) {
+  const feePaise = loan.fileChargePaise;
+  if (amountPaise - feePaise > (await fundBalance(tx))) {
     throw new AppError("insufficient_funds", "The fund does not hold that much today.");
   }
 
@@ -373,6 +382,27 @@ export async function disburseLoan(
     narration: "Loan paid out",
     createdBy: actor.id,
   });
+  if (feePaise > 0) {
+    // The charge stays with UGFF: it is income, in the same account the loan left from.
+    const fee = await postCash(tx, {
+      account: accountFor(data.method),
+      direction: "in",
+      amountPaise: feePaise,
+      category: "file_charge",
+      sourceType: "loan",
+      sourceId: loan.id,
+      entryDate: data.disbursedOn,
+      narration: "Loan file charge",
+      createdBy: actor.id,
+    });
+    await tx.insert(loanFees).values({
+      loanId: loan.id,
+      approvedPaise: amountPaise,
+      percent: FILE_CHARGE_PERCENT,
+      amountPaise: feePaise,
+      cashEntryId: fee,
+    });
+  }
   await audit.log(tx, {
     actorId: actor.id,
     action: "loan.disburse",
@@ -382,6 +412,8 @@ export async function disburseLoan(
     after: {
       status: "disbursed",
       amountPaise,
+      fileChargePaise: feePaise,
+      netPaise: amountPaise - feePaise,
       method: data.method,
       reference,
       disbursedOn: data.disbursedOn,
@@ -393,7 +425,7 @@ export async function disburseLoan(
     others([loan.memberId, loan.decidedBy], actor.id).map((memberId) => ({
       memberId,
       type: "loan_disbursed",
-      params: { amountPaise, memberName: borrower!.name },
+      params: { amountPaise: amountPaise - feePaise, memberName: borrower!.name },
       link: loanLink(loan.id),
     })),
   );
@@ -407,6 +439,9 @@ export interface LoanListItem {
   purpose: string;
   requestedPaise: number;
   approvedPaise: number | null;
+  /** The 5% file charge kept at payout, and what the member receives and repays. */
+  fileChargePaise: number;
+  netPaise: number | null;
   installmentsRequested: number;
   status: LoanStatus;
   createdAt: Date;
@@ -483,6 +518,8 @@ async function toItems(
       purpose: loan.purpose,
       requestedPaise: loan.requestedPaise,
       approvedPaise: loan.approvedPaise,
+      fileChargePaise: loan.fileChargePaise,
+      netPaise: loan.approvedPaise === null ? null : netOf(loan),
       installmentsRequested: loan.installmentsRequested,
       status: loan.status as LoanStatus,
       createdAt: loan.createdAt,
@@ -499,7 +536,9 @@ async function toItems(
         ? { dueDate: open.dueDate, amountPaise: open.amountPaise - open.paidPaise }
         : null,
       fundsAvailable:
-        balance !== null && waiting ? balance >= (loan.approvedPaise ?? loan.requestedPaise) : null,
+        balance !== null && waiting
+          ? balance >= (loan.approvedPaise === null ? loan.requestedPaise : netOf(loan))
+          : null,
       installments,
     };
   });

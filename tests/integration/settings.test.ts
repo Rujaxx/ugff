@@ -181,9 +181,12 @@ describe.skipIf(!testUrl)("settings", () => {
       expect(data.changed).toEqual(["requireMemberConfirmation"]);
     });
 
-    it("gives everyone but the Chairman a 403, and a visitor a 401, for read and write", async () => {
+    it("gives a Cashier and a member a 403, a Vice Chairman a held change, and a visitor a 401, for read and write", async () => {
+      // A Vice Chairman may read, and what they change is held for the Chairman (202).
+      const vice = await cookieFor(await addMember("vice_chairman", "+919833333333"));
+      expect((await call("GET", vice)).status).toBe(200);
+      expect((await call("PATCH", vice, { dueDay: 9 })).status).toBe(202);
       for (const [role, phone] of [
-        ["vice_chairman", "+919833333333"],
         ["cashier", "+919844444444"],
         ["member", "+919855555555"],
       ] as const) {

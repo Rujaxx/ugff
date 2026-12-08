@@ -10,6 +10,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { buttonClass } from "@/components/ui/state-panel";
 import { fill } from "@/lib/fill";
 import { dmy } from "@/lib/format";
+import { fileChargeOf } from "@/lib/loan-fee";
 import { equalSplit } from "@/lib/loan-schedule";
 import { formatRupees, parseRupees } from "@/lib/money";
 import type en from "@/messages/en/loans.json";
@@ -64,7 +65,9 @@ export function Decision({
   const [amount, setAmount] = useState(asText(startPaise));
   const [count, setCount] = useState(startCount);
   const [first, setFirst] = useState(firstDue);
-  const [rows, setRows] = useState(() => split(startPaise, startCount, firstDue));
+  const [rows, setRows] = useState(() =>
+    split(startPaise ? startPaise - fileChargeOf(startPaise) : null, startCount, firstDue),
+  );
   const [note, setNote] = useState("");
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -73,9 +76,12 @@ export function Decision({
   const paise = parseRupees(amount);
   const amounts = rows.map((r) => parseRupees(r.amount));
   const total = amounts.reduce<number>((sum, a) => sum + (a ?? 0), 0);
-  const overBalance = paise !== null && paise > balancePaise;
+  // The member repays only what they receive: the approved amount less the 5% file charge.
+  const fee = paise ? fileChargeOf(paise) : 0;
+  const net = paise ? paise - fee : null;
+  const overBalance = net !== null && net > balancePaise;
   const overAsked = paise !== null && paise > requestedPaise;
-  const matches = paise !== null && paise > 0 && total === paise && amounts.every((a) => a);
+  const matches = net !== null && net > 0 && total === net && amounts.every((a) => a);
   const datesInOrder = rows.every(
     (r, i) => r.dueDate >= today && (i === 0 || r.dueDate > rows[i - 1]!.dueDate),
   );
@@ -87,16 +93,17 @@ export function Decision({
     setAmount(a);
     setCount(c);
     setFirst(f);
-    setRows(split(parseRupees(a), c, f));
+    const approved = parseRupees(a);
+    setRows(split(approved ? approved - fileChargeOf(approved) : null, c, f));
   }
 
   /** Editing any line but the last moves the difference into the last one. */
   function editAmount(index: number, text: string) {
     const next = rows.map((r, i) => (i === index ? { ...r, amount: text } : r));
     const last = next.length - 1;
-    if (index !== last && paise !== null) {
+    if (index !== last && net !== null) {
       const others = next.slice(0, last).reduce((sum, r) => sum + (parseRupees(r.amount) ?? 0), 0);
-      next[last] = { ...next[last]!, amount: paise > others ? asText(paise - others) : "0" };
+      next[last] = { ...next[last]!, amount: net > others ? asText(net - others) : "0" };
     }
     setRows(next);
   }
@@ -275,7 +282,10 @@ export function Decision({
             className={`text-body ${matches ? "text-ok" : "text-bad"}`}
             aria-live="polite"
           >
-            {fill(labels.total, { total: formatRupees(total), amount: formatRupees(paise ?? 0) })}
+            {fill(labels.total, { total: formatRupees(total), amount: formatRupees(net ?? 0) })}
+          </p>
+          <p data-testid="file-charge" className="text-meta text-ink-muted">
+            {fill(labels.fileCharge, { fee: formatRupees(fee), net: formatRupees(net ?? 0) })}
           </p>
           <Field id="decision-note" label={labels.note}>
             <textarea

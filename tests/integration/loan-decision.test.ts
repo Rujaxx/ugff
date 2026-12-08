@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadConfig } from "@/lib/config";
 import { createDb, type DbHandle, type Tx } from "@/lib/db/client";
 import { auditLog, loanInstallments, members, notifications } from "@/lib/db/schema";
+import { fileChargeOf } from "@/lib/loan-fee";
 import { equalSplit } from "@/lib/loan-schedule";
 import { setOpeningBalance } from "@/lib/services/cashbook";
 import type { Viewer } from "@/lib/services/dues";
@@ -48,7 +49,7 @@ describe.skipIf(!testUrl)("deciding a loan (AT-08)", () => {
     actor: Viewer,
     id: string,
     approvedPaise: number,
-    installments = equalSplit(approvedPaise, 4, "2027-01-05"),
+    installments = equalSplit(approvedPaise - fileChargeOf(approvedPaise), 4, "2027-01-05"),
   ) =>
     tx((t) =>
       decideLoan(t, {
@@ -120,7 +121,7 @@ describe.skipIf(!testUrl)("deciding a loan (AT-08)", () => {
     await expect(approve(vice_chairman, loanId, 800100)).rejects.toMatchObject({
       code: "limit_exceeded",
     });
-    await expect(approve(vice_chairman, loanId, 600100)).rejects.toMatchObject({
+    await expect(approve(vice_chairman, loanId, 640000)).rejects.toMatchObject({
       code: "insufficient_funds",
       status: 422,
     });
@@ -132,13 +133,14 @@ describe.skipIf(!testUrl)("deciding a loan (AT-08)", () => {
     expect(loan).toMatchObject({
       status: "approved",
       approvedPaise: 500000,
+      fileChargePaise: 25000,
       decidedBy: vice_chairman.id,
     });
     const rows = await handle.db
       .select()
       .from(loanInstallments)
       .where(eq(loanInstallments.loanId, loanId));
-    expect(rows.map((r) => r.amountPaise)).toEqual([125000, 125000, 125000, 125000]);
+    expect(rows.map((r) => r.amountPaise)).toEqual([118700, 118700, 118700, 118900]);
     await expect(approve(vice_chairman, loanId, 500000)).rejects.toMatchObject({
       code: "wrong_state",
     });

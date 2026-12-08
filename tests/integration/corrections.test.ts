@@ -13,6 +13,7 @@ import {
   paymentAllocations,
   payments,
 } from "@/lib/db/schema";
+import { fileChargeOf } from "@/lib/loan-fee";
 import { equalSplit } from "@/lib/loan-schedule";
 import { checkFund, fundBalance } from "@/lib/fund";
 import { getOpeningBalance, setOpeningBalance } from "@/lib/services/cashbook";
@@ -98,7 +99,7 @@ describe.skipIf(!testUrl)("corrections (AT-11)", () => {
         data: {
           decision: "approve",
           approvedPaise: amount,
-          installments: equalSplit(amount, 2, "2027-01-05"),
+          installments: equalSplit(amount - fileChargeOf(amount), 2, "2027-01-05"),
         },
       }),
     );
@@ -321,31 +322,31 @@ describe.skipIf(!testUrl)("corrections (AT-11)", () => {
 
   it("reverses a repayment and reopens the loan it had closed", async () => {
     const loanId = await loanFor(asha, 200000);
-    await repay(loanId, 100000);
-    const last = await repay(loanId, 100000);
+    await repay(loanId, 95000);
+    const last = await repay(loanId, 95000);
     expect((await getLoanDetail(handle.db, asha, loanId)).status).toBe("closed");
     await approve(vice_chairman, (await ask(cashier, "loan_repayment", last)).id);
 
     const loan = await getLoanDetail(handle.db, asha, loanId);
-    expect(loan).toMatchObject({ status: "disbursed", outstandingPaise: 100000 });
+    expect(loan).toMatchObject({ status: "disbursed", outstandingPaise: 95000 });
     const [original] = await handle.db
       .select()
       .from(loanRepayments)
       .where(eq(loanRepayments.id, last));
-    expect(original).toMatchObject({ status: "reversed", amountPaise: 100000 });
+    expect(original).toMatchObject({ status: "reversed", amountPaise: 95000 });
     expect(
       await handle.db
         .select()
         .from(loanRepayments)
         .where(eq(loanRepayments.reversesRepaymentId, last)),
     ).toHaveLength(1);
-    expect(await fundBalance(handle.db)).toBe(OPENING - 100000);
+    expect(await fundBalance(handle.db)).toBe(OPENING - 95000);
     expect((await checkFund(handle.db)).problems).toEqual([]);
   });
 
   it("does not reopen a loan while the member has another one running", async () => {
     const loanId = await loanFor(asha, 100000);
-    const only = await repay(loanId, 100000);
+    const only = await repay(loanId, 95000);
     await tx((t) =>
       requestLoan(t, {
         actor: asha,
@@ -392,7 +393,7 @@ describe.skipIf(!testUrl)("corrections (AT-11)", () => {
         data: { method: "cash", disbursedOn: "2026-12-08" },
       }),
     );
-    expect(await fundBalance(handle.db)).toBe(OPENING - 200000);
+    expect(await fundBalance(handle.db)).toBe(OPENING - 190000);
     expect((await checkFund(handle.db)).problems).toEqual([]);
   });
 

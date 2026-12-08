@@ -195,7 +195,13 @@ async function subjects(db: Executor, rows: Raw[]): Promise<Map<string, string>>
   return out;
 }
 
-const AMOUNT_KEYS = ["amountPaise", "approvedPaise", "requestedPaise"];
+const AMOUNT_KEYS = [
+  "amountPaise",
+  "approvedPaise",
+  "requestedPaise",
+  "fileChargePaise",
+  "netPaise",
+];
 
 function amountOf(row: Raw): number | null {
   for (const side of [row.after, row.before]) {

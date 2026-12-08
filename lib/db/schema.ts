@@ -303,6 +303,8 @@ export const loans = pgTable(
     installmentsRequested: integer("installments_requested").notNull(),
     status: text("status").notNull().default("requested"),
     approvedPaise: integer("approved_paise"),
+    /** The 5% file charge worked out at approval; 0 for loans approved before it existed. */
+    fileChargePaise: integer("file_charge_paise").notNull().default(0),
     decidedBy: uuid("decided_by").references(() => members.id, { onDelete: "restrict" }),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     decisionNote: text("decision_note"),
@@ -322,6 +324,10 @@ export const loans = pgTable(
     index("loans_disbursed_by_idx").on(t.disbursedBy),
     check("loans_requested_check", sql`${t.requestedPaise} > 0`),
     check("loans_approved_check", sql`${t.approvedPaise} is null or ${t.approvedPaise} > 0`),
+    check(
+      "loans_file_charge_check",
+      sql`${t.fileChargePaise} >= 0 and (${t.approvedPaise} is null or ${t.fileChargePaise} <= ${t.approvedPaise})`,
+    ),
     check("loans_installments_check", sql`${t.installmentsRequested} > 0`),
     check(
       "loans_status_check",
@@ -527,11 +533,39 @@ export const cashEntries = pgTable(
     check("cash_entries_amount_check", sql`${t.amountPaise} > 0`),
     check(
       "cash_entries_category_check",
-      sql`${t.category} in ('opening', 'contribution', 'loan_out', 'loan_back', 'expense', 'adjustment', 'income', 'transfer')`,
+      sql`${t.category} in ('opening', 'contribution', 'loan_out', 'loan_back', 'expense', 'adjustment', 'income', 'transfer', 'file_charge')`,
     ),
     check(
       "cash_entries_source_pair_check",
       sql`(${t.sourceType} is null) = (${t.sourceId} is null)`,
+    ),
+  ],
+);
+
+/** The 5% file charge kept from an approved loan at payout: one row per paid-out loan. */
+export const loanFees = pgTable(
+  "loan_fees",
+  {
+    id: id(),
+    loanId: uuid("loan_id")
+      .notNull()
+      .references(() => loans.id, { onDelete: "restrict" }),
+    approvedPaise: integer("approved_paise").notNull(),
+    percent: integer("percent").notNull(),
+    amountPaise: integer("amount_paise").notNull(),
+    // No foreign key: cash_entries is insert-only and must stay truncation-proof by its trigger.
+    cashEntryId: uuid("cash_entry_id").notNull(),
+    /** Set when the payout is corrected: the charge is taken back with it. */
+    reversedAt: timestamp("reversed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("loan_fees_loan_key")
+      .on(t.loanId)
+      .where(sql`${t.reversedAt} is null`),
+    check(
+      "loan_fees_amount_check",
+      sql`${t.amountPaise} >= 0 and ${t.amountPaise} <= ${t.approvedPaise}`,
     ),
   ],
 );

@@ -6,6 +6,7 @@ import {
   cashEntries,
   corrections,
   expenses,
+  loanFees,
   loanRepayments,
   loans,
   members,
@@ -526,6 +527,9 @@ async function reverseCashEntry(tx: Tx, id: string, by: By): Promise<void> {
     await reverseTransfer(tx, line!, by);
     return;
   }
+  if (line!.category === "file_charge") {
+    throw wrongState("The file charge is taken back when its loan payout is corrected.");
+  }
   if (line!.sourceType === "loan") {
     const loan = await lockLoan(tx, line!.sourceId!);
     // Asked again under the loan's lock: a repayment may have been recorded just now.
@@ -554,6 +558,26 @@ async function reverseCashEntry(tx: Tx, id: string, by: By): Promise<void> {
       },
       after: { status: "approved" },
     });
+    // The file charge was income of that payout: take it back with it.
+    const [fee] = await tx
+      .select()
+      .from(loanFees)
+      .where(and(eq(loanFees.loanId, loan.id), isNull(loanFees.reversedAt)));
+    if (fee) {
+      const [feeLine] = await tx
+        .select()
+        .from(cashEntries)
+        .where(eq(cashEntries.id, fee.cashEntryId));
+      await reverseLine(tx, feeLine!, by);
+      await tx.update(loanFees).set({ reversedAt: by.now }).where(eq(loanFees.id, fee.id));
+      await note(tx, by, {
+        action: "loan.file_charge_reverse",
+        entityType: "loans",
+        entityId: loan.id,
+        before: { fileChargePaise: fee.amountPaise },
+        after: { reversed: true },
+      });
+    }
   }
   await reverseLine(tx, line!, by);
   await note(tx, by, {

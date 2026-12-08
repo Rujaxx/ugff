@@ -25,7 +25,8 @@
     "expense": "Expense",
     "adjustment": "Adjustment",
     "income": "Income",
-    "transfer": "Moved between accounts"
+    "transfer": "Moved between accounts",
+    "file_charge": "Loan file charge"
   },
   "reversed": "Reversed",
   "reversal": "Reversal",

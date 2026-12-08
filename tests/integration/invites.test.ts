@@ -339,11 +339,10 @@ describe.skipIf(!testUrl)("invites", () => {
       expect((await handle.db.select().from(invites))[0].tokenHash).toBe(hashToken(token));
     });
 
-    it("refuses a vice_chairman, a member, and a visitor with no session", async () => {
+    it("holds a Vice Chairman's invite for the Chairman, and refuses a Cashier, a member and a visitor", async () => {
       const added = await handle.db
         .insert(members)
         .values([
-          { name: "Pres", phone: "+919833333333", role: "vice_chairman", status: "active" },
           { name: "Cash", phone: "+919844444444", role: "cashier", status: "active" },
           { name: "Plain", phone: "+919855555555", status: "active" },
         ])
@@ -355,6 +354,15 @@ describe.skipIf(!testUrl)("invites", () => {
         );
         expect(response.status).toBe(403);
       }
+      const [vice] = await handle.db
+        .insert(members)
+        .values({ name: "Vice", phone: "+919833333333", role: "vice_chairman", status: "active" })
+        .returning({ id: members.id });
+      const held = await asRoute(
+        inviteRoute,
+        post(`/api/members/${newcomerId}/invite`, {}, await cookieFor(vice!.id)),
+      );
+      expect(held.status).toBe(202);
       expect(await handle.db.select().from(invites)).toHaveLength(0);
       const anonymous = await asRoute(inviteRoute, post(`/api/members/${newcomerId}/invite`, {}));
       expect(anonymous.status).toBe(401);

@@ -5,6 +5,7 @@ import { loadConfig } from "@/lib/config";
 import { createDb, type DbHandle, type Tx } from "@/lib/db/client";
 import { seedContributionRules } from "@/lib/db/seed";
 import { dues, members } from "@/lib/db/schema";
+import { fileChargeOf } from "@/lib/loan-fee";
 import { equalSplit } from "@/lib/loan-schedule";
 import { setOpeningBalance } from "@/lib/services/cashbook";
 import { recordIncome } from "@/lib/services/cash-moves";
@@ -78,7 +79,7 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
         data: {
           decision: "approve",
           approvedPaise: amount,
-          installments: equalSplit(amount, 2, "2027-01-05"),
+          installments: equalSplit(amount - fileChargeOf(amount), 2, "2027-01-05"),
         },
       }),
     );
@@ -213,17 +214,18 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
       const register = await loanRegisterReport(handle.db, { viewer: vice_chairman, now: NOW });
       expect(register.loans).toHaveLength(2);
       expect(register.totals).toEqual({
-        lentPaise: 300000,
+        lentPaise: 285000,
         repaidPaise: 50000,
-        outstandingPaise: 250000,
+        outstandingPaise: 235000,
       });
       const fund = await fundPositionReport(handle.db, { viewer: vice_chairman });
       expect(fund.loansOutstandingPaise).toBe(register.totals.outstandingPaise);
       const row = register.loans.find((l) => l.memberName === "Asha")!;
       expect(row).toMatchObject({
         approvedPaise: 200000,
+        fileChargePaise: 10000,
         repaidPaise: 50000,
-        outstandingPaise: 150000,
+        outstandingPaise: 140000,
       });
       expect(row.nextDue).not.toBeNull();
       const closed = await loanRegisterReport(handle.db, {
@@ -307,7 +309,7 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
         loansOutPaise: 200000,
         loansRepaidPaise: 80000,
         expensesPaise: 30000,
-        incomePaise: 7000,
+        incomePaise: 17000, // interest 7,000 and the 10,000 file charge
         otherPaise: 5_000_000, // the opening balance, dated today
       });
       const fund = await fundPositionReport(handle.db, { viewer: chairman, to: "2026-12-31" });

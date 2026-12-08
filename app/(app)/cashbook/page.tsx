@@ -24,7 +24,8 @@ type Category =
   | "expense"
   | "adjustment"
   | "income"
-  | "transfer";
+  | "transfer"
+  | "file_charge";
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 

@@ -25,7 +25,8 @@
     "expense": "खर्च",
     "adjustment": "समायोजन",
     "income": "आय",
-    "transfer": "खातों के बीच भेजा"
+    "transfer": "खातों के बीच भेजा",
+    "file_charge": "ऋण फ़ाइल शुल्क"
   },
   "reversed": "उलटा गया",
   "reversal": "उलट प्रविष्टि",

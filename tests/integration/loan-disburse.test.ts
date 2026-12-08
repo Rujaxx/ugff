@@ -5,6 +5,7 @@ import { loadConfig } from "@/lib/config";
 import { createDb, type DbHandle, type Tx } from "@/lib/db/client";
 import { auditLog, cashEntries, members } from "@/lib/db/schema";
 import { checkFund } from "@/lib/fund";
+import { fileChargeOf } from "@/lib/loan-fee";
 import { equalSplit } from "@/lib/loan-schedule";
 import { loansOutstanding, setOpeningBalance } from "@/lib/services/cashbook";
 import type { Viewer } from "@/lib/services/dues";
@@ -56,7 +57,7 @@ describe.skipIf(!testUrl)("disbursing a loan", () => {
         data: {
           decision: "approve",
           approvedPaise: 400000,
-          installments: equalSplit(400000, 4, "2027-01-05"),
+          installments: equalSplit(400000 - fileChargeOf(400000), 4, "2027-01-05"),
         },
       }),
     );
@@ -116,9 +117,20 @@ describe.skipIf(!testUrl)("disbursing a loan", () => {
       sourceType: "loan",
     });
     expect((await checkFund(handle.db)).problems).toEqual([]);
-    expect(await loansOutstanding(handle.db)).toBe(400000);
+    expect(await loansOutstanding(handle.db)).toBe(380000);
+    const fee = await handle.db
+      .select()
+      .from(cashEntries)
+      .where(eq(cashEntries.category, "file_charge"));
+    expect(fee).toHaveLength(1);
+    expect(fee[0]).toMatchObject({ direction: "in", amountPaise: 20000, sourceType: "loan" });
     const detail = await getLoanDetail(handle.db, cashier, out[0]!.sourceId!, NOW);
-    expect(detail).toMatchObject({ status: "disbursed", outstandingPaise: 400000 });
+    expect(detail).toMatchObject({
+      status: "disbursed",
+      outstandingPaise: 380000,
+      fileChargePaise: 20000,
+      netPaise: 380000,
+    });
     await expect(disburse(out[0]!.sourceId!)).rejects.toMatchObject({ code: "wrong_state" });
     expect(
       await handle.db.select().from(auditLog).where(eq(auditLog.action, "loan.disburse")),

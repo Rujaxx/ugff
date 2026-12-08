@@ -58,6 +58,12 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
     ...(loan.approvedPaise === null
       ? []
       : ([[text.asked, formatRupees(loan.requestedPaise)]] as [string, string][])),
+    ...(loan.approvedPaise === null || loan.fileChargePaise === 0
+      ? []
+      : ([
+          [text.fileCharge, formatRupees(loan.fileChargePaise)],
+          [text.received, formatRupees(loan.netPaise!)],
+        ] as [string, string][])),
   ];
 
   const events: TimelineEvent[] = [
@@ -255,7 +261,7 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
         <PayoutSheet
           url={`/api/loans/${loan.id}/disburse`}
           dateField="disbursedOn"
-          amount={formatRupees(loan.approvedPaise!)}
+          amount={formatRupees(loan.netPaise!)}
           balancePaise={balance}
           today={today}
           earliest={istDate(loan.decidedAt!)}

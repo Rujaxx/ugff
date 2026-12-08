@@ -1,3 +1,4 @@
+import { netOf } from "@/lib/loan-fee";
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { currentPeriod, monthKey } from "@/lib/dates";
 import type { Db, Tx } from "@/lib/db/client";
@@ -119,7 +120,7 @@ export async function statementReport(
       date: l.disbursedOn!,
       kind: "loan" as const,
       id: l.id,
-      amountPaise: l.approvedPaise!,
+      amountPaise: netOf(l),
       status: l.status,
       href: loanLink(l.id),
     })),
@@ -236,6 +237,7 @@ const CASH_CATEGORIES = [
   "adjustment",
   "income",
   "transfer",
+  "file_charge",
 ];
 const signed = sql`case c.direction when 'in' then c.amount_paise else -c.amount_paise end`;
 const num = (value: unknown) => Number(value ?? 0);
@@ -262,7 +264,7 @@ export async function fundPositionReport(
         coalesce(sum(${signed}) filter (where ${upTo} and c.account = 'cash'), 0) as cash,
         coalesce(sum(${signed}) filter (where ${upTo} and c.account = 'bank'), 0) as bank,
         coalesce(-sum(${signed}) filter
-          (where ${upTo} and c.category in ('loan_out', 'loan_back')), 0) as lent
+          (where ${upTo} and c.category in ('loan_out', 'loan_back', 'file_charge')), 0) as lent
       from cash_entries c`)
   ).rows[0] as Record<string, unknown>;
 

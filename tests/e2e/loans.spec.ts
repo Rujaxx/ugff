@@ -103,8 +103,9 @@ test("the Vice Chairman approves with an equal split and the Cashier pays it out
   await sheet.getByRole("button", { name: "Remove an installment" }).click();
   await sheet.getByRole("button", { name: "Remove an installment" }).click();
   await sheet.getByLabel("Amount 1", { exact: true }).fill("5000");
-  await expect(sheet.getByLabel("Amount 3", { exact: true })).toHaveValue("1000");
-  await expect(sheet.getByTestId("split-total")).toHaveText("Total ₹9,000 of ₹9,000");
+  await expect(sheet.getByLabel("Amount 3", { exact: true })).toHaveValue("700");
+  await expect(sheet.getByTestId("split-total")).toHaveText("Total ₹8,550 of ₹8,550");
+  await expect(sheet.getByTestId("file-charge")).toContainText("File charge ₹450");
   expect(await fitsWidth(page)).toBe(true);
   await sheet.getByRole("button", { name: "Approve ₹9,000" }).click();
   await page.getByRole("button", { name: "Approve", exact: true }).click();
@@ -116,7 +117,8 @@ test("the Vice Chairman approves with an equal split and the Cashier pays it out
   await page.getByRole("button", { name: "Record disbursement" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Record payout" }).click();
   await expect(page.getByRole("main")).toContainText("Being repaid");
-  await expect(page.getByTestId("outstanding")).toHaveText("₹9,000");
+  await expect(page.getByTestId("outstanding")).toHaveText("₹8,550");
+  await expect(page.getByRole("main")).toContainText("File charge (5%)");
   await expect(page.getByRole("main")).toContainText("No repayments yet.");
   expect(await fitsWidth(page)).toBe(true);
 });
