@@ -124,3 +124,28 @@ export const loansQuerySchema = z.object({
   status: z.enum(LOAN_STATUSES).optional(),
   memberId: z.uuid("That member id is not valid.").optional(),
 });
+
+/** `…/installments/:seq/…`: the loan and the installment's number. */
+export const installmentParamsSchema = z.object({
+  id: z.uuid({ error: "That loan id is not valid." }),
+  seq: z.coerce.number().int().min(1, "That installment does not exist.").max(200),
+});
+
+const scheduleReason = z
+  .string({ error: "Write why." })
+  .trim()
+  .min(1, "Write why.")
+  .max(300, "Keep it under 300 characters.");
+
+/** `POST /api/loans/:id/installments/:seq/reschedule`: move an unpaid installment to a later date. */
+export const rescheduleSchema = z.strictObject({
+  toDate: z.iso.date("Enter the new date, like 2026-12-03."),
+  reason: scheduleReason,
+  /** Also move the installments after it, a month apart from the new date. Default yes. */
+  shiftFollowing: z.boolean().optional(),
+});
+export type RescheduleInput = z.output<typeof rescheduleSchema>;
+
+/** `POST /api/loans/:id/installments/:seq/skip`: move an unpaid installment to the end. */
+export const skipSchema = z.strictObject({ reason: scheduleReason });
+export type SkipInput = z.output<typeof skipSchema>;

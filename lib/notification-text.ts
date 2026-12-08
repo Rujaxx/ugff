@@ -24,6 +24,8 @@ export const KNOWN_TYPES = [
   "repayment_dispute_cleared",
   "installment_soon",
   "installment_overdue",
+  "installment_rescheduled",
+  "installment_skipped",
   "payment_recorded",
   "payment_confirmed",
   "payment_verified",

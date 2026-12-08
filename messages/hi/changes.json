@@ -69,7 +69,9 @@
     "POST /payments/bulk/reject": "भुगतान नामंज़ूर करना",
     "POST /payments/bulk/verify": "भुगतान सत्यापित करना",
     "PATCH /settings": "सेटिंग बदलना",
-    "PUT /settings/opening-balance": "शुरुआती बैलेंस तय करना"
+    "PUT /settings/opening-balance": "शुरुआती बैलेंस तय करना",
+    "POST /loans/[id]/installments/[seq]/reschedule": "ऋण की किस्त की तारीख आगे करें",
+    "POST /loans/[id]/installments/[seq]/skip": "ऋण की किस्त छोड़ें"
   },
   "fields": {
     "approvedPaise": "मंज़ूर रकम",

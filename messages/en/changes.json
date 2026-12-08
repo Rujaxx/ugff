@@ -69,7 +69,9 @@
     "POST /payments/bulk/reject": "Reject payments",
     "POST /payments/bulk/verify": "Verify payments",
     "PATCH /settings": "Change settings",
-    "PUT /settings/opening-balance": "Set the opening balance"
+    "PUT /settings/opening-balance": "Set the opening balance",
+    "POST /loans/[id]/installments/[seq]/reschedule": "Move a loan installment to a later date",
+    "POST /loans/[id]/installments/[seq]/skip": "Skip a loan installment"
   },
   "fields": {
     "approvedPaise": "Approved amount",

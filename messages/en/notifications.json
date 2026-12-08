@@ -60,6 +60,8 @@
     "vote_expired": "The vote on {title} has ended: too few voted.",
     "fine_created": "You were fined {amount}: {reason}",
     "fine_paid": "Your fine of {amount} was paid. Receipt {receiptNo}.",
-    "fine_waived": "Your fine of {amount} was waived."
+    "fine_waived": "Your fine of {amount} was waived.",
+    "installment_rescheduled": "A loan installment of {amount} was moved from {from} to {to}.",
+    "installment_skipped": "A loan installment of {amount} due {from} was skipped. It is now due {to}, at the end of the loan."
   }
 }
