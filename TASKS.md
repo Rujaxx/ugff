@@ -718,7 +718,8 @@ Status: **recorded 2026-12-08, not started.** Decisions: `SPEC.md` section 11. B
 **Done 2026-12-05:** Member Home shows eight figures only (balance = contributions paid plus net Chairman adjustments; loan taken = approved amount of paid-out loans; late fees not counted in contributions); Payments, Expenses, Announcements, Me moved to the member More menu
 
 ### T16.9 Investments extended (M)
-**Acceptance:** [ ] T14.6 and T14.7 also cover several open investments, closing an investment and a return from a closed investment (profit or loss shown). **Verify:** `investments`; AT-33. **Depends:** T14.6.
+**Acceptance:** [x] T14.6 and T14.7 also cover several open investments, closing an investment and a return from a closed investment (profit or loss shown). **Verify:** `investments`; AT-33. **Depends:** T14.6.
+**Done 2026-12-05:** Covered by T14.6 and T14.7: several investments open at once, closing, and a return recorded against a closed one with profit or loss shown; integration investments and e2e investments.
 
 ### T16.10 Loan workflow check (S)
 **Acceptance:** [ ] request, Chairman approval, Cashier disbursement and the member's account update are exercised end to end, including a Vice Chairman's held approval. **Verify:** `loan-flow` e2e; AT-29. **Depends:** T16.4, T16.5.
