@@ -137,6 +137,7 @@
     "repayment_bulk_reject": "{actor} ने कई ऋण अदायगियाँ एक साथ अस्वीकार कीं",
     "repayment_bulk_verify": "{actor} ने कई ऋण अदायगियाँ एक साथ सत्यापित कीं",
     "loan_installment_reschedule": "{actor} ने {subject} की ऋण किस्त की तारीख आगे की",
-    "loan_installment_skip": "{actor} ने {subject} की ऋण किस्त छोड़ी"
+    "loan_installment_skip": "{actor} ने {subject} की ऋण किस्त छोड़ी",
+    "repayment_payoff": "{actor} ने {subject} से पूरे ऋण का भुगतान, {amount}, दर्ज किया"
   }
 }

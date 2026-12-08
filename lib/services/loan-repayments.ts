@@ -25,7 +25,7 @@ import {
 import { nextReceiptNo } from "@/lib/services/receipts";
 import { violatedConstraint } from "@/lib/services/setup-chairman";
 import { getSettings } from "@/lib/services/settings";
-import type { RepaymentInput } from "@/lib/validation/loan.schema";
+import type { PayoffInput, RepaymentInput } from "@/lib/validation/loan.schema";
 
 /**
  * Loan repayments (AT-09). They go through the same confirm, verify, reject and dispute steps as
@@ -316,4 +316,77 @@ export async function getRepayment(db: Db | Tx, viewer: Viewer, repaymentId: str
     verifiedBy:
       r.verifiedBy && row.verifierName ? { id: r.verifiedBy, name: row.verifierName } : null,
   };
+}
+
+async function waitingOn(tx: Tx | Db, loanId: string): Promise<number> {
+  const [row] = await tx
+    .select({ total: sum(loanRepayments.amountPaise) })
+    .from(loanRepayments)
+    .where(
+      and(eq(loanRepayments.loanId, loanId), eq(loanRepayments.status, "pending_verification")),
+    );
+  return Number(row?.total ?? 0);
+}
+
+/** What it takes to close the loan today: the exact amount still owed. Leaders only. */
+export async function payoffQuote(
+  db: Db | Tx,
+  viewer: Viewer,
+  loanId: string,
+): Promise<{ loanId: string; owedPaise: number; waitingPaise: number }> {
+  if (viewer.role === "member") {
+    throw new AppError("forbidden", "Only the Cashier, Vice Chairman or Chairman can do this.");
+  }
+  const [loan] = await db.select().from(loans).where(eq(loans.id, loanId)).limit(1);
+  if (!loan) throw new AppError("not_found", "That loan does not exist.");
+  if (loan.status !== "disbursed") {
+    throw new AppError("wrong_state", "Only a loan that is being repaid can be paid off.");
+  }
+  const repaid = (await repaidByLoan(db as Tx, [loan.id])).get(loan.id) ?? 0;
+  return {
+    loanId,
+    owedPaise: outstandingOf(loan, repaid),
+    waitingPaise: await waitingOn(db, loan.id),
+  };
+}
+
+/**
+ * Pay the loan off in one repayment of exactly what is owed. It goes through the same record and
+ * confirm/verify steps as any repayment, and the loan closes when that is verified. Refused when
+ * the quote no longer matches, or when another repayment is still waiting.
+ */
+export async function payoffLoan(
+  tx: Tx,
+  input: {
+    actor: Actor;
+    loanId: string;
+    data: PayoffInput;
+    now?: Date;
+    ip?: string | null;
+  },
+): Promise<{ repayment: RepaymentRow; loanClosed: boolean }> {
+  const loan = await lockLoan(tx, input.loanId);
+  const quote = await payoffQuote(tx, input.actor, loan.id);
+  if (quote.waitingPaise > 0) {
+    throw new AppError(
+      "wrong_state",
+      "A repayment is still waiting to be confirmed. Settle it first, then pay off.",
+    );
+  }
+  if (input.data.amountPaise !== quote.owedPaise) {
+    throw new AppError("wrong_state", "The amount owed has changed. Check the new amount.", {
+      field: "amountPaise",
+    });
+  }
+  const { amountPaise, ...rest } = input.data;
+  const result = await recordRepayment(tx, { ...input, data: { amountPaise, ...rest } });
+  await audit.log(tx, {
+    actorId: input.actor.id,
+    action: "repayment.payoff",
+    entityType: "loan_repayments",
+    entityId: result.repayment.id,
+    after: { loanId: loan.id, amountPaise, payoff: true },
+    ip: input.ip,
+  });
+  return result;
 }

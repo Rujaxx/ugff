@@ -149,3 +149,7 @@ export type RescheduleInput = z.output<typeof rescheduleSchema>;
 /** `POST /api/loans/:id/installments/:seq/skip`: move an unpaid installment to the end. */
 export const skipSchema = z.strictObject({ reason: scheduleReason });
 export type SkipInput = z.output<typeof skipSchema>;
+
+/** `POST /api/loans/:id/payoff`: pay the whole of what is owed. `amountPaise` is the quote shown. */
+export const payoffSchema = z.strictObject(repaymentShape).superRefine(needsReference);
+export type PayoffInput = z.output<typeof payoffSchema>;

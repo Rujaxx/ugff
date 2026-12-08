@@ -137,6 +137,7 @@
     "repayment_bulk_reject": "{actor} rejected several loan repayments together",
     "repayment_bulk_verify": "{actor} verified several loan repayments together",
     "loan_installment_reschedule": "{actor} moved a loan installment of {subject} to a later date",
-    "loan_installment_skip": "{actor} skipped a loan installment of {subject}"
+    "loan_installment_skip": "{actor} skipped a loan installment of {subject}",
+    "repayment_payoff": "{actor} recorded the payoff of the whole loan, {amount}, from {subject}"
   }
 }
