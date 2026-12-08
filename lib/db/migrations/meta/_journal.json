@@ -127,6 +127,13 @@
       "when": 1796725632752,
       "tag": "0017_thin_satana",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796728294694,
+      "tag": "0018_big_warhawk",
+      "breakpoints": true
     }
   ]
 }

@@ -41,6 +41,8 @@ describe.skipIf(!testUrl)("schema D", () => {
       "corrections",
       "dues",
       "expenses",
+      "investment_events",
+      "investments",
       "invites",
       "loan_fees",
       "loan_installments",

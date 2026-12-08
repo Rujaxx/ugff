@@ -235,6 +235,8 @@ const CASH_CATEGORIES = [
   "loan_back",
   "expense",
   "adjustment",
+  "investment",
+  "investment_return",
   "income",
   "transfer",
   "file_charge",

@@ -527,6 +527,11 @@ async function reverseCashEntry(tx: Tx, id: string, by: By): Promise<void> {
     await reverseTransfer(tx, line!, by);
     return;
   }
+  if (["investment", "investment_event", "member_adjustment"].includes(line!.sourceType ?? "")) {
+    throw wrongState(
+      "Put this right on its own screen: an investment is closed there, and an account adjustment is cancelled by one the other way.",
+    );
+  }
   if (line!.category === "file_charge") {
     throw wrongState("The file charge is taken back when its loan payout is corrected.");
   }

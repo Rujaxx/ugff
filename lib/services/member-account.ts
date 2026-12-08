@@ -5,6 +5,7 @@ import { memberAdjustments, members } from "@/lib/db/schema";
 import { fundBalance } from "@/lib/fund";
 import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/services/audit";
+import { accountBalance } from "@/lib/services/cash-moves";
 import { lockFund } from "@/lib/services/cashbook";
 import { istDate, type Viewer } from "@/lib/services/dues";
 import { notify } from "@/lib/services/notifications";
@@ -40,7 +41,11 @@ export async function adjustAccount(
   if (member.status !== "active") {
     throw new AppError("wrong_state", "Only an active member's account can be adjusted.");
   }
-  if (data.direction === "debit" && data.amountPaise > (await fundBalance(tx))) {
+  if (
+    data.direction === "debit" &&
+    (data.amountPaise > (await fundBalance(tx)) ||
+      data.amountPaise > (await accountBalance(tx, data.account)))
+  ) {
     throw new AppError("insufficient_funds", "The fund does not hold that much today.", {
       field: "amountPaise",
     });

@@ -90,6 +90,12 @@ import { POST as paymentAmend } from "@/app/api/payments/[id]/amend/route";
 import { POST as paymentDelete } from "@/app/api/payments/[id]/delete/route";
 import { POST as adjustmentsPost } from "@/app/api/members/[id]/adjustments/route";
 import { GET as adjustmentsGet } from "@/app/api/members/[id]/adjustments/route";
+import { GET as invList } from "@/app/api/investments/route";
+import { POST as invPost } from "@/app/api/investments/route";
+import { GET as invGet } from "@/app/api/investments/[id]/route";
+import { POST as invValue } from "@/app/api/investments/[id]/value/route";
+import { POST as invReturn } from "@/app/api/investments/[id]/return/route";
+import { POST as invClose } from "@/app/api/investments/[id]/close/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
@@ -785,6 +791,48 @@ const MATRIX: Row[] = [
     path: `/api/members/${ANY_UUID}/adjustments`,
     handler: adjustmentsGet as Handler,
     allowed: SIGNED_IN,
+  },
+  {
+    file: "investments/route.ts",
+    method: "GET",
+    path: `/api/investments`,
+    handler: invList as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "investments/route.ts",
+    method: "POST",
+    path: `/api/investments`,
+    handler: invPost as Handler,
+    allowed: ["chairman", "vice_chairman"],
+  },
+  {
+    file: "investments/[id]/route.ts",
+    method: "GET",
+    path: `/api/investments/${ANY_UUID}`,
+    handler: invGet as Handler,
+    allowed: STAFF,
+  },
+  {
+    file: "investments/[id]/value/route.ts",
+    method: "POST",
+    path: `/api/investments/${ANY_UUID}/value`,
+    handler: invValue as Handler,
+    allowed: ["chairman", "vice_chairman"],
+  },
+  {
+    file: "investments/[id]/return/route.ts",
+    method: "POST",
+    path: `/api/investments/${ANY_UUID}/return`,
+    handler: invReturn as Handler,
+    allowed: ["chairman", "vice_chairman"],
+  },
+  {
+    file: "investments/[id]/close/route.ts",
+    method: "POST",
+    path: `/api/investments/${ANY_UUID}/close`,
+    handler: invClose as Handler,
+    allowed: ["chairman", "vice_chairman"],
   },
 ];
 

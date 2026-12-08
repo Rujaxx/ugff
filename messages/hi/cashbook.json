@@ -26,7 +26,9 @@
     "adjustment": "समायोजन",
     "income": "आय",
     "transfer": "खातों के बीच भेजा",
-    "file_charge": "ऋण फ़ाइल शुल्क"
+    "file_charge": "ऋण फ़ाइल शुल्क",
+    "investment": "निवेश",
+    "investment_return": "निवेश से वापसी"
   },
   "reversed": "उलटा गया",
   "reversal": "उलट प्रविष्टि",

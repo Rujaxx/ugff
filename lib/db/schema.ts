@@ -540,11 +540,77 @@ export const cashEntries = pgTable(
     check("cash_entries_amount_check", sql`${t.amountPaise} > 0`),
     check(
       "cash_entries_category_check",
-      sql`${t.category} in ('opening', 'contribution', 'loan_out', 'loan_back', 'expense', 'adjustment', 'income', 'transfer', 'file_charge')`,
+      sql`${t.category} in ('opening', 'contribution', 'loan_out', 'loan_back', 'expense', 'adjustment', 'income', 'transfer', 'file_charge', 'investment', 'investment_return')`,
     ),
     check(
       "cash_entries_source_pair_check",
       sql`(${t.sourceType} is null) = (${t.sourceId} is null)`,
+    ),
+  ],
+);
+
+/**
+ * An investment of the group's money. Recording it pays the money out (one cash entry); the
+ * Chairman records it, and a Vice Chairman's entry is held for the Chairman like any change.
+ * Several can be open at once. Closing ends it; returns come back as cash entries.
+ */
+export const investments = pgTable(
+  "investments",
+  {
+    id: id(),
+    kind: text("kind").notNull(),
+    name: text("name").notNull(),
+    amountPaise: integer("amount_paise").notNull(),
+    account: text("account").notNull(),
+    investedOn: date("invested_on").notNull(),
+    maturesOn: date("matures_on"),
+    status: text("status").notNull().default("open"),
+    /** The latest value the Chairman noted, or null while none was noted. */
+    valuePaise: integer("value_paise"),
+    cashEntryId: uuid("cash_entry_id").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    closedBy: uuid("closed_by").references(() => members.id, { onDelete: "restrict" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("investments_status_idx").on(t.status),
+    index("investments_created_by_idx").on(t.createdBy),
+    index("investments_closed_by_idx").on(t.closedBy),
+    check("investments_status_check", sql`${t.status} in ('open', 'closed')`),
+    check("investments_amount_check", sql`${t.amountPaise} > 0`),
+    check("investments_account_check", sql`${t.account} in ('cash', 'bank')`),
+  ],
+);
+
+/** What happened to an investment later: a value noted, a return received, or its closing. Insert-only. */
+export const investmentEvents = pgTable(
+  "investment_events",
+  {
+    id: id(),
+    investmentId: uuid("investment_id")
+      .notNull()
+      .references(() => investments.id, { onDelete: "restrict" }),
+    kind: text("kind").notNull(),
+    /** The new value or the money received; null for closing. */
+    amountPaise: integer("amount_paise"),
+    note: text("note"),
+    /** The cash entry of a return. */
+    cashEntryId: uuid("cash_entry_id"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("investment_events_investment_idx").on(t.investmentId, t.createdAt),
+    index("investment_events_created_by_idx").on(t.createdBy),
+    check("investment_events_kind_check", sql`${t.kind} in ('value', 'return', 'close')`),
+    check(
+      "investment_events_amount_check",
+      sql`(${t.kind} = 'close' and ${t.amountPaise} is null) or (${t.kind} <> 'close' and ${t.amountPaise} >= 0)`,
     ),
   ],
 );

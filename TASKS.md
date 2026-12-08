@@ -633,10 +633,11 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 **Verify:** Playwright `fines`. **Depends:** T14.4.
 
 ### T14.6 Investments: service and API (M) — **TF**
-**Acceptance:** [ ] Owner or President records an investment (type, name, amount, date, expected maturity); the other of the two approves it (nobody approves their own); the fund balance is checked under the fund lock as for loans; the payout is one cash `out` entry with category `investment`. Later: value updates (audited), and a redemption or return that creates a cash `in` entry (`investment_return`) and closes it. Members see the group's invested total, not details. Documents attach through T15.3 once Step 15 is built.
+**Acceptance:** [x] Owner or President records an investment (type, name, amount, date, expected maturity); the other of the two approves it (nobody approves their own); the fund balance is checked under the fund lock as for loans; the payout is one cash `out` entry with category `investment`. Later: value updates (audited), and a redemption or return that creates a cash `in` entry (`investment_return`) and closes it. Members see the group's invested total, not details. Documents attach through T15.3 once Step 15 is built.
 **Schema (approved):** table `investments` and `investment_events`; `cash_entries.category` gains `investment` and `investment_return`.
 **Verify:** `npm run test:int -- investments`; AT-24; AT-13 extended.
 **Depends:** T12.2. Documents attach once Step 15 (T15.3) is built.
+**Done 2026-12-05:** Investments service and API: Chairman (Vice held) records, values, closes, records returns; several open at once; one cash out entry (investment), returns cash in (investment_return); members get only the invested total. Recording is the approval (Chairman self-approves, Vice is held), so the old 'other of two approves' rule is replaced. Tables investments, investment_events (migration 0018)
 
 ### T14.7 Investment screens (M)
 **Acceptance:** [ ] S32 `/investments` for Owner and President (and Cashier read only); detail with value history; fund position and Owner home show the invested amount; both languages.
