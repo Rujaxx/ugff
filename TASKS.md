@@ -640,8 +640,9 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 **Done 2026-12-05:** Investments service and API: Chairman (Vice held) records, values, closes, records returns; several open at once; one cash out entry (investment), returns cash in (investment_return); members get only the invested total. Recording is the approval (Chairman self-approves, Vice is held), so the old 'other of two approves' rule is replaced. Tables investments, investment_events (migration 0018)
 
 ### T14.7 Investment screens (M)
-**Acceptance:** [ ] S32 `/investments` for Owner and President (and Cashier read only); detail with value history; fund position and Owner home show the invested amount; both languages.
+**Acceptance:** [x] S32 `/investments` for Owner and President (and Cashier read only); detail with value history; fund position and Owner home show the invested amount; both languages.
 **Verify:** Playwright `investments`. **Depends:** T14.6.
+**Done 2026-12-05:** Screens /investments (list with invested total, record sheet, open and closed groups) and /investments/[id] (value, return, close sheets, history, profit or loss once closed); Chairman and Vice Chairman act, Cashier reads by address (no bar room), member is sent to forbidden; invested tile on the Chairman and Vice Chairman Home; nav entry in More; en and hi. e2e investments
 
 ### T14.8 Release 2 sweep (M)
 **Acceptance:** [ ] every new route in the role matrix; menus and Home panels per role (a Cashier or member without More reaches each new screen); `NOT_BUILT` still empty; notification texts in both languages; AT-01 sweep over all new endpoints; the fund invariant (AT-13) runs a random sequence over every money feature; the whole phone project passes.

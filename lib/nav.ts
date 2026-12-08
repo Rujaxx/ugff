@@ -19,6 +19,7 @@ export type NavKey =
   | "closing"
   | "announcements"
   | "changes"
+  | "investments"
   | "audit"
   | "settings"
   | "profile";
@@ -96,6 +97,7 @@ function plannedNav(role: Role): RoleNav {
           DUES,
           item("payments", "/payments"),
           item("expenses", "/expenses"),
+          item("investments", "/investments"),
           item("corrections", "/corrections"),
           item("reports", "/reports"),
           item("closing", "/closing"),
@@ -150,6 +152,7 @@ const TITLES: NavItem[] = [
   item("audit", "/audit"),
   item("settings", "/settings"),
   item("changes", "/changes"),
+  item("investments", "/investments"),
 ];
 
 /** The page title key for a path (longest matching route), or null for an unknown path. */

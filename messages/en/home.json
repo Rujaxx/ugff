@@ -14,7 +14,8 @@
     "cash": "Cash",
     "bank": "Bank",
     "loans": "Loans outstanding",
-    "cashbook": "Open the cash book"
+    "cashbook": "Open the cash book",
+    "invested": "Invested"
   },
   "recent": {
     "title": "Recent payments",

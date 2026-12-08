@@ -1,3 +1,4 @@
+import { investedTotal } from "@/lib/services/investments";
 import { isLeader } from "@/lib/auth/roles";
 import { AlertCircle, Check, CircleDashed } from "lucide-react";
 import Link from "next/link";
@@ -95,6 +96,12 @@ export async function LeaderHome({ session }: { session: Session }) {
               <Tile label={t("fund.cash")} value={formatRupees(split.cashPaise)} />
               <Tile label={t("fund.bank")} value={formatRupees(split.bankPaise)} />
               <Tile label={t("fund.loans")} value={formatRupees(split.loansOutstandingPaise)} />
+              <Tile
+                label={t("fund.invested")}
+                value={formatRupees(await investedTotal(getDb()))}
+                href="/investments"
+                testId="tile-invested"
+              />
             </>
           ) : null}
         </div>
