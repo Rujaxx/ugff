@@ -68,7 +68,7 @@ export default function TokensPage() {
           ))}
           <p className="money text-money">₹1,00,000 · ₹1,000 · ₹24,500</p>
           <p lang="hi" className="text-body">
-            नमस्ते आशा। दिसंबर 2026 का अंशदान ₹1,000 है।
+            आशा जी। दिसंबर 2026 का अंशदान ₹1,000 है।
           </p>
           <p lang="hi" className="font-serif text-title">
             समूह का कुल कोष

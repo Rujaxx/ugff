@@ -65,7 +65,7 @@ for (const role of Object.keys(ROLES) as RoleName[]) {
     await signInAs(page, role);
     await page.goto("/dashboard");
 
-    await expect(page.getByRole("heading", { name: `Namaste, Test ${role}` })).toBeVisible();
+    await expect(page.getByRole("heading", { name: `Welcome, Test ${role}` })).toBeVisible();
     await expect(nav(page)).toBeVisible();
 
     if (isWide(page)) {

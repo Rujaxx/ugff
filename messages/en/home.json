@@ -1,5 +1,5 @@
 {
-  "greeting": "Namaste, {name}",
+  "greeting": "Welcome, {name}",
   "month": {
     "paidBalance": "Paid {paid} · Balance {balance}",
     "onTime": "On time through {date}",

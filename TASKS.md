@@ -684,7 +684,8 @@ Moved here on 2026-12-08 at the user's request, so Steps 12 to 14 finish first. 
 Status: **recorded 2026-12-08, not started.** Decisions: `SPEC.md` section 11. Behaviour: FRD 5.15. Tests: AT-26 to AT-33. Same bar as every task: one commit, typecheck, lint, format, unit, whole integration, whole phone e2e, a role-matrix row per route, English and Hindi, audited writes, money in paise. Proposed order: after T14.1, do T16.1 to T16.4, then T16.5 to T16.8, then resume T14.2 onward (see PLAN). All earlier tasks that say Owner or President are read as Chairman after T16.2.
 
 ### T16.1 Remove "Namaste" (S)
-**Acceptance:** [ ] the greeting and every other "Namaste" is gone from English and Hindi strings and the tests; a unit test fails if the word returns. **Verify:** AT-26 (wording part).
+**Acceptance:** [x] the greeting and every other "Namaste" is gone from English and Hindi strings and the tests; a unit test fails if the word returns. **Verify:** AT-26 (wording part).
+**Done 2026-12-08:** greeting is now "Welcome, {name}" / "स्वागत है, {name}" (home and reset invite); no "Namaste" or "नमस्ते" left in app, components, lib or messages; unit test no-namaste guards it; e2e headings updated. Verified: typecheck, lint, format, 195 unit, 976 integration, 131 phone e2e.
 
 ### T16.2 Roles: remove Owner, President becomes Chairman (L)
 **Acceptance:** [ ] roles are `chairman`, `cashier`, `member` (Vice Chairman arrives in T16.4); migration turns Owner and President rows into Chairman and keeps exactly one active Chairman; the one-active-Owner index becomes one-active-Chairman; every guard, nav entry, string, notification, audit text and role-matrix row is renamed; the Chairman can do everything the Owner could. **Verify:** whole suite; AT-26, AT-27 (Chairman part). **Ask first:** the migration rewrites member roles (approved by the user's "remove Owner").

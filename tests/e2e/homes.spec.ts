@@ -45,7 +45,7 @@ test.beforeAll(async () => {
 test("a member sees their month and the fund total, and nobody else", async ({ page }) => {
   await signInAs(page, asha);
   await page.goto("/dashboard");
-  await expect(page.getByRole("heading", { name: "Namaste, Asha Verma" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome, Asha Verma" })).toBeVisible();
   await expect(page.getByTestId("month-card")).toContainText("₹1,000");
   await expect(page.getByTestId("fund-tile")).toContainText("₹0");
   await expect(page.getByRole("main")).not.toContainText("Rahul");

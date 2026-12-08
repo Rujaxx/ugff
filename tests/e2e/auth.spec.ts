@@ -79,7 +79,7 @@ test("login works and lands on the home screen", async ({ page }) => {
   await expect(page.getByText("Unity Group for Financial Freedom")).toBeVisible();
   await fillLogin(page, national, PASSWORD);
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("heading", { name: "Namaste, Asha Verma" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome, Asha Verma" })).toBeVisible();
 });
 
 test("a forgotten password: the Owner's link sets a new one and the old one stops", async ({
@@ -234,7 +234,7 @@ test("an invite link sets a password, signs in, and works only once", async ({ p
   await page.getByLabel("Confirm password").fill(PASSWORD);
   await submit.click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("heading", { name: "Namaste, Asha Verma" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome, Asha Verma" })).toBeVisible();
 
   // The same link, in a fresh browser session, no longer works.
   await page.context().clearCookies();

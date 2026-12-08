@@ -1,5 +1,5 @@
 {
-  "greeting": "नमस्ते, {name}",
+  "greeting": "स्वागत है, {name}",
   "month": {
     "paidBalance": "दिया {paid} · बाकी {balance}",
     "onTime": "{date} तक समय पर",
