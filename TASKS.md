@@ -690,8 +690,27 @@ Status: **recorded 2026-12-08, not started.** Decisions: `SPEC.md` section 11. B
 **Acceptance:** [x] request, Chairman approval, Cashier disbursement and the member's account update are exercised end to end, including a Vice Chairman's held approval. **Verify:** `loan-flow` e2e; AT-29. **Depends:** T16.4, T16.5.
 **Done 2026-12-05:** e2e loan-flow: member requests, Vice Chairman's approval is held, Chairman approves it on Held changes, Cashier pays out (5% file charge shown), member's Home figures update
 
+### T16.11 Loan schedule starts at payout, optional first date (M)
+**Acceptance:** [ ] approving a loan no longer stores installments; the Chairman may set "First installment due on" (a date after today, optional); the Cashier's payout creates the schedule from the payout date: first due on the chosen date, else the same day next month (last day of a shorter month), then monthly; the payout cannot be recorded with a first date before the payout date; a Vice Chairman's held approval carries only amount, count and optional first date, so nothing goes stale; loans already approved but not paid out get their schedule at payout; before payout the screens show "Installments are set when the loan is paid out" and "about ₹x a month"; migration adds `loans.first_due_on` (nullable); audited; English and Hindi; SPEC 11 decision 13.
+**Verify:** `npm run test:int -- loans`; AT-34. **Depends:** T16.5, T16.10. **Ask first:** the migration (approved by the user's answer on 2026-12-09).
+
+### T16.12 Reschedule or skip an installment: service and API (M)
+**Acceptance:** [ ] Chairman only; `POST /api/loans/[id]/installments/[seq]/reschedule` moves an unpaid installment to a later date, never earlier than today and never past the next installment's date unless that one moves too; `POST .../skip` moves an unpaid installment to the end as a new last installment one month after the current last, and renumbers; a reason is required; no limit and no fee; the old date is kept in an insert-only table `installment_changes` (loan, seq, from, to, kind, reason, by, at); a paid or part-paid installment cannot be moved; the member is notified (`installment_rescheduled`, `installment_skipped`); a Vice Chairman's request is held; audited; role-matrix rows; SPEC 11 decision 14.
+**Verify:** `npm run test:int -- installments`; AT-35. **Depends:** T16.11.
+
+### T16.13 Prepay and pay off in full: service and API (M)
+**Acceptance:** [ ] a repayment larger than the next installment covers the earliest unpaid installments in order and a part-covered one shows what is left; `GET /api/loans/[id]/payoff` returns the exact amount still owed; `POST /api/loans/[id]/payoff` records one repayment of exactly that amount (refused if the amount changed since the quote), flagged `payoff` in the audit; once confirmed or verified the remaining installments are cleared and the loan is `closed` with the borrower told; same maker-checker and bulk rules as other repayments; the fund and the member figures stay correct (AT-13 random run extended); SPEC 11 decision 15.
+**Verify:** `npm run test:int -- loan-payoff`; AT-36. **Depends:** T16.11.
+
+### T16.14 Loan screens for the new features (M)
+**Acceptance:** [ ] the approve sheet has an optional "First installment due on" date; before payout the loan shows the "set when paid out" note; the Chairman's installment list has "Change date" and "Skip" with a reason sheet; every loan shows which installments are paid, part-paid and upcoming, and a "Moved from {date}" note where one was changed; the member sees an "Pay off in full: ₹x" card with the exact amount and what to hand the Cashier; the Cashier's loan screen has "Record payoff" and the existing "Record repayment" for part payments; English and Hindi; 360 px, no sideways scroll.
+**Verify:** Playwright `loan-schedule`, `loan-flow` updated. **Depends:** T16.11, T16.12, T16.13.
+
+### T16.15 Loan features check (S)
+**Acceptance:** [ ] one e2e walks request, approval with a chosen first date, payout, a reschedule, a skip (loan one month longer), a part prepayment, then pay off in full and the closed loan; the member Home figures and the cash book agree at each step. **Verify:** `loan-schedule` e2e; AT-34 to AT-36. **Depends:** T16.14.
+
 ### Checkpoint 16
-- [ ] AT-26 to AT-33 pass; **review with you** on a phone: a 10,000 loan paying out 9,500, a late fee on the 6th, a Vice Chairman change waiting for approval.
+- [ ] AT-26 to AT-36 pass; **review with you** on a phone: a 10,000 loan paying out 9,500, a late fee on the 6th, a Vice Chairman change waiting for approval.
 
 ---
 
