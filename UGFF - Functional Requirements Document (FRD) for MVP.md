@@ -287,7 +287,7 @@ Source: the client's 15 change requests; decisions in SPEC section 11 (confirmed
 
 **Roles and access.** Roles: `chairman`, `vice_chairman`, `cashier`, `member`; a person may hold several (table `member_roles`). `owner` and `president` no longer exist. The Chairman can use every module. The Vice Chairman can use every module, but each write is stored as a `pending_changes` row (what, who, payload, reason) and applied by the Chairman's approval; rejecting it leaves the books unchanged; the Vice Chairman and the Chairman are told. A person never approves their own entry.
 
-**Loans.** Request, then Chairman approves (may lower the amount), then Cashier disburses. At disbursement: file charge = round-half-up(5% of the approved amount); member receives approved minus charge; the charge is a separate `loan_fees` row and a cash-book income entry (category `file_charge`) so it shows on the member's account and the UGFF account. Repayment is still the full approved amount.
+**Loans.** Request, then Chairman approves (may lower the amount), then Cashier disburses. At disbursement: file charge = round-half-up(5% of the approved amount); member receives approved minus charge; the charge is a separate `loan_fees` row and a cash-book income entry (category `file_charge`) so it shows on the member's account and the UGFF account. The member repays only the net amount (approved minus charge); the schedule and the outstanding balance are for that net amount.
 
 **Late fee.** From the 6th of the month, a contribution still unpaid earns ₹50 per day until fully paid. Shown on the member's dues and the Cashier's collection screen as a separate line; collected through the normal payment flow.
 
@@ -301,7 +301,7 @@ Source: the client's 15 change requests; decisions in SPEC section 11 (confirmed
 - AT-26: no screen or string says "Namaste", and no screen or API accepts the role `owner` or `president`.
 - AT-27: the Chairman can do everything the Owner could; the Vice Chairman's write changes nothing until the Chairman approves, and a rejection changes nothing.
 - AT-28: one person with Cashier and Vice Chairman can do both, and still cannot approve their own entry.
-- AT-29: approve 10,000 gives the member 9,500 and 500 as a file charge on the member and UGFF accounts; a Chairman cut to 8,000 gives charge 400 and receipt 7,600; the schedule still totals the approved amount.
+- AT-29: approve 10,000 gives the member 9,500 and 500 as a file charge on the member and UGFF accounts; a Chairman cut to 8,000 gives charge 400 and receipt 7,600; the member repays 9,500 (not 10,000): the schedule and outstanding balance total the net amount.
 - AT-30: a contribution unpaid on the 5th has no fee; on the 6th it is ₹50, on the 10th it is ₹250, and it stops growing the day it is paid; loan repayments earn no fee.
 - AT-31: a Chairman adjustment moves exactly one member's balance and the fund once; edit, adjust and delete keep the full history and never remove a row.
 - AT-32: the member dashboard shows exactly the eight figures, matching the loans and dues records.
