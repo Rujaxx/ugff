@@ -92,6 +92,13 @@
       "when": 1796706102339,
       "tag": "0012_roles_chairman",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796708133302,
+      "tag": "0013_member_roles",
+      "breakpoints": true
     }
   ]
 }

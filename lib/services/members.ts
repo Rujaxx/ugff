@@ -20,6 +20,7 @@ import type { Db, Tx } from "@/lib/db/client";
 import {
   contributionRules,
   dues,
+  memberRoles,
   members,
   paymentAllocations,
   payments,
@@ -409,4 +410,19 @@ export async function getMemberDetail(
       member.status !== "inactive" &&
       resolveAmount(asRules, member.id, monthKey(currentPeriod(now))) === null,
   };
+}
+
+/** Every role a member holds: the main one first, then any extra. */
+export async function rolesOfMember(
+  db: Db | Tx,
+  memberId: string,
+  primary: string,
+): Promise<Role[]> {
+  const extra = await db
+    .select({ role: memberRoles.role })
+    .from(memberRoles)
+    .where(eq(memberRoles.memberId, memberId));
+  return [primary, ...extra.map((r) => r.role)].filter(
+    (r, i, all) => all.indexOf(r) === i,
+  ) as Role[];
 }

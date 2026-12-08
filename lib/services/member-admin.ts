@@ -1,14 +1,16 @@
-import { and, eq, inArray, isNull, ne, sql, sum } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or, sql, sum } from "drizzle-orm";
 import { currentPeriod, monthKey } from "@/lib/dates";
 import type { Db, Tx } from "@/lib/db/client";
 import {
   contributionRules,
   dues,
   loans,
+  memberRoles,
   members,
   paymentAllocations,
   payments,
 } from "@/lib/db/schema";
+import { highestRole, type Role } from "@/lib/auth/roles";
 import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/services/audit";
 import { issueInvite } from "@/lib/services/invites";
@@ -70,13 +72,44 @@ export async function assertFree(
   }
 }
 
-/** Would taking this active member out of their role leave the group without one? */
+/** Every role a member holds: the main one and any extra. */
+async function rolesOf(tx: Tx, memberId: string, primary: string): Promise<string[]> {
+  const extra = await tx
+    .select({ role: memberRoles.role })
+    .from(memberRoles)
+    .where(eq(memberRoles.memberId, memberId));
+  return [primary, ...extra.map((r) => r.role)].filter((r, i, all) => all.indexOf(r) === i);
+}
+
+/** Active holders of a role (main or extra) other than one member. */
+async function otherHolders(tx: Tx, role: string, exceptId: string): Promise<number> {
+  const [row] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(members)
+    .where(
+      and(
+        eq(members.status, "active"),
+        ne(members.id, exceptId),
+        or(
+          eq(members.role, role),
+          sql`exists (select 1 from member_roles mr where mr.member_id = ${members.id} and mr.role = ${role})`,
+        ),
+      ),
+    );
+  return row?.n ?? 0;
+}
+
+/**
+ * Would this active member, left holding only `keep`, leave the group without a kept role? The
+ * Chairman's role is fixed.
+ */
 async function assertRoleKept(
   tx: Tx,
   member: { id: string; role: string; status: string },
   action: "demote" | "deactivate",
+  keep: string[] = [],
 ): Promise<void> {
-  if (member.status !== "active" || !KEPT_ROLES.includes(member.role)) return;
+  if (member.status !== "active") return;
   if (member.role === "chairman") {
     throw new AppError(
       "last_owner",
@@ -85,17 +118,14 @@ async function assertRoleKept(
         : "The Chairman cannot be deactivated.",
     );
   }
-  const [others] = await tx
-    .select({ n: sql<number>`count(*)::int` })
-    .from(members)
-    .where(
-      and(eq(members.role, member.role), eq(members.status, "active"), ne(members.id, member.id)),
-    );
-  if ((others?.n ?? 0) === 0) {
-    throw new AppError(
-      "last_role",
-      `The group must keep an active ${member.role}. Make someone else ${member.role} first.`,
-    );
+  const held = await rolesOf(tx, member.id, member.role);
+  for (const role of held.filter((r) => KEPT_ROLES.includes(r) && !keep.includes(r))) {
+    if ((await otherHolders(tx, role, member.id)) === 0) {
+      throw new AppError(
+        "last_role",
+        `The group must keep an active ${role}. Make someone else ${role} first.`,
+      );
+    }
   }
 }
 
@@ -230,12 +260,25 @@ export async function updateMember(
   if (changes.name !== undefined) note("name", changes.name);
   if (changes.phone !== undefined) note("phone", changes.phone);
   if (changes.email !== undefined) note("email", changes.email);
-  if (changes.role !== undefined) {
+  const wanted = changes.roles ?? (changes.role !== undefined ? [changes.role] : undefined);
+  let nextRoles: Role[] | null = null;
+  if (wanted !== undefined) {
     if (member.role === "chairman") {
       throw new AppError("last_owner", "The Chairman's role cannot be changed.", { field: "role" });
     }
-    if (changes.role !== member.role) await assertRoleKept(tx, member, "demote");
-    note("role", changes.role);
+    const held = await rolesOf(tx, member.id, member.role);
+    const set = [...new Set(wanted)].filter((r) => r !== "member") as Role[];
+    nextRoles = set.length > 0 ? set : ["member"];
+    const changed = nextRoles.length !== held.length || nextRoles.some((r) => !held.includes(r));
+    if (changed) {
+      await assertRoleKept(tx, member, "demote", nextRoles);
+      const primary = highestRole(nextRoles);
+      note("role", primary);
+      before.roles = held;
+      after.roles = nextRoles;
+    } else {
+      nextRoles = null;
+    }
   }
 
   if (Object.keys(after).length === 0) return;
@@ -250,6 +293,13 @@ export async function updateMember(
       .update(members)
       .set({ ...patch, updatedAt: now })
       .where(eq(members.id, member.id));
+    if (nextRoles) {
+      await tx.delete(memberRoles).where(eq(memberRoles.memberId, member.id));
+      const extras = nextRoles.filter((r) => r !== "member");
+      if (extras.length > 0) {
+        await tx.insert(memberRoles).values(extras.map((role) => ({ memberId: member.id, role })));
+      }
+    }
   } catch (error) {
     throw conflictFor(error) ?? error;
   }

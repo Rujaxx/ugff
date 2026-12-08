@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, sql, sum } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or, sql, sum } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { approverRoleFor, mayDecide } from "@/lib/approver";
 import type { Role } from "@/lib/auth/roles";
@@ -50,7 +50,15 @@ export async function holdersOf(db: Db | Tx, role: Role): Promise<string[]> {
   const rows = await db
     .select({ id: members.id })
     .from(members)
-    .where(and(eq(members.role, role), eq(members.status, "active")));
+    .where(
+      and(
+        eq(members.status, "active"),
+        or(
+          eq(members.role, role),
+          sql`exists (select 1 from member_roles mr where mr.member_id = ${members.id} and mr.role = ${role})`,
+        ),
+      ),
+    );
   return rows.map((r) => r.id);
 }
 

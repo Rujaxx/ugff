@@ -159,7 +159,7 @@
     "saving": "Saving…",
     "editTitle": "Edit details",
     "roleTitle": "Change role",
-    "roleHint": "The group always keeps a Chairman and a Cashier.",
+    "roleHint": "Tick none for a Member, or one or both. The group always keeps a Chairman and a Cashier.",
     "errName": "Enter the member's name.",
     "errPhone": "Enter a 10-digit Indian mobile number.",
     "errEmail": "Enter a valid email address.",

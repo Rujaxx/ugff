@@ -693,3 +693,24 @@ export const announcements = pgTable(
     check("announcements_body_check", sql`length(btrim(${t.body})) between 1 and 1000`),
   ],
 );
+
+/**
+ * Extra roles a member holds besides `members.role` (Release 3): one person can be Cashier and
+ * Vice Chairman. `members.role` is always the highest of the set; access is the union.
+ */
+export const memberRoles = pgTable(
+  "member_roles",
+  {
+    id: id(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    role: text("role").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("member_roles_member_role_key").on(t.memberId, t.role),
+    index("member_roles_role_idx").on(t.role),
+    check("member_roles_role_check", sql`${t.role} in ('vice_chairman', 'cashier')`),
+  ],
+);

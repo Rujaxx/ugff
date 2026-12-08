@@ -1,8 +1,8 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import type { Db, Tx } from "@/lib/db/client";
-import { members, sessions } from "@/lib/db/schema";
+import { memberRoles, members, sessions } from "@/lib/db/schema";
 import { generateToken, hashToken } from "@/lib/auth/tokens";
-import type { Role } from "@/lib/auth/roles";
+import { highestRole, type Role } from "@/lib/auth/roles";
 import { loadConfig } from "@/lib/config";
 
 type Executor = Db | Tx;
@@ -16,7 +16,10 @@ const TOUCH_AFTER_MS = 5 * 60_000;
 export interface Session {
   id: string;
   memberId: string;
+  /** The highest role held; access is the union of `roles`. */
   role: Role;
+  /** Every role held: the main one first, then any extra. */
+  roles: Role[];
   name: string;
   language: "en" | "hi";
 }
@@ -71,10 +74,18 @@ export async function readSession(
   if (now.getTime() - row.lastSeenAt.getTime() > TOUCH_AFTER_MS) {
     await db.update(sessions).set({ lastSeenAt: now }).where(eq(sessions.id, row.id));
   }
+  const extra = await db
+    .select({ role: memberRoles.role })
+    .from(memberRoles)
+    .where(eq(memberRoles.memberId, row.memberId));
+  const roles = [row.role as Role, ...extra.map((r) => r.role as Role)].filter(
+    (role, i, all) => all.indexOf(role) === i,
+  );
   return {
     id: row.id,
     memberId: row.memberId,
-    role: row.role as Role,
+    role: highestRole(roles),
+    roles,
     name: row.name,
     language: row.language as "en" | "hi",
   };

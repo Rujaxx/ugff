@@ -271,6 +271,7 @@ describe.skipIf(!testUrl)("invites", () => {
             id: session.id,
             memberId: newcomerId,
             role: "member",
+            roles: ["member"],
             name: "Newcomer",
             language: "hi",
           },

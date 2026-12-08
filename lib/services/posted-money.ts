@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import type { Role } from "@/lib/auth/roles";
 import type { Tx } from "@/lib/db/client";
 import { cashEntries, members } from "@/lib/db/schema";
@@ -54,7 +54,15 @@ export async function deciderIds(tx: Tx): Promise<string[]> {
   const rows = await tx
     .select({ id: members.id })
     .from(members)
-    .where(and(inArray(members.role, ["chairman", "vice_chairman"]), eq(members.status, "active")));
+    .where(
+      and(
+        eq(members.status, "active"),
+        or(
+          inArray(members.role, ["chairman", "vice_chairman"]),
+          sql`exists (select 1 from member_roles mr where mr.member_id = ${members.id} and mr.role = 'vice_chairman')`,
+        ),
+      ),
+    );
   return rows.map((r) => r.id);
 }
 

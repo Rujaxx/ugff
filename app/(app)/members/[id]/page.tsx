@@ -10,7 +10,7 @@ import { formatRupees } from "@/lib/money";
 import { AppError } from "@/lib/http/errors";
 import { currentPeriod, monthKey } from "@/lib/dates";
 import { deactivationImpact } from "@/lib/services/member-admin";
-import { getMemberDetail } from "@/lib/services/members";
+import { getMemberDetail, rolesOfMember } from "@/lib/services/members";
 import { toLocale } from "@/lib/i18n";
 import { MemberActions } from "./member-actions";
 
@@ -33,6 +33,7 @@ export default async function MemberDetailPage({
     },
   );
 
+  const heldRoles = detail.role ? await rolesOfMember(getDb(), id, detail.role) : [];
   const [t, rawLocale, query] = await Promise.all([
     getTranslations("members"),
     getLocale(),
@@ -63,6 +64,7 @@ export default async function MemberDetailPage({
                 phone: detail.phone,
                 email: detail.email ?? null,
                 role: detail.role as RoleKey,
+                roles: heldRoles as RoleKey[],
                 status: detail.status as "active" | "invited" | "inactive",
               }}
               impact={impact}
@@ -133,7 +135,9 @@ export default async function MemberDetailPage({
         </div>
         <div className="h-0.5 w-8 bg-accent" aria-hidden="true" />
         <div className="flex flex-wrap items-center gap-2">
-          {detail.role ? <Badge>{t(`roles.${detail.role as RoleKey}`)}</Badge> : null}
+          {heldRoles.map((role) => (
+            <Badge key={role}>{t(`roles.${role as RoleKey}`)}</Badge>
+          ))}
           {detail.status ? (
             <Badge tone={detail.status === "active" ? "ok" : "warn"}>
               {t(`status.${detail.status as "active" | "invited" | "inactive"}`)}

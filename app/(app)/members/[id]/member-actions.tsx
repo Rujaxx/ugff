@@ -108,6 +108,7 @@ export function MemberActions({
     phone: string;
     email: string | null;
     role: Role;
+    roles: Role[];
     status: Status;
   };
   impact: { openLoans: number; unpaidDues: number };
@@ -128,8 +129,8 @@ export function MemberActions({
   const [name, setName] = useState(member.name);
   const [phone, setPhone] = useState(member.phone.replace(/^\+91/, ""));
   const [email, setEmail] = useState(member.email ?? "");
-  const [role, setRole] = useState<"member" | "cashier" | "vice_chairman">(
-    member.role === "chairman" ? "member" : member.role,
+  const [held, setHeld] = useState<string[]>(
+    member.roles.filter((r) => r !== "chairman" && r !== "member"),
   );
   const [amount, setAmount] = useState("");
   const [month, setMonth] = useState(currentMonth);
@@ -150,7 +151,7 @@ export function MemberActions({
     setName(member.name);
     setPhone(member.phone.replace(/^\+91/, ""));
     setEmail(member.email ?? "");
-    setRole(member.role === "chairman" ? "member" : member.role);
+    setHeld(member.roles.filter((r) => r !== "chairman" && r !== "member"));
     setDialog(next);
   }
   const close = () => {
@@ -234,11 +235,15 @@ export function MemberActions({
 
   function onRole(event: FormEvent) {
     event.preventDefault();
-    if (role === member.role) {
+    const before = member.roles.filter((r) => r !== "member");
+    const same =
+      held.length === before.length && held.every((r) => (before as string[]).includes(r));
+    const roles = held.length > 0 ? held : ["member"];
+    if (same) {
       setDialog(null);
       return;
     }
-    void run(() => send("PATCH", `/api/members/${member.id}`, { role }));
+    void run(() => send("PATCH", `/api/members/${member.id}`, { roles }));
   }
 
   const warnItems = [
@@ -355,18 +360,23 @@ export function MemberActions({
 
         <Sheet open={dialog === "role"} title={labels.roleTitle} onClose={close} busy={busy}>
           <form onSubmit={onRole} noValidate className="space-y-4">
-            <Field id="edit-role" label={labels.role} hint={labels.roleHint}>
-              <select
-                id="edit-role"
-                value={role}
-                onChange={(e) => setRole(e.target.value as typeof role)}
-                className={inputClass}
-              >
-                <option value="member">{labels.roleOptions.member}</option>
-                <option value="cashier">{labels.roleOptions.cashier}</option>
-                <option value="vice_chairman">{labels.roleOptions.vice_chairman}</option>
-              </select>
-            </Field>
+            <fieldset className="space-y-1">
+              <legend className="text-body font-medium">{labels.role}</legend>
+              <p className="text-meta text-ink-muted">{labels.roleHint}</p>
+              {(["vice_chairman", "cashier"] as const).map((key) => (
+                <label key={key} className="flex min-h-11 items-center gap-3 text-body">
+                  <input
+                    type="checkbox"
+                    checked={held.includes(key)}
+                    onChange={(e) =>
+                      setHeld(e.target.checked ? [...held, key] : held.filter((r) => r !== key))
+                    }
+                    className="size-5"
+                  />
+                  {labels.roleOptions[key]}
+                </label>
+              ))}
+            </fieldset>
             {error ? (
               <p role="alert" className="text-body text-bad">
                 {error}

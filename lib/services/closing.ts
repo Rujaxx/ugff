@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import type { Db, Tx } from "@/lib/db/client";
 import { members, periodClosings } from "@/lib/db/schema";
 import { AppError } from "@/lib/http/errors";
@@ -276,7 +276,18 @@ async function staffIds(tx: Tx, roles: string[]): Promise<string[]> {
   const rows = await tx
     .select({ id: members.id })
     .from(members)
-    .where(and(inArray(members.role, roles), eq(members.status, "active")));
+    .where(
+      and(
+        eq(members.status, "active"),
+        or(
+          inArray(members.role, roles),
+          sql`exists (select 1 from member_roles mr where mr.member_id = ${members.id} and mr.role in (${sql.join(
+            roles.map((r) => sql`${r}`),
+            sql`, `,
+          )}))`,
+        ),
+      ),
+    );
   return rows.map((r) => r.id);
 }
 

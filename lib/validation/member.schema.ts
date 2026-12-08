@@ -49,6 +49,8 @@ export const updateMemberSchema = z
     phone: phoneSchema.optional(),
     email: email.nullable().optional(),
     role: assignableRoleSchema.optional(),
+    /** Everything the member holds, for example Vice Chairman and Cashier together. */
+    roles: z.array(assignableRoleSchema).min(1).max(3).optional(),
   })
   .refine((value) => Object.values(value).some((entry) => entry !== undefined), {
     message: "Send at least one thing to change.",

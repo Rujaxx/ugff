@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { createDb } from "@/lib/db/client";
-import { members } from "@/lib/db/schema";
+import { memberRoles, members } from "@/lib/db/schema";
 import { resetDatabase } from "../helpers/db";
 
 /** Adding and managing members (S20 actions, S21 new member), as the Chairman. */
@@ -186,9 +186,12 @@ test("the Chairman changes a member's role", async ({ page }) => {
   await signInAs(page, "chairman");
   await page.goto(`/members/${id}`);
   await openMenu(page, "Change role");
-  await page.getByLabel("Role", { exact: true }).selectOption("cashier");
+  await page.getByLabel("Cashier", { exact: true }).check();
+  await page.getByLabel("Vice Chairman", { exact: true }).check();
   await page.getByRole("button", { name: "Save" }).click();
+  // One person, both roles, shown together.
   await expect(page.getByText("Cashier", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Vice Chairman", { exact: true }).first()).toBeVisible();
 });
 
 test("the last active Cashier cannot be moved to another role", async ({ page }) => {
@@ -200,13 +203,14 @@ test("the last active Cashier cannot be moved to another role", async ({ page })
       .update(members)
       .set({ role: "member" })
       .where(and(eq(members.role, "cashier"), ne(members.id, ids.cashier)));
+    await handle.db.delete(memberRoles).where(eq(memberRoles.role, "cashier"));
   } finally {
     await handle.pool.end();
   }
   await signInAs(page, "chairman");
   await page.goto(`/members/${ids.cashier}`);
   await openMenu(page, "Change role");
-  await page.getByLabel("Role", { exact: true }).selectOption("member");
+  await page.getByLabel("Cashier", { exact: true }).uncheck();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(
     page.getByText("The group needs an active Cashier. Make someone else one first."),
