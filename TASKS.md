@@ -503,33 +503,13 @@ Standing bar for every task below: the "How to read this" bar, plus `npm run tes
 **Depends:** T8.4.
 **Done 2026-12-05:** `GET /api/audit?entity=&actor=&from=&to=&before=` and S27 at `/audit`. Scope: the Owner reads everything; the President loans, repayments, expenses, payments, corrections and member changes (no settings, logins or owner setup rows); the Cashier and members only their own actions, and an `actor` filter from them is ignored. Entries read in plain words (Chetan Cashier recorded a payment of ₹1,000 for Asha Verma), filter chips by entity, actor and date, a bulk action shown as one "Batch of N" that opens to its items, and a sheet with before and after in two columns with changed values marked. Paged by a cursor. Members and the Cashier reach it from Profile. **Decisions to check:** field names in the before and after sheet are in English in Hindi too; a batch cut by a page end is shown whole on that page and may appear again on the next. 183 unit, 862 integration and 122 phone tests pass.
 
-## Step 10: Ready for real money
+## Step 10: moved to Step 17 (after the release)
 
-### T10.1 Hindi review and accessibility (M)
-**Acceptance:** [ ] **Human** review of Hindi wording; AT-16; axe on five key pages; no truncation at 360 px.
+See "Step 17" at the end of this file.
 
-### T10.2 Security pass (M)
-**Acceptance:** [ ] AT-01 sweep, AT-02, AT-12, AT-15; security headers; `npm audit`; `app/dev/tokens` deleted; the Host-header origin check and dev-only cookie flag reviewed.
+## Step 11: moved to Step 17 (after the release)
 
-### T10.3 CI, runbook and restore drill (M)
-**Acceptance:** [ ] T1.5 CI green with AT-01 to AT-16; `docs/RUNBOOK.md`; one export restored into a scratch database.
-
-### Checkpoint 10 (definition of done, PLAN section 12)
-- [ ] Built after steps 12 to 14 (Release 2, below), so this pass covers the new screens too.
-- [ ] Trial month with test money by at least three members and all four roles; fund check shows zero drift.
-
-## Step 11: Phone alerts and the daily job (deferred to the end)
-
-### T6.8 Web Push (M)
-**Acceptance:** [ ] manifest and service worker; opt-in from Profile with iPhone install steps; generic text only; a 404 or 410 removes the subscription; a failed push never affects a record.
-**Verify:** `npm run test:int -- push`; **Human:** VAPID keys, real Android and installed iPhone.
-**Depends:** Checkpoint 6.
-
-### T6.9 Daily cron (S)
-**Acceptance:** [ ] `/api/cron/daily` with `CRON_SECRET` runs `ensureDues`, `ensureReminders` and pushes; wrong secret is 401; running twice creates nothing new; `vercel.json` schedule.
-**Verify:** `npm run test:int -- cron`.
-**Depends:** T6.6, T6.8.
-
+See "Step 17" at the end of this file.
 
 ---
 
@@ -656,33 +636,13 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 ### Checkpoint 14
 - [ ] AT-22 to AT-25 pass; **review with you** on a phone: run a vote with three members, fine a member and take payment, record a fixed deposit and its return, post an announcement.
 
-After Checkpoint 14, **Step 10** (Hindi review, accessibility, security pass, CI, runbook, restore drill) covers everything, then Step 11 and the trial month.
+After Checkpoint 14 and the Release 3 checkpoint, the work waits for the client. Steps 10, 11 and 15 now live in Step 17 at the end of this file.
 
 ---
 
-## Step 15: Deferred, built last (reports on screen, Excel, attachments)
+## Step 15: moved to Step 17 (after the release)
 
-Moved here on 2026-12-08 at the user's request, so Steps 12 to 14 finish first. Build only after Checkpoint 14. The ask-first note on the `.xlsx` library still applies at T15.1. T14.6 investments take documents through T15.2 and T15.3 once they exist.
-
-### T15.1 Report screens and Excel export (M)
-**Acceptance:** [ ] the four reports on S23 beside the existing ones, with print; every report (new and existing) has "Download Excel" producing an `.xlsx` whose totals equal the screen; the file name carries the report and the period.
-**Dependency (ask first at the start of this task):** an XLSX writer library (suggested `exceljs`), or a hand-written minimal writer if the size cost is too high.
-**Verify:** Playwright `reports` plus a unit test that reads the produced file back.
-**Depends:** T13.3 (built in Release 2).
-
-### T15.2 Attachments: storage and API (M) — **TF**
-**Acceptance:** [ ] a payment (proof), an expense (bill) and a loan request (documents) accept up to 3 files, JPG, PNG or PDF, each up to 2 MB after the browser has shrunk images; type is checked by content, not name; files are private: only the owner of the record, the Owner, the President and the Cashier can read them, a member never reads another member's; every upload and read is audited by id. Stored in Postgres (no new service); attachments are insert-only.
-**Schema (approved):** table `attachments` (owner_type, owner_id, filename, mime, size_bytes, data bytea, uploaded_by); a trigger rejects update and delete.
-**Verify:** `npm run test:int -- attachments`; AT-21.
-**Depends:** T12.2 · **Files:** migration, `lib/services/attachments.ts`, `app/api/attachments/**`.
-
-### T15.3 Attachments in the screens (M)
-**Acceptance:** [ ] the record-payment, expense and loan-request forms can add photos or PDFs (camera on a phone); the detail screens show them as thumbnails that open full size; removing one before submitting works; the FRD line "Attachments: not in the MVP" is replaced.
-**Verify:** Playwright `attachments` at 360 px.
-**Depends:** T15.2.
-
-### Checkpoint 15
-- [ ] AT-21 passes; **review with you**: export a report to Excel, attach a UPI screenshot to a payment.
+See "Step 17" at the end of this file.
 
 ---
 
@@ -733,3 +693,64 @@ Status: **recorded 2026-12-08, not started.** Decisions: `SPEC.md` section 11. B
 ### Checkpoint 16
 - [ ] AT-26 to AT-33 pass; **review with you** on a phone: a 10,000 loan paying out 9,500, a late fee on the 6th, a Vice Chairman change waiting for approval.
 
+---
+
+## After the release (Step 17): once every client change is in and no more are wanted
+
+Everything here waits until the client has confirmed that all feedback is in and wants no more changes. Nothing below is started before then. Ask first where a task says so. Order when it starts: Part C (reports, Excel, attachments, which also finishes the deferred T13.4 to T13.6), then Part A (Hindi review, accessibility, security pass, runbook, restore drill, which covers every screen built by then), then Part B (phone alerts and the daily job, after the deploy), then T1.5 CI (deferred earlier by the user), then the trial month.
+
+Still waiting on you before then: the phone reviews of Checkpoints 12, 13, 14 and 16.
+
+### Part C (was Step 15): Reports on screen, Excel, attachments
+
+Moved here on 2026-12-08 at the user's request, so Steps 12 to 14 finish first. Build only after Checkpoint 14. The ask-first note on the `.xlsx` library still applies at T15.1. T14.6 investments take documents through T15.2 and T15.3 once they exist.
+
+#### T15.1 Report screens and Excel export (M)
+**Acceptance:** [ ] the four reports on S23 beside the existing ones, with print; every report (new and existing) has "Download Excel" producing an `.xlsx` whose totals equal the screen; the file name carries the report and the period.
+**Dependency (ask first at the start of this task):** an XLSX writer library (suggested `exceljs`), or a hand-written minimal writer if the size cost is too high.
+**Verify:** Playwright `reports` plus a unit test that reads the produced file back.
+**Depends:** T13.3 (built in Release 2).
+
+#### T15.2 Attachments: storage and API (M) — **TF**
+**Acceptance:** [ ] a payment (proof), an expense (bill) and a loan request (documents) accept up to 3 files, JPG, PNG or PDF, each up to 2 MB after the browser has shrunk images; type is checked by content, not name; files are private: only the owner of the record, the Owner, the President and the Cashier can read them, a member never reads another member's; every upload and read is audited by id. Stored in Postgres (no new service); attachments are insert-only.
+**Schema (approved):** table `attachments` (owner_type, owner_id, filename, mime, size_bytes, data bytea, uploaded_by); a trigger rejects update and delete.
+**Verify:** `npm run test:int -- attachments`; AT-21.
+**Depends:** T12.2 · **Files:** migration, `lib/services/attachments.ts`, `app/api/attachments/**`.
+
+#### T15.3 Attachments in the screens (M)
+**Acceptance:** [ ] the record-payment, expense and loan-request forms can add photos or PDFs (camera on a phone); the detail screens show them as thumbnails that open full size; removing one before submitting works; the FRD line "Attachments: not in the MVP" is replaced.
+**Verify:** Playwright `attachments` at 360 px.
+**Depends:** T15.2.
+
+#### Checkpoint 15
+- [ ] AT-21 passes; **review with you**: export a report to Excel, attach a UPI screenshot to a payment.
+
+### Part A (was Step 10): Ready for real money
+
+#### T10.1 Hindi review and accessibility (M)
+**Acceptance:** [ ] **Human** review of Hindi wording; AT-16; axe on five key pages; no truncation at 360 px.
+
+#### T10.2 Security pass (M)
+**Acceptance:** [ ] AT-01 sweep, AT-02, AT-12, AT-15; security headers; `npm audit`; `app/dev/tokens` deleted; the Host-header origin check and dev-only cookie flag reviewed.
+
+#### T10.3 CI, runbook and restore drill (M)
+**Acceptance:** [ ] T1.5 CI green with AT-01 to AT-16; `docs/RUNBOOK.md`; one export restored into a scratch database.
+
+#### Checkpoint 10 (definition of done, PLAN section 12)
+- [ ] Built after steps 12 to 14 (Release 2, below), so this pass covers the new screens too.
+- [ ] Trial month with test money by at least three members and all four roles; fund check shows zero drift.
+
+### Part B (was Step 11): Phone alerts and the daily job
+
+#### T6.8 Web Push (M)
+**Acceptance:** [ ] manifest and service worker; opt-in from Profile with iPhone install steps; generic text only; a 404 or 410 removes the subscription; a failed push never affects a record.
+**Verify:** `npm run test:int -- push`; **Human:** VAPID keys, real Android and installed iPhone.
+**Depends:** Checkpoint 6.
+
+#### T6.9 Daily cron (S)
+**Acceptance:** [ ] `/api/cron/daily` with `CRON_SECRET` runs `ensureDues`, `ensureReminders` and pushes; wrong secret is 401; running twice creates nothing new; `vercel.json` schedule.
+**Verify:** `npm run test:int -- cron`.
+**Depends:** T6.6, T6.8.
+
+#### T1.5 CI pipeline
+Listed in Step 1, deferred to the end by the user. Built here with T10.3.
