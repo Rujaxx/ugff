@@ -1,0 +1,40 @@
+{
+  "title": "Announcements",
+  "none": "No announcements right now.",
+  "post": "Post an announcement",
+  "back": "Back",
+  "pinned": "Pinned",
+  "postedBy": "Posted by {name}",
+  "until": "Shown until {date}",
+  "ended": "Ended",
+  "endedTitle": "Ended announcements",
+  "end": "End now",
+  "ending": "Ending…",
+  "endTitle": "End this announcement?",
+  "endBody": "Members will stop seeing it right away.",
+  "endYes": "End it",
+  "endNo": "Keep it",
+  "form": {
+    "title": "Post an announcement",
+    "name": "Title",
+    "body": "What do you want to say?",
+    "count": "{count} of 1000",
+    "pin": "Keep it at the top",
+    "endsOn": "Show until (optional)",
+    "submit": "Post",
+    "working": "Posting…",
+    "cancel": "Cancel",
+    "errTitle": "Give it a title.",
+    "errBody": "Write the announcement.",
+    "errDate": "Choose today or a later date.",
+    "errFailed": "Could not post. Please try again."
+  },
+  "home": {
+    "title": "Announcements",
+    "all": "All announcements",
+    "more": "{count, plural, one {# more} other {# more}}"
+  },
+  "errors": {
+    "failed": "Could not end it. Please try again."
+  }
+}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { AnnouncementsPanel } from "@/components/announcements/home-panel";
 import { card, list, Panel, quietLink, RowLink, Tile } from "@/components/home/parts";
 import { LoanBadge } from "@/components/loans/loan-badge";
 import { Badge } from "@/components/ui/badge";
@@ -45,6 +46,7 @@ export async function MemberHome({ session }: { session: Session }) {
 
   return (
     <>
+      <AnnouncementsPanel viewer={viewer} />
       <Link
         href="/dues"
         data-testid="month-card"

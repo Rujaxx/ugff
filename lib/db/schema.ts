@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  boolean,
   check,
   date,
   index,
@@ -660,5 +661,32 @@ export const periodClosings = pgTable(
       "period_closings_closed_check",
       sql`${t.status} <> 'closed' or (${t.reviewedBy} is not null and ${t.closedAt} is not null and ${t.countedCashPaise} is not null and ${t.countedBankPaise} is not null)`,
     ),
+  ],
+);
+
+/** A notice from the Owner or President that every member reads, on Home and in a list. */
+export const announcements = pgTable(
+  "announcements",
+  {
+    id: id(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    pinned: boolean("pinned").notNull().default(false),
+    /** The last day it shows (IST); null means until it is ended. */
+    endsOn: date("ends_on", { mode: "string" }),
+    /** Set when the poster ends it early. */
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    endedBy: uuid("ended_by").references(() => members.id, { onDelete: "restrict" }),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("announcements_created_idx").on(t.createdAt),
+    index("announcements_created_by_idx").on(t.createdBy),
+    index("announcements_ended_by_idx").on(t.endedBy),
+    check("announcements_title_check", sql`length(btrim(${t.title})) between 1 and 100`),
+    check("announcements_body_check", sql`length(btrim(${t.body})) between 1 and 1000`),
   ],
 );

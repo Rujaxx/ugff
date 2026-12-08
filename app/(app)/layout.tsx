@@ -23,6 +23,7 @@ const NAV_KEYS: NavKey[] = [
   "corrections",
   "reports",
   "closing",
+  "announcements",
   "audit",
   "settings",
   "profile",

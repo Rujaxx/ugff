@@ -23,7 +23,8 @@
     "audit": "ऑडिट लॉग",
     "settings": "सेटिंग",
     "profile": "प्रोफ़ाइल",
-    "closing": "महीने का समापन"
+    "closing": "महीने का समापन",
+    "announcements": "घोषणाएँ"
   },
   "topBar": {
     "back": "वापस जाएँ",

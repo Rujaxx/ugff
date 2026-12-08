@@ -2,6 +2,7 @@ import { Phone } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { list, Panel, quietLink, RowLink, secondaryButton, Tile } from "@/components/home/parts";
+import { AnnouncementsPanel } from "@/components/announcements/home-panel";
 import { ClosingPanel } from "@/components/closing/home-panel";
 import { Remind } from "@/components/home/remind";
 import { buttonClass } from "@/components/ui/state-panel";
@@ -159,6 +160,8 @@ export async function CashierHome({ session }: { session: Session }) {
           </RowLink>
         </ul>
       </Panel>
+
+      <AnnouncementsPanel viewer={viewer} />
 
       <ClosingPanel viewer={viewer} />
 

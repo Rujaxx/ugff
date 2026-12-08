@@ -80,6 +80,9 @@ import { GET as duesAgingGet } from "@/app/api/reports/dues-aging/route";
 import { GET as loanRegisterGet } from "@/app/api/reports/loan-register/route";
 import { GET as expenseRegisterGet } from "@/app/api/reports/expense-register/route";
 import { GET as annualGet } from "@/app/api/reports/annual/route";
+import { GET as announcementsGet } from "@/app/api/announcements/route";
+import { POST as announcementsPost } from "@/app/api/announcements/route";
+import { POST as announcementEnd } from "@/app/api/announcements/[id]/end/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
@@ -705,6 +708,27 @@ const MATRIX: Row[] = [
     path: `/api/reports/annual`,
     handler: annualGet as Handler,
     allowed: STAFF,
+  },
+  {
+    file: "announcements/route.ts",
+    method: "GET",
+    path: `/api/announcements`,
+    handler: announcementsGet as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "announcements/route.ts",
+    method: "POST",
+    path: `/api/announcements`,
+    handler: announcementsPost as Handler,
+    allowed: ["president", "owner"],
+  },
+  {
+    file: "announcements/[id]/end/route.ts",
+    method: "POST",
+    path: `/api/announcements/${ANY_UUID}/end`,
+    handler: announcementEnd as Handler,
+    allowed: ["president", "owner"],
   },
 ];
 

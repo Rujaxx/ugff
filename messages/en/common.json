@@ -23,7 +23,8 @@
     "audit": "Audit log",
     "settings": "Settings",
     "profile": "Profile",
-    "closing": "Month closing"
+    "closing": "Month closing",
+    "announcements": "Announcements"
   },
   "topBar": {
     "back": "Go back",

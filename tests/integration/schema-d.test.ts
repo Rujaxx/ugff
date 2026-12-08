@@ -34,6 +34,7 @@ describe.skipIf(!testUrl)("schema D", () => {
     );
     const names = (result.rows as { table_name: string }[]).map((r) => r.table_name);
     expect(names).toEqual([
+      "announcements",
       "audit_log",
       "cash_entries",
       "contribution_rules",

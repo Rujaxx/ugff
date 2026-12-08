@@ -78,6 +78,13 @@
       "when": 1796669862245,
       "tag": "0010_period_closings",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796672996463,
+      "tag": "0011_announcements",
+      "breakpoints": true
     }
   ]
 }

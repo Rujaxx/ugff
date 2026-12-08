@@ -44,6 +44,7 @@
     "expense_paid": "{memberName} के {amount} के खर्च का भुगतान हो गया।",
     "unknown": "आपके लिए एक नई सूचना है।",
     "closing_submitted": "{period} का समापन आपकी पुष्टि के लिए तैयार है।",
-    "closing_complete": "{period} का समापन पूरा हुआ। यह महीना अब बंद है।"
+    "closing_complete": "{period} का समापन पूरा हुआ। यह महीना अब बंद है।",
+    "announcement_posted": "नई घोषणा: {title}"
   }
 }

@@ -606,9 +606,10 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 ## Step 14: Group C, new modules
 
 ### T14.1 Announcements (S)
-**Acceptance:** [ ] Owner and President post an announcement (title, text up to 1,000 characters, optional end date, pin); every member sees it on Home and in a list; new ones create a notification; the poster can end it early; audited.
+**Acceptance:** [x] Owner and President post an announcement (title, text up to 1,000 characters, optional end date, pin); every member sees it on Home and in a list; new ones create a notification; the poster can end it early; audited.
 **Schema (approved):** table `announcements`. **Verify:** `npm run test:int -- announcements`, Playwright; AT-25.
 **Depends:** none · **Files:** service, `app/api/announcements/**`, `/announcements`, `messages/*/announcements.json`.
+**Done 2026-12-08:** table announcements (migration 0011), lib/services/announcements.ts, GET/POST /api/announcements and POST /api/announcements/:id/end (Owner and President post; poster or Owner ends; everyone reads), notification announcement_posted to all active members except the poster, /announcements screen with post sheet and end confirm, Home panel for every role, nav entry, en and hi strings, 3 role-matrix rows. Verified: typecheck, lint, format, 194 unit, 976 integration, 131 phone e2e.
 
 ### T14.2 Voting: service and API (M) — **TF**
 **Acceptance:** [ ] Owner or President opens a proposal for a major decision (title, description, voting window, quorum % and approval % with the defaults below). Eligible voters are the active members at the moment it opens (a snapshot). One vote each (yes, no, abstain), no change after casting; the proposer may vote like anyone else. When the window ends the result is worked out once: **Passed** when turnout meets the quorum and yes is above the approval % of yes plus no; **Not passed** otherwise; **Expired** with no turnout to the quorum. Only recorded decisions: no money moves. The result and the votes counts are stored; who voted what is visible to the Owner and President only, others see counts.

@@ -35,6 +35,7 @@ export const KNOWN_TYPES = [
   "dues_reminder",
   "closing_submitted",
   "closing_complete",
+  "announcement_posted",
 ] as const;
 export type KnownType = (typeof KNOWN_TYPES)[number];
 
