@@ -3,6 +3,7 @@ import type { Db, Tx } from "@/lib/db/client";
 import {
   auditLog,
   expenses,
+  fines,
   loanRepayments,
   loans,
   memberAdjustments,
@@ -48,14 +49,22 @@ export type AuditItem =
 const e = auditLog.entityType;
 const a = auditLog.action;
 
-const MONEY_AND_LOANS = ["loans", "loan_repayments", "expenses", "payments", "member_adjustments"];
+const MONEY_AND_LOANS = [
+  "loans",
+  "loan_repayments",
+  "expenses",
+  "payments",
+  "member_adjustments",
+  "fines",
+  "investments",
+];
 const CORRECTIONS = ["corrections", "cash_entries"];
 
 const loginAction = or(like(a, "auth.%"), like(a, "password.%"))!;
 
 /** The "chips" of the screen, as a condition on a row. */
 const ENTITY: Record<AuditEntity, SQL> = {
-  payments: inArray(e, ["payments", "member_adjustments"]),
+  payments: inArray(e, ["payments", "member_adjustments", "fines", "investments"]),
   loans: inArray(e, ["loans", "loan_repayments"]),
   expenses: eq(e, "expenses"),
   corrections: inArray(e, CORRECTIONS),
@@ -153,6 +162,16 @@ async function subjects(db: Executor, rows: Raw[]): Promise<Map<string, string>>
         .select({ id: memberAdjustments.id, memberId: memberAdjustments.memberId })
         .from(memberAdjustments)
         .where(inArray(memberAdjustments.id, adjustmentIds)),
+    );
+  }
+  const fineIds = idsOf("fines");
+  if (some(fineIds)) {
+    link(
+      "fines",
+      await db
+        .select({ id: fines.id, memberId: fines.memberId })
+        .from(fines)
+        .where(inArray(fines.id, fineIds)),
     );
   }
   const loanIds = idsOf("loans");
