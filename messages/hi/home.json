@@ -100,5 +100,16 @@
     "lastExport": "पिछला निर्यात: {date}",
     "noExport": "अभी तक कोई निर्यात नहीं।",
     "backupDue": "बैकअप लें: \"npm run export\" चलाएँ और फ़ाइल सुरक्षित रखें।"
+  },
+  "figures": {
+    "balance": "मौजूदा शेष",
+    "loanTaken": "कुल लिया गया ऋण",
+    "emiCount": "बकाया किस्तें",
+    "emiAmount": "बकाया किस्त की रकम",
+    "contributions": "जमा किया मासिक अंशदान",
+    "applications": "ऋण आवेदन",
+    "approved": "मंज़ूर",
+    "rejected": "अस्वीकृत",
+    "title": "आपका खाता"
   }
 }

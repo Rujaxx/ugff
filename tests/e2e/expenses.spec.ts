@@ -105,8 +105,6 @@ test("a member sees expenses only once the Chairman allows it, and can withdraw 
   page,
 }) => {
   await signInAs(page, asha);
-  await page.goto("/dashboard");
-  await expect(page.getByTestId("home-expenses")).toHaveCount(0);
   await page.goto("/expenses/new");
   await expect(page.getByRole("main")).toContainText("Members cannot submit expenses");
 
@@ -115,8 +113,7 @@ test("a member sees expenses only once the Chairman allows it, and can withdraw 
       updateSettings(tx, { actorId: chairman.id, changes: { membersCanSubmitExpenses: true } }),
     ),
   );
-  await page.goto("/dashboard");
-  await page.getByTestId("home-expenses").getByRole("link", { name: "Submit an expense" }).click();
+  await page.goto("/expenses/new");
   await expect(page.getByTestId("group-balance")).toHaveCount(0);
   await page.getByLabel("Category").selectOption("Charity");
   await page.getByLabel("Amount").fill("200");

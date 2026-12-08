@@ -62,8 +62,13 @@ function plannedNav(role: Role): RoleNav {
   switch (role) {
     case "member":
       return {
-        primary: [HOME, DUES, LOANS, item("alerts", "/notifications"), ME],
-        more: [],
+        primary: [HOME, DUES, LOANS, item("alerts", "/notifications"), item("more", "/more")],
+        more: [
+          item("payments", "/payments"),
+          item("expenses", "/expenses"),
+          item("announcements", "/announcements"),
+          ME,
+        ],
       };
     case "cashier":
       return {

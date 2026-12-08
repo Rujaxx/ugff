@@ -100,5 +100,16 @@
     "lastExport": "Last export: {date}",
     "noExport": "No export taken yet.",
     "backupDue": "Take a backup: run \"npm run export\" and keep the file safe."
+  },
+  "figures": {
+    "balance": "Current balance",
+    "loanTaken": "Total loan taken",
+    "emiCount": "Pending EMIs",
+    "emiAmount": "Pending EMI amount",
+    "contributions": "Monthly contributions paid",
+    "applications": "Loan applications",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "title": "Your account"
   }
 }

@@ -81,10 +81,9 @@ test("the Cashier records, the borrower confirms", async ({ page }) => {
   await expect(page.getByTestId("outstanding")).toHaveText("₹5,700");
 
   await signInAs(page, asha);
-  await page.goto("/dashboard");
-  await expect(page.getByTestId("loan-card-home")).toContainText("₹1,000 repaid is waiting");
+  await page.goto(url);
+  await expect(page.getByTestId("repayment")).toContainText("Confirm");
   expect(await fitsWidth(page)).toBe(true);
-  await page.getByTestId("loan-card-home").click();
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(page.getByTestId("outstanding")).toHaveText("₹4,700");

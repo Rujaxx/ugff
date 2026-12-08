@@ -15,9 +15,9 @@ const hasPage = (href: string) => existsSync(`app/(app)${href}/page.tsx`);
 const keys = (items: { key: string }[]) => items.map((item) => item.key);
 
 describe("navFor (USER_STORIES 9.2)", () => {
-  it("gives a member Home, Dues, Loans, Alerts, Me", () => {
-    expect(keys(navFor("member").primary)).toEqual(["home", "dues", "loans", "alerts", "me"]);
-    expect(navFor("member").more).toEqual([]);
+  it("gives a member Home, Dues, Loans, Alerts, More", () => {
+    expect(keys(navFor("member").primary)).toEqual(["home", "dues", "loans", "alerts", "more"]);
+    expect(keys(navFor("member").more)).toEqual(["payments", "expenses", "announcements", "me"]);
   });
 
   it("gives a cashier Home, Collect, Payments, Dues, Me", () => {
@@ -80,7 +80,16 @@ describe("navFor (USER_STORIES 9.2)", () => {
       "changes",
       "profile",
     ]);
-    expect(keys(railItems(navFor("member")))).toEqual(["home", "dues", "loans", "alerts", "me"]);
+    expect(keys(railItems(navFor("member")))).toEqual([
+      "home",
+      "dues",
+      "loans",
+      "alerts",
+      "payments",
+      "expenses",
+      "announcements",
+      "me",
+    ]);
   });
 
   it("links to real, unique paths that have a page", () => {
@@ -113,9 +122,9 @@ describe("active item", () => {
     expect(activeKey(chairman, "/dashboard")).toBe("home");
   });
 
-  it("lights nothing for an unknown page", () => {
+  it("lights nothing for an unknown page, More for a member menu page", () => {
     expect(activeKey(navFor("member"), "/nowhere")).toBeNull();
-    expect(activeKey(navFor("member"), "/expenses")).toBeNull();
+    expect(activeKey(navFor("member"), "/expenses")).toBe("more");
   });
 });
 

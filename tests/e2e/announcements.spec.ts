@@ -49,8 +49,11 @@ test("the Vice Chairman posts one and members and the Cashier see it on Home", a
 
   for (const person of [member, cashier]) {
     await signInAs(page, person);
-    await page.goto("/dashboard");
-    await expect(page.getByTestId("home-announcements")).toContainText("Meeting on Sunday");
+    // A member's Home holds only the eight figures; the announcement is in the menu.
+    await page.goto(person === member ? "/announcements" : "/dashboard");
+    await expect(
+      page.getByTestId(person === member ? "announcement" : "home-announcements").first(),
+    ).toContainText("Meeting on Sunday");
   }
   const unread = await withDb((db) => db.select().from(notifications));
   expect(unread.filter((n) => n.type === "announcement_posted").length).toBe(3);
@@ -63,8 +66,6 @@ test("the poster ends it and it leaves Home", async ({ page }) => {
   await page.getByRole("button", { name: "End it" }).click();
   await expect(page.getByTestId("announcement").first()).toContainText("Ended");
   await signInAs(page, member);
-  await page.goto("/dashboard");
-  await expect(page.getByTestId("home-announcements")).toHaveCount(0);
   await page.goto("/announcements");
   await expect(page.getByText("No announcements right now.")).toBeVisible();
 });

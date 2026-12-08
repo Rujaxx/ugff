@@ -712,7 +712,8 @@ Status: **recorded 2026-12-08, not started.** Decisions: `SPEC.md` section 11. B
 **Done 2026-12-05:** Chairman adds or deducts on a member's account; a payment can be edited, adjusted or deleted, reversed and linked, history kept
 
 ### T16.8 Member dashboard of eight figures (M)
-**Acceptance:** [ ] a member's Home shows only current balance, total loan taken, pending EMI count, pending EMI amount, total monthly contributions paid, total loan applications, approved applications, rejected applications; the other panels get their own menu entries; figures agree with the loans and dues records. **Verify:** Playwright `member-home` at 360 px; AT-32.
+**Acceptance:** [x] a member's Home shows only current balance, total loan taken, pending EMI count, pending EMI amount, total monthly contributions paid, total loan applications, approved applications, rejected applications; the other panels get their own menu entries; figures agree with the loans and dues records. **Verify:** Playwright `member-home` at 360 px; AT-32.
+**Done 2026-12-05:** Member Home shows eight figures only (balance = contributions paid plus net Chairman adjustments; loan taken = approved amount of paid-out loans; late fees not counted in contributions); Payments, Expenses, Announcements, Me moved to the member More menu
 
 ### T16.9 Investments extended (M)
 **Acceptance:** [ ] T14.6 and T14.7 also cover several open investments, closing an investment and a return from a closed investment (profit or loss shown). **Verify:** `investments`; AT-33. **Depends:** T14.6.

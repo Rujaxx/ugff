@@ -42,12 +42,19 @@ test.beforeAll(async () => {
   );
 });
 
-test("a member sees their month and the fund total, and nobody else", async ({ page }) => {
+test("a member sees only the eight figures, and nobody else", async ({ page }) => {
   await signInAs(page, asha);
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "Welcome, Asha Verma" })).toBeVisible();
-  await expect(page.getByTestId("month-card")).toContainText("₹1,000");
-  await expect(page.getByTestId("fund-tile")).toContainText("₹0");
+  await expect(page.getByTestId("member-figures").locator("> div")).toHaveCount(8);
+  await expect(page.getByTestId("fig-balance")).toContainText("₹0");
+  await expect(page.getByTestId("fig-applications")).toContainText("0");
+  await page.getByRole("link", { name: "More" }).click();
+  await expect(page.getByRole("link", { name: "Announcements" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Payments" })).toBeVisible();
+  await page.goto("/dashboard");
+  await expect(page.getByTestId("month-card")).toHaveCount(0);
+  await expect(page.getByTestId("fund-tile")).toHaveCount(0);
   await expect(page.getByRole("main")).not.toContainText("Rahul");
   await expect(page.getByRole("main")).not.toContainText("Bank");
   expect(await fitsWidth(page)).toBe(true);

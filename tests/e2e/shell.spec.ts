@@ -12,7 +12,7 @@ const testUrl = loadConfig().TEST_DATABASE_URL;
 test.skip(!testUrl, "needs TEST_DATABASE_URL");
 
 const ROLES = {
-  member: { phone: "+919800000001", links: ["Home", "Dues", "Loans", "Alerts", "Me"] },
+  member: { phone: "+919800000001", links: ["Home", "Dues", "Loans", "Alerts", "More"] },
   cashier: { phone: "+919800000002", links: ["Home", "Collect", "Payments", "Dues", "Me"] },
   vice_chairman: {
     phone: "+919800000003",
@@ -132,12 +132,12 @@ test("the Chairman's More tab opens the rest of the menu, with Settings", async 
   await expect(nav(page).locator('[aria-current="page"]')).toHaveText("More");
 });
 
-test("the Vice Chairman's More tab has no Settings", async ({ page }) => {
+test("the Vice Chairman's More tab lists Settings (changes there are held)", async ({ page }) => {
   test.skip(isWide(page), "the wide rail has no More step");
   await signInAs(page, "vice_chairman");
   await page.goto("/more");
   await expect(page.getByRole("link", { name: "Payments" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Settings" })).toBeVisible();
 });
 
 for (const role of Object.keys(ROLES) as RoleName[]) {
