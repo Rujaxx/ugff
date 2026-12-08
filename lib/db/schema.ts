@@ -8,6 +8,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -546,6 +547,87 @@ export const cashEntries = pgTable(
       "cash_entries_source_pair_check",
       sql`(${t.sourceType} is null) = (${t.sourceId} is null)`,
     ),
+  ],
+);
+
+/**
+ * A proposal for a major decision. The people who may vote are the active members when it opens
+ * (proposal_voters). The result is worked out once, when the window ends, and stored with the
+ * counts. No money moves.
+ */
+export const proposals = pgTable(
+  "proposals",
+  {
+    id: id(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    opensAt: timestamp("opens_at", { withTimezone: true }).notNull(),
+    closesAt: timestamp("closes_at", { withTimezone: true }).notNull(),
+    quorumPercent: integer("quorum_percent").notNull().default(50),
+    approvalPercent: integer("approval_percent").notNull().default(50),
+    /** open until the window ends; closed once the result is stored. */
+    status: text("status").notNull().default("open"),
+    result: text("result"),
+    eligibleCount: integer("eligible_count").notNull(),
+    yesCount: integer("yes_count"),
+    noCount: integer("no_count"),
+    abstainCount: integer("abstain_count"),
+    settledAt: timestamp("settled_at", { withTimezone: true }),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("proposals_status_closes_idx").on(t.status, t.closesAt),
+    index("proposals_created_by_idx").on(t.createdBy),
+    check("proposals_status_check", sql`${t.status} in ('open', 'closed')`),
+    check(
+      "proposals_result_check",
+      sql`(${t.status} = 'open' and ${t.result} is null) or (${t.status} = 'closed' and ${t.result} in ('passed', 'not_passed', 'expired'))`,
+    ),
+    check(
+      "proposals_percent_check",
+      sql`${t.quorumPercent} between 1 and 100 and ${t.approvalPercent} between 1 and 99`,
+    ),
+    check("proposals_window_check", sql`${t.closesAt} > ${t.opensAt}`),
+  ],
+);
+
+/** Who may vote on a proposal: the active members at the moment it opened. Insert-only. */
+export const proposalVoters = pgTable(
+  "proposal_voters",
+  {
+    proposalId: uuid("proposal_id")
+      .notNull()
+      .references(() => proposals.id, { onDelete: "restrict" }),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.proposalId, t.memberId] }),
+    index("proposal_voters_member_idx").on(t.memberId),
+  ],
+);
+
+/** One vote each, final. Insert-only. */
+export const proposalVotes = pgTable(
+  "proposal_votes",
+  {
+    proposalId: uuid("proposal_id")
+      .notNull()
+      .references(() => proposals.id, { onDelete: "restrict" }),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    choice: text("choice").notNull(),
+    votedAt: timestamp("voted_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.proposalId, t.memberId] }),
+    index("proposal_votes_member_idx").on(t.memberId),
+    check("proposal_votes_choice_check", sql`${t.choice} in ('yes', 'no', 'abstain')`),
   ],
 );
 

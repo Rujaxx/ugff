@@ -53,6 +53,10 @@
     "payment_edited": "Your payment of {amount} was edited. Reason: {reason}",
     "payment_deleted": "Your payment of {amount} was deleted. Reason: {reason}",
     "account_credited": "{amount} was added to your account. Reason: {reason}",
-    "account_debited": "{amount} was deducted from your account. Reason: {reason}"
+    "account_debited": "{amount} was deducted from your account. Reason: {reason}",
+    "vote_opened": "A new vote is open: {title}",
+    "vote_passed": "The vote on {title} has ended: passed.",
+    "vote_not_passed": "The vote on {title} has ended: not passed.",
+    "vote_expired": "The vote on {title} has ended: too few voted."
   }
 }

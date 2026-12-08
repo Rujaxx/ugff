@@ -96,6 +96,10 @@ import { GET as invGet } from "@/app/api/investments/[id]/route";
 import { POST as invValue } from "@/app/api/investments/[id]/value/route";
 import { POST as invReturn } from "@/app/api/investments/[id]/return/route";
 import { POST as invClose } from "@/app/api/investments/[id]/close/route";
+import { GET as propList } from "@/app/api/proposals/route";
+import { POST as propPost } from "@/app/api/proposals/route";
+import { GET as propGet } from "@/app/api/proposals/[id]/route";
+import { POST as propVote } from "@/app/api/proposals/[id]/vote/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
@@ -833,6 +837,34 @@ const MATRIX: Row[] = [
     path: `/api/investments/${ANY_UUID}/close`,
     handler: invClose as Handler,
     allowed: ["chairman", "vice_chairman"],
+  },
+  {
+    file: "proposals/route.ts",
+    method: "GET",
+    path: `/api/proposals`,
+    handler: propList as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "proposals/route.ts",
+    method: "POST",
+    path: `/api/proposals`,
+    handler: propPost as Handler,
+    allowed: ["chairman", "vice_chairman"],
+  },
+  {
+    file: "proposals/[id]/route.ts",
+    method: "GET",
+    path: `/api/proposals/${ANY_UUID}`,
+    handler: propGet as Handler,
+    allowed: SIGNED_IN,
+  },
+  {
+    file: "proposals/[id]/vote/route.ts",
+    method: "POST",
+    path: `/api/proposals/${ANY_UUID}/vote`,
+    handler: propVote as Handler,
+    allowed: SIGNED_IN,
   },
 ];
 

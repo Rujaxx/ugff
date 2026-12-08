@@ -134,6 +134,13 @@
       "when": 1796728294694,
       "tag": "0018_big_warhawk",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796733633031,
+      "tag": "0019_blue_santa_claus",
+      "breakpoints": true
     }
   ]
 }
