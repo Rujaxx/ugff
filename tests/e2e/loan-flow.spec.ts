@@ -45,9 +45,14 @@ test("a loan goes from the member through the Chairman's approval to the Cashier
   // 3. The Chairman approves the held change, and the loan is approved.
   await signInAs(page, chairman);
   await page.goto("/changes");
+  await expect(page.getByTestId("held-target")).toHaveText("Loan of Asha Verma for ₹10,000");
+  await expect(page.getByTestId("held-change")).toContainText("6 installments of about ₹1,583");
+  await expect(page.getByTestId("held-change")).not.toContainText("amountPaise");
   await page.getByRole("button", { name: "Approve", exact: true }).click();
   await page.getByRole("button", { name: "Approve", exact: true }).last().click();
-  await expect(page.getByTestId("held-change").first()).toContainText("Approved");
+  await expect(
+    page.getByTestId("held-change").first().getByText("Approved", { exact: true }),
+  ).toBeVisible();
   await page.goto(url);
   await expect(page.getByRole("main")).toContainText("Approved");
   await expect(page.getByTestId("file-charge")).toHaveCount(0);

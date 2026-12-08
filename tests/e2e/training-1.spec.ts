@@ -7,6 +7,8 @@ import { shot } from "../helpers/training";
  * Not a test of behaviour. Run on purpose: TRAINING=1 npx playwright test training-1 --project=phone
  */
 
+// A switch for a screenshot run, not configuration the app reads.
+// eslint-disable-next-line no-restricted-syntax
 test.skip(!testUrl || !process.env.TRAINING, "run on purpose with TRAINING=1");
 test.setTimeout(240_000);
 

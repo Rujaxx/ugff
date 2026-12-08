@@ -501,7 +501,7 @@ Loans are interest-free. One person can have **one active loan at a time**. A lo
 
 ![The loan, approved](images/c05-11-loan-approved.png)
 
-**Note:** the technical lines on each card (such as installment dates and amounts in paise) are what the Vice Chairman sent. The title and the sender tell you what it is about. The amount is in paise, so 1000000 means ₹10,000.
+**What each card tells you:** the title says what is being asked ("Decide a loan"), then who sent it and when, then in plain words what it concerns ("Loan of Asha Verma for ₹10,000") and the details that will be applied (the decision, the approved amount, the installments). Check these against the loan before you approve.
 
 **Common mistakes**
 - The Vice Chairman expecting the loan to move on. It does not until the Chairman approves.
