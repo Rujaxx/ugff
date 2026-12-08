@@ -20,7 +20,7 @@ export function CorrectionBadge({ status, label }: { status: CorrectionStatus; l
 /** The name of what is being corrected, as a key under `corrections.kind`. */
 export function targetKind(target: { type: string; cashCategory: string | null }) {
   if (target.type !== "cash_entry") {
-    return target.type as "payment" | "loan_repayment" | "expense";
+    return target.type as "payment" | "loan_repayment" | "expense" | "fine_payment";
   }
   return target.cashCategory === "opening" || target.cashCategory === "loan_out"
     ? target.cashCategory

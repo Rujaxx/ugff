@@ -57,6 +57,9 @@
     "vote_opened": "A new vote is open: {title}",
     "vote_passed": "The vote on {title} has ended: passed.",
     "vote_not_passed": "The vote on {title} has ended: not passed.",
-    "vote_expired": "The vote on {title} has ended: too few voted."
+    "vote_expired": "The vote on {title} has ended: too few voted.",
+    "fine_created": "You were fined {amount}: {reason}",
+    "fine_paid": "Your fine of {amount} was paid. Receipt {receiptNo}.",
+    "fine_waived": "Your fine of {amount} was waived."
   }
 }

@@ -8,6 +8,7 @@
     "payment": "Payment",
     "loan_repayment": "Loan repayment",
     "expense": "Expense",
+    "fine_payment": "Fine payment",
     "opening": "Opening balance",
     "loan_out": "Loan payout",
     "other": "Cash book entry"

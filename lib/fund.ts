@@ -33,6 +33,7 @@ const SOURCE_TABLES = [
   ["loan", "loans"],
   ["expense", "expenses"],
   ["member_adjustment", "member_adjustments"],
+  ["fine_payment", "fine_payments"],
   ["investment", "investments"],
   ["investment_event", "investment_events"],
 ] as const;
@@ -103,7 +104,7 @@ export async function checkFund(db: Executor): Promise<FundReport> {
   const unknownSources = await db.execute(
     sql`select count(*)::int as n from cash_entries
         where source_type is not null
-          and source_type not in ('payment', 'loan_repayment', 'loan', 'expense', 'transfer', 'member_adjustment', 'investment', 'investment_event')`,
+          and source_type not in ('payment', 'loan_repayment', 'loan', 'expense', 'transfer', 'member_adjustment', 'investment', 'investment_event', 'fine_payment')`,
   );
   const unknown = num((unknownSources.rows[0] as { n: unknown }).n);
   if (unknown > 0) problems.push(`${unknown} cash entries have an unknown source type`);

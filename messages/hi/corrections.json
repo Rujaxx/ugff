@@ -7,6 +7,7 @@
   "kind": {
     "payment": "भुगतान",
     "loan_repayment": "ऋण अदायगी",
+    "fine_payment": "जुर्माने का भुगतान",
     "expense": "खर्च",
     "opening": "आरंभिक शेष",
     "loan_out": "ऋण की दी गई राशि",

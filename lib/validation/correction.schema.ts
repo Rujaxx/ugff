@@ -1,7 +1,13 @@
 import { z } from "zod";
 
 /** What can be asked to be reversed. */
-export const CORRECTION_TARGETS = ["payment", "loan_repayment", "expense", "cash_entry"] as const;
+export const CORRECTION_TARGETS = [
+  "payment",
+  "loan_repayment",
+  "expense",
+  "cash_entry",
+  "fine_payment",
+] as const;
 export type CorrectionTarget = (typeof CORRECTION_TARGETS)[number];
 
 export const CORRECTION_STATUSES = ["requested", "approved", "rejected"] as const;

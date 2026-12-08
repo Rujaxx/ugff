@@ -9,6 +9,8 @@ import {
   loanFees,
   loanRepayments,
   loans,
+  finePayments,
+  fines,
   members,
   paymentAllocations,
   payments,
@@ -191,6 +193,31 @@ async function loadExpense(db: Executor, id: string): Promise<Loaded> {
   };
 }
 
+async function loadFinePayment(db: Executor, id: string): Promise<Loaded> {
+  const [row] = await db
+    .select({ p: finePayments, memberId: fines.memberId })
+    .from(finePayments)
+    .innerJoin(fines, eq(fines.id, finePayments.fineId))
+    .where(eq(finePayments.id, id));
+  if (!row) throw missing();
+  const { p } = row;
+  return {
+    target: {
+      type: "fine_payment",
+      id,
+      amountPaise: p.amountPaise,
+      ...(await person(db, row.memberId)),
+      date: p.paidOn,
+      method: p.method,
+      reference: p.reference,
+      receiptNo: p.receiptNo,
+      href: `/fines/${p.fineId}`,
+      cashCategory: null,
+    },
+    problem: p.reversedAt ? alreadyReversed() : null,
+  };
+}
+
 /** Repayments that still count, or may yet. */
 async function hasRepayments(db: Executor, loanId: string): Promise<boolean> {
   const [row] = await db
@@ -251,6 +278,7 @@ const LOADERS: Record<CorrectionTarget, (db: Executor, id: string) => Promise<Lo
   loan_repayment: loadRepayment,
   expense: loadExpense,
   cash_entry: loadCashEntry,
+  fine_payment: loadFinePayment,
 };
 
 /** The newest correction of one record in one state, if any. */
@@ -425,6 +453,21 @@ async function reversePayment(tx: Tx, id: string, by: By): Promise<void> {
   });
 }
 
+async function reverseFinePayment(tx: Tx, id: string, by: By): Promise<void> {
+  const [p] = await tx.select().from(finePayments).where(eq(finePayments.id, id)).for("update");
+  if (!p || p.reversedAt) throw alreadyReversed();
+  await tx.update(finePayments).set({ reversedAt: by.now }).where(eq(finePayments.id, id));
+  await tx.update(fines).set({ status: "unpaid" }).where(eq(fines.id, p.fineId));
+  await reverseLine(tx, await lineOf(tx, "fine_payment", id), by);
+  await note(tx, by, {
+    action: "fine.payment_reverse",
+    entityType: "fines",
+    entityId: p.fineId,
+    before: { status: "paid", receiptNo: p.receiptNo },
+    after: { status: "unpaid", reversedPaymentId: id },
+  });
+}
+
 async function reverseRepayment(tx: Tx, id: string, by: By): Promise<void> {
   const [peek] = await tx.select().from(loanRepayments).where(eq(loanRepayments.id, id));
   const loan = await lockLoan(tx, peek!.loanId);
@@ -527,7 +570,11 @@ async function reverseCashEntry(tx: Tx, id: string, by: By): Promise<void> {
     await reverseTransfer(tx, line!, by);
     return;
   }
-  if (["investment", "investment_event", "member_adjustment"].includes(line!.sourceType ?? "")) {
+  if (
+    ["investment", "investment_event", "member_adjustment", "fine_payment"].includes(
+      line!.sourceType ?? "",
+    )
+  ) {
     throw wrongState(
       "Put this right on its own screen: an investment is closed there, and an account adjustment is cancelled by one the other way.",
     );
@@ -599,6 +646,7 @@ const REVERSERS: Record<CorrectionTarget, (tx: Tx, id: string, by: By) => Promis
   loan_repayment: reverseRepayment,
   expense: reverseExpense,
   cash_entry: reverseCashEntry,
+  fine_payment: reverseFinePayment,
 };
 
 /**

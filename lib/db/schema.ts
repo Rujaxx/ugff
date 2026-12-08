@@ -492,7 +492,7 @@ export const corrections = pgTable(
     index("corrections_decided_by_idx").on(t.decidedBy),
     check(
       "corrections_target_type_check",
-      sql`${t.targetType} in ('payment', 'loan_repayment', 'expense', 'cash_entry')`,
+      sql`${t.targetType} in ('payment', 'loan_repayment', 'expense', 'cash_entry', 'fine_payment')`,
     ),
     check("corrections_status_check", sql`${t.status} in ('requested', 'approved', 'rejected')`),
     check("corrections_reason_check", sql`length(btrim(${t.reason})) > 0`),
@@ -541,12 +541,81 @@ export const cashEntries = pgTable(
     check("cash_entries_amount_check", sql`${t.amountPaise} > 0`),
     check(
       "cash_entries_category_check",
-      sql`${t.category} in ('opening', 'contribution', 'loan_out', 'loan_back', 'expense', 'adjustment', 'income', 'transfer', 'file_charge', 'investment', 'investment_return')`,
+      sql`${t.category} in ('opening', 'contribution', 'loan_out', 'loan_back', 'expense', 'adjustment', 'income', 'transfer', 'file_charge', 'investment', 'investment_return', 'fine')`,
     ),
     check(
       "cash_entries_source_pair_check",
       sql`(${t.sourceType} is null) = (${t.sourceId} is null)`,
     ),
+  ],
+);
+
+/**
+ * A fine on a member: a reason, an amount and a date to pay by. The Chairman sets it (a Vice
+ * Chairman's is held). Paid in full once, or waived with a reason; a paid one is put right only
+ * by a correction of its payment.
+ */
+export const fines = pgTable(
+  "fines",
+  {
+    id: id(),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    reason: text("reason").notNull(),
+    amountPaise: integer("amount_paise").notNull(),
+    dueOn: date("due_on").notNull(),
+    status: text("status").notNull().default("unpaid"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    waivedBy: uuid("waived_by").references(() => members.id, { onDelete: "restrict" }),
+    waivedReason: text("waived_reason"),
+    waivedAt: timestamp("waived_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("fines_member_status_idx").on(t.memberId, t.status),
+    index("fines_created_by_idx").on(t.createdBy),
+    index("fines_waived_by_idx").on(t.waivedBy),
+    check("fines_status_check", sql`${t.status} in ('unpaid', 'paid', 'waived')`),
+    check("fines_amount_check", sql`${t.amountPaise} > 0`),
+    check(
+      "fines_waived_check",
+      sql`(${t.status} = 'waived') = (${t.waivedAt} is not null and ${t.waivedReason} is not null)`,
+    ),
+  ],
+);
+
+/** The money that paid a fine: one cash entry (category fine) and a receipt number. */
+export const finePayments = pgTable(
+  "fine_payments",
+  {
+    id: id(),
+    fineId: uuid("fine_id")
+      .notNull()
+      .references(() => fines.id, { onDelete: "restrict" }),
+    amountPaise: integer("amount_paise").notNull(),
+    method: text("method").notNull(),
+    reference: text("reference"),
+    paidOn: date("paid_on").notNull(),
+    receiptNo: text("receipt_no").notNull(),
+    recordedBy: uuid("recorded_by")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    cashEntryId: uuid("cash_entry_id").notNull(),
+    /** Set when a correction reversed it; the fine is unpaid again. */
+    reversedAt: timestamp("reversed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("fine_payments_recorded_by_idx").on(t.recordedBy),
+    uniqueIndex("fine_payments_one_live_key")
+      .on(t.fineId)
+      .where(sql`${t.reversedAt} is null`),
+    uniqueIndex("fine_payments_receipt_key").on(t.receiptNo),
+    check("fine_payments_method_check", sql`${t.method} in ('cash', 'upi', 'bank')`),
+    check("fine_payments_amount_check", sql`${t.amountPaise} > 0`),
   ],
 );
 

@@ -141,6 +141,13 @@
       "when": 1796733633031,
       "tag": "0019_blue_santa_claus",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796734461315,
+      "tag": "0020_right_cannonball",
+      "breakpoints": true
     }
   ]
 }
