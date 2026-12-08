@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { addMember, freshDatabase, signInAs, testUrl, type Person } from "../helpers/e2e";
+import { shot } from "../helpers/training";
 
 /**
  * Training handbook, part 1 (chapters 1 to 4): takes the screenshots in docs/training/images.
@@ -8,24 +9,6 @@ import { addMember, freshDatabase, signInAs, testUrl, type Person } from "../hel
 
 test.skip(!testUrl || !process.env.TRAINING, "run on purpose with TRAINING=1");
 test.setTimeout(240_000);
-
-const OUT = "docs/training/images";
-
-/** A tall screenshot is taken by making the phone window tall, so the fixed bars sit at the edges. */
-async function shot(page: Page, name: string, tall = false) {
-  await page.waitForTimeout(500);
-  const size = page.viewportSize()!;
-  if (tall) {
-    const height = await page.evaluate(() => document.documentElement.scrollHeight);
-    await page.setViewportSize({
-      width: size.width,
-      height: Math.min(Math.max(height, size.height), 2400),
-    });
-    await page.waitForTimeout(300);
-  }
-  await page.screenshot({ path: `${OUT}/${name}.png` });
-  if (tall) await page.setViewportSize(size);
-}
 
 test("part 1: sign-in, setup, dues, payments", async ({ page }, info) => {
   test.skip(info.project.name !== "phone", "phone size only");

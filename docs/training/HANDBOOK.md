@@ -2,7 +2,7 @@
 
 How to run the group's savings fund in UGFF, one flow at a time. Written for people learning the app, in English. Every screenshot was taken on a phone (360 px wide) from a practice group, so names and amounts are made up.
 
-> **Status:** chapters 1 to 4 are written. Chapters 5 to 16 follow.
+> **Status:** chapters 1 to 8 are written. Chapters 9 to 16 follow.
 
 ## How to use this book
 
@@ -410,4 +410,376 @@ A payment goes through three steps: **recorded** by the Cashier, **confirmed** b
 
 ---
 
-*Chapters 5 to 16 (loans, repayments, expenses, cash book, corrections, held changes, investments, fines, voting, announcements, notifications, month end and member Home) follow in the next parts.*
+
+## Chapter 5: Loans
+
+Loans are interest-free. One person can have **one active loan at a time**. A loan goes through four hands: the member asks, the Chairman (or the Vice Chairman, with the Chairman's approval) decides, and the Cashier pays out.
+
+### Flow 5.1: A member requests a loan
+
+**Goal:** ask the group for a loan.
+**Who:** any member without a loan being repaid. Leaders can ask for their own loans too.
+
+**Steps**
+1. Tap **Loans** on the bottom bar. With no loans you see an empty list and the button **Request a loan**.
+
+![No loans yet](images/c05-01-loans-empty.png)
+
+2. Tap **Request a loan**.
+3. In **Amount**, type the amount, for example 10000. The screen shows the **Group balance** and "The largest loan allowed is …".
+4. In **What is it for?**, write the reason in a few words.
+5. Under **Installments wanted**, use **One installment more** or **One installment fewer**. The line "About ₹… a month" updates.
+
+![The request form](images/c05-02-request-form.png)
+
+6. Tap **Submit request**.
+
+![The request is in](images/c05-03-requested.png)
+
+**What you should see:** your request with the status **Requested**. The Chairman is notified, and you get an alert when it is decided.
+
+**If you already have a loan:** the screen says "One loan at a time" and offers **Open my current loan**.
+
+**Common mistakes**
+- Asking for more than the largest loan allowed: "That is more than the largest loan allowed."
+- Leaving the reason empty: "Say what the loan is for."
+
+**Check yourself:** request ₹10,000 with 6 installments. What is "About ₹… a month"?
+
+### Flow 5.2: The loan is decided
+
+**Goal:** approve or turn down a request.
+**Who:** Chairman. The Vice Chairman can do it too, but the decision is held until the Chairman approves it (flow 5.3).
+
+**Steps**
+1. Open the request: from **Approvals** (the **Loans** chip), from the "Waiting for you" card on Home, or from **Loans**.
+
+![The decision screen](images/c05-04-decision-screen.png)
+
+2. Read the amount, **Purpose**, **Installments asked** and the **Group balance**. A green note says "Funds available now" when the group has the money.
+3. Tap **Approve…**. A sheet "Approve the loan" opens. You may change the amount and the number of installments.
+
+![The approve sheet](images/c05-05-approve-sheet.png)
+
+4. Tap **Approve ₹10,000** and then **Approve** to confirm.
+
+![The confirmation](images/c05-06-approve-confirm.png)
+
+**Other buttons:** **Reject…** asks for a reason the member will see. **Keep pending** leaves it for later.
+
+**What you should see (Chairman):** the loan becomes **Approved**. The Cashier is notified to pay out.
+
+**Money rule:** the **5% file charge** is worked out on the **final approved amount**, not on what the member asked for. If you approve less, the charge shrinks with it.
+
+**Common mistakes**
+- Approving a loan larger than the group balance. The screen warns you, and the group cannot pay out what it does not have.
+- Rejecting without a reason. The member reads it.
+
+### Flow 5.3: A Vice Chairman's decision is held
+
+**Goal:** understand what the Vice Chairman sees and what the Chairman must do.
+**Who:** Vice Chairman (sends), Chairman (approves).
+
+**Vice Chairman:** after the same steps as 5.2, the screen says the change was **sent to the Chairman for approval**. The loan stays **Requested**. Nothing has happened yet.
+
+![Sent to the Chairman](images/c05-07-held-notice.png)
+
+**Chairman:**
+1. Home shows the waiting item.
+
+![The Chairman's Home with a waiting item](images/c05-08-chairman-waiting.png)
+
+2. Open **Held changes** (from the waiting card, or **More**, then **Held changes**). Each card names the change ("Decide a loan"), who sent it and when.
+
+![Held changes](images/c05-09-held-changes.png)
+
+3. Tap **Approve** on the card, then **Approve** again to confirm. Use **Reject** to refuse it.
+
+![Confirming a held change](images/c05-10-held-approve.png)
+
+**What you should see:** the card becomes **Approved** and the loan changes to **Approved**.
+
+![The loan, approved](images/c05-11-loan-approved.png)
+
+**Note:** the technical lines on each card (such as installment dates and amounts in paise) are what the Vice Chairman sent. The title and the sender tell you what it is about. The amount is in paise, so 1000000 means ₹10,000.
+
+**Common mistakes**
+- The Vice Chairman expecting the loan to move on. It does not until the Chairman approves.
+- The Chairman approving without reading. Open the loan from the card if you are unsure.
+
+### Flow 5.4: The Cashier pays out
+
+**Goal:** hand over the money and record it.
+**Who:** Cashier, Chairman, Vice Chairman (held).
+
+**Steps**
+1. Open the approved loan (Home shows "to pay out").
+2. Tap **Record disbursement**. A sheet opens.
+
+![The payout sheet](images/c05-12-payout-sheet.png)
+
+3. Choose how the money was given and tap **Record payout**.
+
+![The loan, paid out](images/c05-13-paid-out.png)
+
+**What you should see:** the status **Being repaid**, **Outstanding ₹9,500**, and the lines **File charge (5%)** ₹500 and **Member receives and repays** ₹9,500. The **Installments** list shows each date and amount. The cash book gets two entries: **Loan out ₹10,000** and **Loan file charge ₹500**.
+
+**Money rule:** on ₹10,000 the member receives **₹9,500** and repays **₹9,500**. The file charge is shown on its own line so nobody wonders where it went.
+
+**Hand-off:** the member's Home now shows the loan (flow 5.5).
+
+**If the payout was wrong:** use **Request correction of the payout** (chapter 8).
+
+### Flow 5.5: The member sees the effect on Home
+
+**Goal:** read the eight figures on the member Home.
+**Who:** member.
+
+![The member Home](images/c05-14-member-home.png)
+
+**What each figure means**
+- **Balance:** the member's own money in the group: verified contributions plus anything the Chairman added, minus deductions.
+- **Loan taken:** the approved amount of loans paid out.
+- **EMI count / EMI amount:** instalments still to pay, and their total.
+- **Contributions:** contributions paid, without late fees.
+- **Applications / Approved / Rejected:** how many loan requests, and how many were decided each way.
+
+**Check yourself:** after payout, does **Loan taken** show ₹10,000 and **EMI amount** show ₹9,500?
+
+---
+
+## Chapter 6: Loan repayments
+
+A repayment is recorded by the Cashier and then counted when the member confirms it or a leader verifies it, just like a payment.
+
+### Flow 6.1: The Cashier records a repayment
+
+**Goal:** record money a member paid back.
+**Who:** Cashier, Chairman, Vice Chairman (held).
+
+**Steps**
+1. Open the loan and tap **Record repayment**. A sheet "Repayment from name" opens.
+2. Type the **Amount**, choose the method and date, and add the reference for UPI or Bank.
+
+![The repayment sheet](images/c06-01-repayment-sheet.png)
+
+3. Tap **Record repayment**.
+
+![Waiting for the member](images/c06-02-repayment-waiting.png)
+
+**What you should see:** "Waiting for name to confirm." **Outstanding** does not change yet.
+
+**Common mistakes**
+- Typing more than is outstanding. The screen refuses with a message saying how much can be recorded.
+- Recording a UPI repayment with no reference.
+
+### Flow 6.2: The member confirms
+
+**Goal:** confirm the repayment so it counts.
+**Who:** the borrower.
+
+**Steps**
+1. Open **Loans**, then your loan.
+
+![The member's loan](images/c06-03-member-loan.png)
+
+2. On the repayment, tap **Confirm**, then **Confirm** again on the sheet.
+
+![The confirmation](images/c06-04-repayment-confirm.png)
+
+![The repayment is counted](images/c06-05-repayment-counted.png)
+
+**What you should see:** **Outstanding** drops, for example from ₹9,500 to ₹8,500, and the instalment is marked paid. When the last rupee is repaid the loan shows **Closed**.
+
+**If it is wrong:** tap **Dispute** and say what is wrong. A leader sees it. If a leader verifies it instead (from **Approvals**, the **Repayments** chip), it counts without your confirmation, and you can still dispute it later.
+
+**Check yourself:** after the confirmation, what does **Outstanding** show?
+
+### Flow 6.3: A repayment round (many at once)
+
+**Goal:** record several borrowers' repayments together, for example at the monthly meeting.
+**Who:** Cashier, Chairman, Vice Chairman (held).
+
+![The loans list](images/c06-06-loans-list.png)
+
+**Steps**
+1. On **Loans**, tap **Repayment round**.
+2. Choose **Method for all** and **Date**.
+3. Tick each borrower, or **Select all**. Each row shows the next instalment and how much can be recorded.
+
+![The repayment round](images/c06-07-repayment-round.png)
+
+4. Type each amount, tap **Record n · ₹…**, then **Record** on the sheet.
+
+**What you should see:** "n recorded, 0 not recorded." Any that failed show the reason and the rest go through. When no loan is waiting for a repayment, the screen says "No loan is waiting for a repayment."
+
+**Note:** each repayment still needs the member's confirmation or a leader's verification.
+
+---
+
+## Chapter 7: Expenses
+
+An expense is money the group spends (tea, printing, rent). It needs a reason, an approval, and then a recorded payment.
+
+### Flow 7.1: Submit an expense
+
+**Goal:** ask to spend group money.
+**Who:** Cashier, Vice Chairman, Chairman. Members cannot submit expenses.
+
+**Steps**
+1. Open **Expenses** (or the "Submit an expense" link on Home) and start a new one.
+2. Choose a **Category**, such as **Meeting**.
+3. Type the **Amount** and **What is it for?**.
+
+![The expense form](images/c07-01-expense-form.png)
+
+4. Tap **Submit expense**.
+
+![Submitted](images/c07-02-expense-submitted.png)
+
+**What you should see:** the amount, the status **Requested**, and "Your approver has been notified."
+
+**Common mistakes**
+- Skipping the category: "Choose a category."
+- Entering more than the group balance. The approver will see it.
+
+### Flow 7.2: Approve or reject an expense
+
+**Goal:** decide on an expense.
+**Who:** Chairman. Nobody approves their own expense, so the Cashier's expense goes to the Chairman. The Chairman's own are recorded and audited.
+
+**Steps**
+1. Open **Approvals** and choose the **Expenses** chip.
+
+![The expense queue](images/c07-03-expense-queue.png)
+
+2. Open the expense and tap **Approve…**.
+
+![Approving](images/c07-04-expense-approve.png)
+
+3. Tap **Approve ₹750**.
+
+![Approved](images/c07-05-expense-approved.png)
+
+**What you should see:** "Waiting to be paid".
+
+**To refuse:** tap **Reject…**, write **Why?** and tap **Reject**. The requester reads the reason.
+
+**Money rule:** the sheet shows the **Group balance**. An expense bigger than the balance cannot be approved.
+
+### Flow 7.3: Pay the expense
+
+**Goal:** record that the money was paid out.
+**Who:** Cashier, Chairman.
+
+**Steps**
+1. Open **Expenses** with the **Approved** filter and tap the expense.
+2. Tap **Record payment**.
+
+![The payment sheet](images/c07-06-expense-pay.png)
+
+3. Choose **Cash**, **UPI** or **Bank** (UPI and Bank need a reference) and tap **Save payment**.
+
+![Paid](images/c07-07-expense-paid.png)
+
+**What you should see:** the status **Paid**, and an **Expense** line in the cash book.
+
+**Other outcomes:** the requester can withdraw an expense before it is decided. A paid expense can be reversed only by a correction (chapter 8).
+
+---
+
+## Chapter 8: The cash book and moving money
+
+The **cash book** is the record of every rupee in and out, in two accounts: **Cash** and **Bank**. The total always equals the group fund. Nothing is erased.
+
+### Flow 8.1: Read the cash book
+
+**Goal:** see what happened to the money.
+**Who:** Cashier, Vice Chairman, Chairman.
+
+**Steps:** tap **Cash book**. Tap **Cash** or **Bank** to switch account. Use **Dates** to choose a period.
+
+![The cash book](images/c08-01-cashbook.png)
+
+**What you should see:** the **Closing balance** with **Brought forward**, **In** and **Out**, then one row per entry with its date, who it was about, a label (**Opening balance**, **Loan out**, **Loan file charge**, **Loan back**, **Expense**, **Moved between accounts**), **In** or **Out**, and the running balance.
+
+**Next to some rows:** **Request correction** (chapter 8.4) and **See the Bank side** for a transfer.
+
+### Flow 8.2: Record other income
+
+**Goal:** record money that is not a member payment: interest, a donation, anything else.
+**Who:** Cashier, Chairman. The Vice Chairman's entry is held.
+
+**Steps**
+1. On **Cash book**, tap **Record income**.
+2. Choose the kind and the account (**Cash** or **Bank**).
+3. Write **Where did it come from?**, type the **Amount**.
+
+![The income form](images/c08-02-income-form.png)
+
+4. Tap **Review**, check "Check before saving".
+
+![Checking before saving](images/c08-03-income-review.png)
+
+5. Tap **Save**.
+
+**What you should see:** the new row, for example "Income: Interest", and the balance of that account grows.
+
+### Flow 8.3: Move money between cash and bank
+
+**Goal:** record cash deposited at the bank, or taken out.
+**Who:** Cashier, Chairman. The Vice Chairman's entry is held.
+
+**Steps**
+1. Tap **Move between cash and bank**.
+2. Choose the direction (**Cash → Bank** or **Bank → Cash**) and type the **Amount**.
+
+![The transfer form](images/c08-04-transfer-form.png)
+
+3. Tap **Review**, then **Save**.
+
+![After the transfer](images/c08-05-cashbook-after.png)
+
+**What you should see:** "Moved from Cash to Bank" with the amount **Out** on one side. Tap **See the Bank side** to see it **In** there. The group total does not change.
+
+![The Bank side](images/c08-06-bank-side.png)
+
+**Money rule:** you cannot move more than the account holds. The screen says "There is not enough in Bank for this."
+
+### Flow 8.4: Add to or deduct from a member's account
+
+**Goal:** fix a member's balance, for example cash handed in that was not a normal payment.
+**Who:** Chairman. The Vice Chairman's entry is held.
+
+**Steps**
+1. Open **Members**, then the person.
+2. Tap the adjust button. A sheet "Adjust account" opens.
+3. Choose **Add** or **Deduct**, type the **Amount**, choose **Money goes to** (**Cash** or **Bank**) and write the **Reason**.
+
+![Adjusting an account](images/c08-07-adjust-account.png)
+
+4. Tap **Save**.
+
+![The adjustment is in the history](images/c08-08-adjusted.png)
+
+**What you should see:** the entry in the member's history with the reason, and the member's **Balance** on their Home changes. A deduction cannot be larger than the member's balance or what the account holds.
+
+**Money rule:** the reason is part of the record forever. Nothing is overwritten, so you can always see who changed what.
+
+### Flow 8.5: Fix a posted mistake with a correction
+
+**Goal:** undo an entry that should not have been posted: a payout, an expense, a transfer.
+**Who:** anyone who can see the entry asks. The Chairman decides.
+
+**Steps**
+1. On the entry (a cash book row, a payout, an expense), tap **Request correction**.
+2. Write the reason and send it.
+3. The Chairman opens **Corrections**, reads it and approves or rejects it.
+
+**What you should see:** after approval the original entry stays, marked as reversed, and a matching opposite entry appears. The fund total stays correct and both entries remain in the audit log.
+
+**Note:** a payment has its own faster fix, edit or delete, shown in flow 4.5.
+
+---
+
+*Chapters 9 to 16 (held changes in depth, investments, fines, voting, announcements, notifications, month end and reports) follow in the next parts.*
