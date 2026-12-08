@@ -649,8 +649,9 @@ Status: **approved to start 2026-12-07** (the user accepted groups A, B and C an
 **Done 2026-12-05:** Screens /investments (list with invested total, record sheet, open and closed groups) and /investments/[id] (value, return, close sheets, history, profit or loss once closed); Chairman and Vice Chairman act, Cashier reads by address (no bar room), member is sent to forbidden; invested tile on the Chairman and Vice Chairman Home; nav entry in More; en and hi. e2e investments
 
 ### T14.8 Release 2 sweep (M)
-**Acceptance:** [ ] every new route in the role matrix; menus and Home panels per role (a Cashier or member without More reaches each new screen); `NOT_BUILT` still empty; notification texts in both languages; AT-01 sweep over all new endpoints; the fund invariant (AT-13) runs a random sequence over every money feature; the whole phone project passes.
+**Acceptance:** [x] every new route in the role matrix; menus and Home panels per role (a Cashier or member without More reaches each new screen); `NOT_BUILT` still empty; notification texts in both languages; AT-01 sweep over all new endpoints; the fund invariant (AT-13) runs a random sequence over every money feature; the whole phone project passes.
 **Verify:** all suites. **Depends:** T14.7.
+**Done 2026-12-05:** Sweep: every new route in the role matrix; each role reaches every new screen through its bar or More; NOT_BUILT empty; notification texts in en and hi; audit wording for every action (unit test audit-texts); fund invariant random run over payments, edits, deletes, adjustments, income, transfers, fines, corrections and investments (fund-invariant). Verified: typecheck, lint, format, 222 unit, 1134 integration, whole phone e2e (17 groups of two, all passed)
 
 ### Checkpoint 14
 - [ ] AT-22 to AT-25 pass; **review with you** on a phone: run a vote with three members, fine a member and take payment, record a fixed deposit and its return, post an announcement.
