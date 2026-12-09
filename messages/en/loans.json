@@ -223,5 +223,31 @@
     "errDate": "The date must be between the approval and today.",
     "errClosed": "That month is closed. Pick a date in the open month, or ask the Chairman or Vice Chairman for an adjustment.",
     "errFunds": "The group balance is now {amount}, less than the loan."
+  },
+  "schedule": {
+    "change": "Change date",
+    "skip": "Skip",
+    "changeTitle": "Change the date of {date}",
+    "skipTitle": "Skip the installment of {date}",
+    "newDate": "New date",
+    "shift": "Move the later installments too, a month apart",
+    "skipBody": "This installment moves to the end of the loan, one month after the last. The loan runs a month longer.",
+    "reason": "Why?",
+    "changeSubmit": "Change date",
+    "skipSubmit": "Skip it",
+    "errDate": "Choose a date from today that is not the current one.",
+    "errReason": "Write why.",
+    "errDateOrder": "That date does not fit. It must be after the installment before it, and before the next one if the later ones stay.",
+    "movedFrom": "Moved from {date}"
+  },
+  "payoff": {
+    "card": "Pay off in full: {amount}",
+    "cardBody": "This is exactly what is owed today. Hand it to the Cashier, who records it.",
+    "open": "Record payoff",
+    "title": "Pay off {name}",
+    "owed": "Owed today {amount}",
+    "submit": "Record payoff",
+    "stale": "The amount owed has changed. The screen has been refreshed.",
+    "waiting": "A repayment is waiting. Settle it before paying off."
   }
 }

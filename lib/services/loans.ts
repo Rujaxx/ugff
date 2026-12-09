@@ -7,6 +7,7 @@ import {
   auditLog,
   cashEntries,
   loanFees,
+  installmentChanges,
   loanInstallments,
   loanRepayments,
   loans,
@@ -481,7 +482,7 @@ export interface LoanListItem {
   /** Staff only, for loans still to be paid out: does the fund cover it today? */
   fundsAvailable: boolean | null;
   /** The schedule, with what has been paid against each line. */
-  installments: InstallmentState[];
+  installments: (InstallmentState & { movedFrom?: string | null })[];
 }
 
 const isStaff = (viewer: Viewer) => viewer.role !== "member";
@@ -637,6 +638,8 @@ export interface LoanDetail extends LoanListItem {
     canRecordRepayment: boolean;
     /** Chairman or Vice Chairman: may verify, reject and clear disputes on repayments. */
     canVerify: boolean;
+    /** Chairman or Vice Chairman, on a loan being repaid. */
+    canChangeSchedule: boolean;
   };
 }
 
@@ -713,9 +716,20 @@ export async function getLoanDetail(
   const loan = row.loan;
   const requester = { id: loan.memberId, role: row.memberRole as Role };
   const staff = isStaff(viewer);
+  // Where an installment was moved to, the date it was moved from.
+  const moved = await db
+    .select({ fromDate: installmentChanges.fromDate, toDate: installmentChanges.toDate })
+    .from(installmentChanges)
+    .where(eq(installmentChanges.loanId, loan.id))
+    .orderBy(asc(installmentChanges.createdAt));
+  const movedFrom = new Map(moved.map((m) => [m.toDate, m.fromDate] as const));
 
   return {
     ...item!,
+    installments: item!.installments.map((i) => ({
+      ...i,
+      movedFrom: movedFrom.get(i.dueDate) ?? null,
+    })),
     payoutEntryId: await payoutEntry(db, loan),
     repayments: repayments.map(({ r, recorderName }) => ({
       id: r.id,
@@ -749,6 +763,9 @@ export async function getLoanDetail(
       canDisburse: loan.status === "approved" && staff,
       canRecordRepayment: loan.status === "disbursed" && staff,
       canVerify: viewer.role === "chairman" || viewer.role === "vice_chairman",
+      canChangeSchedule:
+        loan.status === "disbursed" &&
+        (viewer.role === "chairman" || viewer.role === "vice_chairman"),
     },
   };
 }

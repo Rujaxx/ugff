@@ -20,6 +20,7 @@ import { istDate } from "@/lib/services/dues";
 import { getLoanDetail } from "@/lib/services/loans";
 import { getSettings } from "@/lib/services/settings";
 import { Decision } from "./decision";
+import { InstallmentActions } from "./installment-actions";
 import { RecordRepayment } from "./record-repayment";
 
 const INSTALLMENT_TONE: Record<InstallmentStatus, Tone> = {
@@ -217,6 +218,22 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
                 <span>{dmy(item.dueDate)}</span>
                 <span className="font-medium">{formatRupees(item.amountPaise)}</span>
                 <Badge tone={INSTALLMENT_TONE[item.status]}>{text.inst[item.status]}</Badge>
+                {item.movedFrom ? (
+                  <span className="w-full text-meta text-ink-muted">
+                    {fill(labels.schedule.movedFrom, { date: dmy(item.movedFrom) })}
+                  </span>
+                ) : null}
+                {loan.viewer.canChangeSchedule && item.status !== "paid" && item.paidPaise === 0 ? (
+                  <InstallmentActions
+                    loanId={loan.id}
+                    seq={item.seq}
+                    dueDate={item.dueDate}
+                    today={today}
+                    isLast={item.seq === loan.installments.length}
+                    labels={labels.schedule}
+                    common={labels.actions}
+                  />
+                ) : null}
                 {item.status !== "paid" && item.paidPaise > 0 ? (
                   <span className="w-full text-meta text-ink-muted">
                     {fill(text.instPaid, { amount: formatRupees(item.paidPaise) })}
@@ -235,6 +252,35 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
           viewer={{ id: session.memberId, role: session.role }}
           needsConfirmation={settings.requireMemberConfirmation}
         />
+      ) : null}
+
+      {loan.status === "disbursed" && loan.outstandingPaise > 0 ? (
+        <section
+          data-testid="payoff-card"
+          className="space-y-2 rounded-card border border-line bg-surface p-4"
+        >
+          <h2 className="font-serif text-lead">
+            {fill(labels.payoff.card, { amount: formatRupees(loan.outstandingPaise) })}
+          </h2>
+          <p className="text-body text-ink-muted">
+            {loan.pendingPaise > 0 ? labels.payoff.waiting : labels.payoff.cardBody}
+          </p>
+          {loan.viewer.canRecordRepayment && loan.pendingPaise === 0 ? (
+            <RecordRepayment
+              loanId={loan.id}
+              borrower={loan.memberName}
+              availablePaise={loan.outstandingPaise}
+              suggestedPaise={loan.outstandingPaise}
+              today={today}
+              earliest={loan.disbursedOn!}
+              needsConfirmation={settings.requireMemberConfirmation}
+              labels={labels.repay}
+              methods={messages.payments.methods}
+              common={labels.actions}
+              payoff={labels.payoff}
+            />
+          ) : null}
+        </section>
       ) : null}
 
       {loan.viewer.canRecordRepayment && loan.outstandingPaise > loan.pendingPaise ? (

@@ -26,6 +26,7 @@ export function RecordRepayment({
   labels,
   methods,
   common,
+  payoff,
 }: {
   loanId: string;
   borrower: string;
@@ -38,6 +39,8 @@ export function RecordRepayment({
   labels: (typeof en)["repay"];
   methods: Record<Method, string>;
   common: (typeof en)["actions"];
+  /** Pay the whole of what is owed: the amount is fixed and it goes to the payoff route. */
+  payoff?: (typeof en)["payoff"];
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -50,7 +53,7 @@ export function RecordRepayment({
   const tooMuch = fill(labels.errAmount, { amount: formatRupees(availablePaise) });
 
   function show() {
-    setAmount(String(suggestedPaise / 100));
+    setAmount(String((payoff ? availablePaise : suggestedPaise) / 100));
     setMethod("cash");
     setReference("");
     setDate(today);
@@ -72,7 +75,7 @@ export function RecordRepayment({
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(`/api/loans/${loanId}/repayments`, {
+      const response = await fetch(`/api/loans/${loanId}/${payoff ? "payoff" : "repayments"}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -95,6 +98,9 @@ export function RecordRepayment({
         setError({ field: "reference", text: labels.errDuplicate });
       } else if (code === "period_closed") {
         setError({ field: "date", text: labels.errClosed });
+      } else if (payoff && code === "wrong_state") {
+        setError({ field: "form", text: payoff.stale });
+        router.refresh();
       } else if (code === "limit_exceeded") {
         setError({ field: "amount", text: tooMuch });
         router.refresh();
@@ -113,26 +119,42 @@ export function RecordRepayment({
 
   return (
     <>
-      <div className="sticky bottom-16 border-t border-line bg-page pt-3 md:bottom-0">
-        <button type="button" onClick={show} className={`${buttonClass} w-full`}>
-          {labels.open}
+      <div
+        className={payoff ? "" : "sticky bottom-16 border-t border-line bg-page pt-3 md:bottom-0"}
+      >
+        <button
+          type="button"
+          onClick={show}
+          className={
+            payoff
+              ? "min-h-12 w-full rounded-card border border-line text-body"
+              : `${buttonClass} w-full`
+          }
+        >
+          {payoff ? payoff.open : labels.open}
         </button>
       </div>
       <Sheet
         open={open}
-        title={fill(labels.title, { name: borrower })}
+        title={fill(payoff ? payoff.title : labels.title, { name: borrower })}
         onClose={() => setOpen(false)}
         busy={busy}
       >
         <form onSubmit={submit} noValidate className="space-y-4">
-          <AmountField
-            id="repaid"
-            label={labels.amount}
-            value={amount}
-            onChange={setAmount}
-            error={errorOn("amount")}
-            hint={fill(labels.available, { amount: formatRupees(availablePaise) })}
-          />
+          {payoff ? (
+            <p data-testid="payoff-owed" className="font-serif text-title">
+              {fill(payoff.owed, { amount: formatRupees(availablePaise) })}
+            </p>
+          ) : (
+            <AmountField
+              id="repaid"
+              label={labels.amount}
+              value={amount}
+              onChange={setAmount}
+              error={errorOn("amount")}
+              hint={fill(labels.available, { amount: formatRupees(availablePaise) })}
+            />
+          )}
           <MethodSegmented<Method>
             label={labels.method}
             value={method}
@@ -178,7 +200,7 @@ export function RecordRepayment({
             className={`${buttonClass} w-full disabled:opacity-60`}
           >
             {busy ? <Loader2 size={18} className="mr-2 animate-spin" aria-hidden="true" /> : null}
-            {busy ? common.working : labels.submit}
+            {busy ? common.working : payoff ? payoff.submit : labels.submit}
           </button>
           <button
             type="button"
