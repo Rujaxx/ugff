@@ -5,8 +5,6 @@ import { loadConfig } from "@/lib/config";
 import { createDb, type DbHandle, type Tx } from "@/lib/db/client";
 import { seedContributionRules } from "@/lib/db/seed";
 import { dues, members } from "@/lib/db/schema";
-import { fileChargeOf } from "@/lib/loan-fee";
-import { equalSplit } from "@/lib/loan-schedule";
 import { setOpeningBalance } from "@/lib/services/cashbook";
 import { recordIncome } from "@/lib/services/cash-moves";
 import { decideCorrection, requestCorrection } from "@/lib/services/corrections";
@@ -79,7 +77,8 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
         data: {
           decision: "approve",
           approvedPaise: amount,
-          installments: equalSplit(amount - fileChargeOf(amount), 2, "2027-01-05"),
+          installments: 2,
+          firstDueOn: "2027-01-05",
         },
       }),
     );
@@ -216,7 +215,7 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
       expect(register.totals).toEqual({
         lentPaise: 285000,
         repaidPaise: 50000,
-        outstandingPaise: 235000,
+        outstandingPaise: 250000,
       });
       const fund = await fundPositionReport(handle.db, { viewer: vice_chairman });
       expect(fund.loansOutstandingPaise).toBe(register.totals.outstandingPaise);
@@ -225,7 +224,7 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
         approvedPaise: 200000,
         fileChargePaise: 10000,
         repaidPaise: 50000,
-        outstandingPaise: 140000,
+        outstandingPaise: 150000,
       });
       expect(row.nextDue).not.toBeNull();
       const closed = await loanRegisterReport(handle.db, {
@@ -306,10 +305,10 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
       expect(nov.collectedPaise).toBe(100000);
       expect(dec).toMatchObject({
         collectedPaise: 50000,
-        loansOutPaise: 200000,
+        loansOutPaise: 190000,
         loansRepaidPaise: 80000,
         expensesPaise: 30000,
-        incomePaise: 17000, // interest 7,000 and the 10,000 file charge
+        incomePaise: 7000, // interest only: the 10,000 charge comes in with the last repayments
         otherPaise: 5_000_000, // the opening balance, dated today
       });
       const fund = await fundPositionReport(handle.db, { viewer: chairman, to: "2026-12-31" });

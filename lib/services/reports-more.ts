@@ -1,3 +1,4 @@
+import { feeCollected } from "@/lib/services/loan-fee-income";
 import { and, eq, lte, sql } from "drizzle-orm";
 import { addMonths, currentPeriod, monthKey } from "@/lib/dates";
 import type { Db, Tx } from "@/lib/db/client";
@@ -252,6 +253,12 @@ export interface AnnualReport {
   closingPaise: number;
 }
 
+/** The first day of the month after "YYYY-MM". */
+const firstOfNext = (period: string) => {
+  const [y, m] = period.split("-").map(Number);
+  return new Date(Date.UTC(y!, m!, 1)).toISOString().slice(0, 10);
+};
+
 /** A year month by month, from the cash book alone. Moves between cash and bank net to nothing. */
 export async function annualReport(
   db: Db | Tx,
@@ -276,6 +283,7 @@ export async function annualReport(
 
   let running = brought;
   const months: AnnualMonth[] = [];
+  let chargeSoFar = await feeCollected(db, { before: start });
   for (let m = 0; m < 12; m++) {
     const period = monthKey(addMonths({ year, month: 1 }, m));
     const net = (category: string) =>
@@ -294,13 +302,17 @@ export async function annualReport(
     const other = movement
       .filter((r) => r.period === period && !known.includes(r.category))
       .reduce((n, r) => n + num(r.net), 0);
+    // The charge is the tail of a loan's repayments: take it out of "repaid" and into income.
+    const chargeNow = await feeCollected(db, { before: firstOfNext(period) });
+    const charge = chargeNow - chargeSoFar;
+    chargeSoFar = chargeNow;
     const month: AnnualMonth = {
       period,
       collectedPaise: net("contribution"),
       loansOutPaise: -net("loan_out"),
-      loansRepaidPaise: net("loan_back"),
+      loansRepaidPaise: net("loan_back") - charge,
       expensesPaise: -net("expense"),
-      incomePaise: net("income") + net("file_charge"),
+      incomePaise: net("income") + net("file_charge") + charge,
       otherPaise: other,
       closingPaise: 0,
     };

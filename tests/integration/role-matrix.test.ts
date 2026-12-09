@@ -105,6 +105,13 @@ import { POST as finePost } from "@/app/api/fines/route";
 import { GET as fineGet } from "@/app/api/fines/[id]/route";
 import { POST as finePay } from "@/app/api/fines/[id]/payments/route";
 import { POST as fineWaive } from "@/app/api/fines/[id]/waive/route";
+import { POST as loanReschedule } from "@/app/api/loans/[id]/installments/[seq]/reschedule/route";
+import { POST as loanSkip } from "@/app/api/loans/[id]/installments/[seq]/skip/route";
+import { POST as loanPayoff } from "@/app/api/loans/[id]/payoff/route";
+import { POST as loanWithdraw } from "@/app/api/loans/[id]/withdraw/route";
+import { POST as loanEditApproval } from "@/app/api/loans/[id]/edit-approval/route";
+import { POST as loanRestructure } from "@/app/api/loans/[id]/restructure/route";
+import { POST as loanSettle } from "@/app/api/loans/[id]/settle/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
@@ -904,6 +911,55 @@ const MATRIX: Row[] = [
     method: "POST",
     path: `/api/fines/${ANY_UUID}/waive`,
     handler: fineWaive as Handler,
+    allowed: ["chairman", "vice_chairman"],
+  },
+  {
+    file: "loans/[id]/installments/[seq]/reschedule/route.ts",
+    method: "POST",
+    path: `/api/loans/${ANY_UUID}/installments/1/reschedule`,
+    handler: loanReschedule as unknown as Handler,
+    allowed: ["chairman", "vice_chairman"],
+  },
+  {
+    file: "loans/[id]/installments/[seq]/skip/route.ts",
+    method: "POST",
+    path: `/api/loans/${ANY_UUID}/installments/1/skip`,
+    handler: loanSkip as unknown as Handler,
+    allowed: ["chairman", "vice_chairman"],
+  },
+  {
+    file: "loans/[id]/payoff/route.ts",
+    method: "POST",
+    path: `/api/loans/${ANY_UUID}/payoff`,
+    handler: loanPayoff as unknown as Handler,
+    allowed: STAFF,
+  },
+  {
+    file: "loans/[id]/withdraw/route.ts",
+    method: "POST",
+    path: `/api/loans/${ANY_UUID}/withdraw`,
+    handler: loanWithdraw as unknown as Handler,
+    allowed: ["chairman", "vice_chairman", "cashier", "member"],
+  },
+  {
+    file: "loans/[id]/edit-approval/route.ts",
+    method: "POST",
+    path: `/api/loans/${ANY_UUID}/edit-approval`,
+    handler: loanEditApproval as unknown as Handler,
+    allowed: ["chairman", "vice_chairman"],
+  },
+  {
+    file: "loans/[id]/restructure/route.ts",
+    method: "POST",
+    path: `/api/loans/${ANY_UUID}/restructure`,
+    handler: loanRestructure as unknown as Handler,
+    allowed: ["chairman", "vice_chairman"],
+  },
+  {
+    file: "loans/[id]/settle/route.ts",
+    method: "POST",
+    path: `/api/loans/${ANY_UUID}/settle`,
+    handler: loanSettle as unknown as Handler,
     allowed: ["chairman", "vice_chairman"],
   },
 ];

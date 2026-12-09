@@ -60,6 +60,12 @@
     "vote_expired": "{title} पर मतदान समाप्त: बहुत कम लोगों ने वोट दिया।",
     "fine_created": "आप पर {amount} का जुर्माना लगा: {reason}",
     "fine_paid": "आपका {amount} का जुर्माना जमा हुआ। रसीद {receiptNo}।",
-    "fine_waived": "आपका {amount} का जुर्माना माफ़ किया गया।"
+    "fine_waived": "आपका {amount} का जुर्माना माफ़ किया गया।",
+    "installment_rescheduled": "{amount} की ऋण किस्त {from} से बदलकर {to} कर दी गई।",
+    "installment_skipped": "{from} को देय {amount} की ऋण किस्त छोड़ी गई। अब वह ऋण के अंत में {to} को देय है।",
+    "loan_withdrawn": "{memberName} का {amount} का स्वीकृत ऋण वापस ले लिया गया। {reason}",
+    "loan_approval_changed": "आपका स्वीकृत ऋण बदलकर {amount} कर दिया गया। {reason}",
+    "loan_restructured": "आपके ऋण की बची {amount} रकम {count} किस्तों में दोबारा बाँटी गई, पहली {first} को।",
+    "loan_settled": "आपका ऋण समूह में आपकी शेष राशि से चुकता किया गया: {amount}। वह अब बंद है।"
   }
 }

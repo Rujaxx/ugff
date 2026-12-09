@@ -45,9 +45,14 @@ test("a loan goes from the member through the Chairman's approval to the Cashier
   // 3. The Chairman approves the held change, and the loan is approved.
   await signInAs(page, chairman);
   await page.goto("/changes");
+  await expect(page.getByTestId("held-target")).toHaveText("Loan of Asha Verma for ₹10,000");
+  await expect(page.getByTestId("held-change")).toContainText("Installments6");
+  await expect(page.getByTestId("held-change")).not.toContainText("amountPaise");
   await page.getByRole("button", { name: "Approve", exact: true }).click();
   await page.getByRole("button", { name: "Approve", exact: true }).last().click();
-  await expect(page.getByTestId("held-change").first()).toContainText("Approved");
+  await expect(
+    page.getByTestId("held-change").first().getByText("Approved", { exact: true }),
+  ).toBeVisible();
   await page.goto(url);
   await expect(page.getByRole("main")).toContainText("Approved");
   await expect(page.getByTestId("file-charge")).toHaveCount(0);
@@ -57,7 +62,7 @@ test("a loan goes from the member through the Chairman's approval to the Cashier
   await page.goto(url);
   await page.getByRole("button", { name: "Record disbursement" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Record payout" }).click();
-  await expect(page.getByTestId("outstanding")).toHaveText("₹9,500");
+  await expect(page.getByTestId("outstanding")).toHaveText("₹10,000");
   await expect(page.getByRole("main")).toContainText("File charge (5%)");
 
   await signInAs(page, asha);
@@ -65,6 +70,6 @@ test("a loan goes from the member through the Chairman's approval to the Cashier
   await expect(page.getByTestId("fig-loan-taken")).toContainText("₹10,000");
   await expect(page.getByTestId("fig-applications")).toContainText("1");
   await expect(page.getByTestId("fig-approved")).toContainText("1");
-  await expect(page.getByTestId("fig-emi-amount")).toContainText("₹9,500");
+  await expect(page.getByTestId("fig-emi-amount")).toContainText("₹10,000");
   expect(await fitsWidth(page)).toBe(true);
 });

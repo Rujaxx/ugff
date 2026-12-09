@@ -54,6 +54,12 @@ export default async function LoansPage({ searchParams }: PageProps<"/loans">) {
         </Link>
       ) : null}
 
+      {staff ? (
+        <Link href="/loans/behind" className={`${secondaryButton} w-full md:w-auto`}>
+          {t("behind.open")}
+        </Link>
+      ) : null}
+
       <nav aria-label={t("list.chipsLabel")} className="flex flex-wrap gap-2">
         {CHIPS.map((chip) => {
           const active = (status ?? "all") === chip;

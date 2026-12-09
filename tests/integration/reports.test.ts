@@ -7,8 +7,6 @@ import { seedContributionRules } from "@/lib/db/seed";
 import { corrections, expenses, loanRepayments, loans, members, payments } from "@/lib/db/schema";
 import { checkFund, fundBalance } from "@/lib/fund";
 import { AppError } from "@/lib/http/errors";
-import { fileChargeOf } from "@/lib/loan-fee";
-import { equalSplit } from "@/lib/loan-schedule";
 import { fundView, loansOutstanding, setOpeningBalance } from "@/lib/services/cashbook";
 import { recordIncome, recordTransfer } from "@/lib/services/cash-moves";
 import { decideCorrection, requestCorrection } from "@/lib/services/corrections";
@@ -90,7 +88,8 @@ describe.skipIf(!testUrl)("reports", () => {
         data: {
           decision: "approve",
           approvedPaise: amount,
-          installments: equalSplit(amount - fileChargeOf(amount), 2, "2027-01-05"),
+          installments: 2,
+          firstDueOn: "2027-01-05",
         },
       }),
     );
@@ -213,7 +212,7 @@ describe.skipIf(!testUrl)("reports", () => {
         borrowedPaise: 190000,
         repaidPaise: 50000,
       });
-      expect(report.now.loanOutstandingPaise).toBe(140000);
+      expect(report.now.loanOutstandingPaise).toBe(150000);
       expect(report.totals.duePaise).toBe(due.reduce((n, l) => n + l.amountPaise, 0));
     });
 
@@ -306,7 +305,7 @@ describe.skipIf(!testUrl)("reports", () => {
         report.closingPaise,
       );
       expect(report.cashPaise + report.bankPaise).toBe(report.closingPaise);
-      expect(report.loansOutstandingPaise).toBe(140000);
+      expect(report.loansOutstandingPaise).toBe(150000);
       expect(report.expenses).toEqual([
         { category: "Charity", amountPaise: 5000 },
         { category: "Meeting", amountPaise: 10000 },
@@ -314,10 +313,9 @@ describe.skipIf(!testUrl)("reports", () => {
       expect(report.expensesPaise).toBe(15000);
       expect(report.categories).toEqual([
         { category: "contribution", netPaise: 30000 },
-        { category: "loan_out", netPaise: -200000 },
+        { category: "loan_out", netPaise: -190000 },
         { category: "loan_back", netPaise: 50000 },
         { category: "expense", netPaise: -15000 },
-        { category: "file_charge", netPaise: 10000 },
       ]);
     });
 

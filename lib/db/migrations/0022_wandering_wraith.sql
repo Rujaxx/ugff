@@ -1,0 +1,1 @@
+ALTER TABLE "loan_fees" ALTER COLUMN "cash_entry_id" DROP NOT NULL;

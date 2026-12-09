@@ -102,22 +102,27 @@ test("the Vice Chairman approves with an equal split and the Cashier pays it out
   await sheet.getByRole("button", { name: "Remove an installment" }).click();
   await sheet.getByRole("button", { name: "Remove an installment" }).click();
   await sheet.getByRole("button", { name: "Remove an installment" }).click();
-  await sheet.getByLabel("Amount 1", { exact: true }).fill("5000");
-  await expect(sheet.getByLabel("Amount 3", { exact: true })).toHaveValue("700");
-  await expect(sheet.getByTestId("split-total")).toHaveText("Total ₹8,550 of ₹8,550");
+  await expect(sheet.getByTestId("planned")).toContainText("About ₹3,000 a month");
   await expect(sheet.getByTestId("file-charge")).toContainText("File charge ₹450");
+  const first = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10);
+  await sheet.getByLabel("First installment due on (optional)").fill(first);
   expect(await fitsWidth(page)).toBe(true);
   await sheet.getByRole("button", { name: "Approve ₹9,000" }).click();
   await page.getByRole("button", { name: "Approve", exact: true }).click();
   await expect(page.getByRole("main")).toContainText("Approved");
-  await expect(page.getByTestId("installment")).toHaveCount(3);
+  // No dates yet: the schedule is made when the loan is paid out.
+  await expect(page.getByTestId("schedule-later")).toContainText("set when the loan is paid out");
+  await expect(page.getByTestId("installment")).toHaveCount(0);
 
   await signInAs(page, cashier);
   await page.goto(url);
   await page.getByRole("button", { name: "Record disbursement" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Record payout" }).click();
   await expect(page.getByRole("main")).toContainText("Being repaid");
-  await expect(page.getByTestId("outstanding")).toHaveText("₹8,550");
+  await expect(page.getByTestId("outstanding")).toHaveText("₹9,000");
+  await expect(page.getByTestId("installment")).toHaveCount(3);
+  const [y, m, d] = first.split("-");
+  await expect(page.getByTestId("installment").first()).toContainText(`${d}-${m}-${y}`);
   await expect(page.getByRole("main")).toContainText("File charge (5%)");
   await expect(page.getByRole("main")).toContainText("No repayments yet.");
   expect(await fitsWidth(page)).toBe(true);

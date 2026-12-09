@@ -14,12 +14,17 @@ import { fill } from "@/lib/fill";
 import { dayTimeIst, dmy } from "@/lib/format";
 import { AppError } from "@/lib/http/errors";
 import { loadMessages, toLocale } from "@/lib/i18n";
-import { addMonthsToDate, type InstallmentStatus } from "@/lib/loan-schedule";
+import type { InstallmentStatus } from "@/lib/loan-schedule";
 import { formatRupees } from "@/lib/money";
 import { istDate } from "@/lib/services/dues";
+import { borrowerSnapshot } from "@/lib/services/loan-insight";
 import { getLoanDetail } from "@/lib/services/loans";
+import { memberFigures } from "@/lib/services/member-figures";
 import { getSettings } from "@/lib/services/settings";
 import { Decision } from "./decision";
+import { ApprovedActions } from "./approved-actions";
+import { MoneyActions } from "./money-actions";
+import { InstallmentActions } from "./installment-actions";
 import { RecordRepayment } from "./record-repayment";
 
 const INSTALLMENT_TONE: Record<InstallmentStatus, Tone> = {
@@ -50,6 +55,13 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
   const balance = loan.fundBalancePaise;
   const waiting = loan.status === "requested" || loan.status === "approved";
   const decider = session.role === "chairman" || session.role === "vice_chairman";
+  const viewer = { id: session.memberId, role: session.role };
+  const snapshot =
+    loan.viewer.canDecide && decider ? await borrowerSnapshot(db, viewer, loan.memberId) : null;
+  const memberBalance =
+    loan.viewer.canChangeSchedule && loan.status === "disbursed"
+      ? (await memberFigures(db, loan.memberId, new Date())).balancePaise
+      : null;
 
   const rows: [string, string][] = [
     [text.borrower, loan.memberName],
@@ -63,6 +75,7 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
       : ([
           [text.fileCharge, formatRupees(loan.fileChargePaise)],
           [text.received, formatRupees(loan.netPaise!)],
+          [text.repays, formatRupees(loan.owedPaise!)],
         ] as [string, string][])),
   ];
 
@@ -187,6 +200,23 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
         />
       ) : null}
 
+      {loan.status === "approved" ? (
+        <section className="space-y-1" aria-label={text.schedule} data-testid="schedule-later">
+          <h2 className="font-serif text-lead">{text.schedule}</h2>
+          <p className="text-body">{text.setAtPayout}</p>
+          {loan.plannedMonthlyPaise !== null ? (
+            <p className="text-body text-ink-muted">
+              {fill(text.planned, { amount: formatRupees(loan.plannedMonthlyPaise) })}
+            </p>
+          ) : null}
+          {loan.firstDueOn ? (
+            <p className="text-body text-ink-muted">
+              {fill(text.firstChosen, { date: dmy(loan.firstDueOn) })}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
       {loan.installments.length > 0 ? (
         <section className="space-y-2" aria-label={text.schedule}>
           <h2 className="font-serif text-lead">{text.schedule}</h2>
@@ -200,6 +230,22 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
                 <span>{dmy(item.dueDate)}</span>
                 <span className="font-medium">{formatRupees(item.amountPaise)}</span>
                 <Badge tone={INSTALLMENT_TONE[item.status]}>{text.inst[item.status]}</Badge>
+                {item.movedFrom ? (
+                  <span className="w-full text-meta text-ink-muted">
+                    {fill(labels.schedule.movedFrom, { date: dmy(item.movedFrom) })}
+                  </span>
+                ) : null}
+                {loan.viewer.canChangeSchedule && item.status !== "paid" && item.paidPaise === 0 ? (
+                  <InstallmentActions
+                    loanId={loan.id}
+                    seq={item.seq}
+                    dueDate={item.dueDate}
+                    today={today}
+                    isLast={item.seq === loan.installments.length}
+                    labels={labels.schedule}
+                    common={labels.actions}
+                  />
+                ) : null}
                 {item.status !== "paid" && item.paidPaise > 0 ? (
                   <span className="w-full text-meta text-ink-muted">
                     {fill(text.instPaid, { amount: formatRupees(item.paidPaise) })}
@@ -218,6 +264,35 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
           viewer={{ id: session.memberId, role: session.role }}
           needsConfirmation={settings.requireMemberConfirmation}
         />
+      ) : null}
+
+      {loan.status === "disbursed" && loan.outstandingPaise > 0 ? (
+        <section
+          data-testid="payoff-card"
+          className="space-y-2 rounded-card border border-line bg-surface p-4"
+        >
+          <h2 className="font-serif text-lead">
+            {fill(labels.payoff.card, { amount: formatRupees(loan.outstandingPaise) })}
+          </h2>
+          <p className="text-body text-ink-muted">
+            {loan.pendingPaise > 0 ? labels.payoff.waiting : labels.payoff.cardBody}
+          </p>
+          {loan.viewer.canRecordRepayment && loan.pendingPaise === 0 ? (
+            <RecordRepayment
+              loanId={loan.id}
+              borrower={loan.memberName}
+              availablePaise={loan.outstandingPaise}
+              suggestedPaise={loan.outstandingPaise}
+              today={today}
+              earliest={loan.disbursedOn!}
+              needsConfirmation={settings.requireMemberConfirmation}
+              labels={labels.repay}
+              methods={messages.payments.methods}
+              common={labels.actions}
+              payoff={labels.payoff}
+            />
+          ) : null}
+        </section>
       ) : null}
 
       {loan.viewer.canRecordRepayment && loan.outstandingPaise > loan.pendingPaise ? (
@@ -242,6 +317,34 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
         <p className="text-body text-ink-muted">{text.own}</p>
       ) : null}
 
+      {snapshot ? (
+        <section
+          data-testid="borrower-snapshot"
+          className="space-y-2 rounded-card border border-line bg-surface p-4"
+        >
+          <h2 className="font-serif text-lead">{labels.snapshot.title}</h2>
+          <dl className="divide-y divide-line">
+            {(
+              [
+                [labels.snapshot.balance, formatRupees(snapshot.balancePaise)],
+                [labels.snapshot.dues, formatRupees(snapshot.unpaidDuesPaise)],
+                [labels.snapshot.fees, formatRupees(snapshot.unpaidLateFeesPaise)],
+                [
+                  labels.snapshot.loans,
+                  `${snapshot.loansTaken} (${snapshot.loansClosed} ${labels.snapshot.closed})`,
+                ],
+                [labels.snapshot.late, String(snapshot.latePaidInstallments)],
+              ] as [string, string][]
+            ).map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-3 py-2">
+                <dt className="text-ink-muted">{label}</dt>
+                <dd className="text-right">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+
       {loan.viewer.canDecide && balance !== null ? (
         <Decision
           loanId={loan.id}
@@ -251,7 +354,6 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
           startCount={Math.min(loan.installmentsRequested, settings.loanMaxInstallments ?? 60)}
           maxCount={settings.loanMaxInstallments ?? 60}
           today={today}
-          firstDue={addMonthsToDate(today, 1)}
           labels={labels.approve}
           common={labels.actions}
         />
@@ -266,6 +368,36 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
           today={today}
           earliest={istDate(loan.decidedAt!)}
           labels={labels.disburse}
+          common={labels.actions}
+        />
+      ) : null}
+
+      {loan.viewer.canChangeSchedule && memberBalance !== null && loan.outstandingPaise > 0 ? (
+        <MoneyActions
+          loanId={loan.id}
+          borrower={loan.memberName}
+          owedPaise={loan.outstandingPaise}
+          memberBalancePaise={memberBalance}
+          maxCount={settings.loanMaxInstallments ?? 60}
+          today={today}
+          labels={labels.restructure}
+          settle={labels.settle}
+          common={labels.actions}
+        />
+      ) : null}
+
+      {loan.viewer.canWithdraw ? (
+        <ApprovedActions
+          loanId={loan.id}
+          canEdit={loan.viewer.canEditApproval}
+          requestedPaise={loan.requestedPaise}
+          approvedPaise={loan.approvedPaise!}
+          installments={loan.installmentsApproved ?? loan.installmentsRequested}
+          firstDueOn={loan.firstDueOn}
+          balancePaise={balance}
+          maxCount={settings.loanMaxInstallments ?? 60}
+          today={today}
+          labels={labels.changeApproval}
           common={labels.actions}
         />
       ) : null}

@@ -135,6 +135,13 @@
     "proposal_vote": "{actor} ने वोट दिया",
     "proposal_result": "मतदान समाप्त हुआ और परिणाम दर्ज हुआ",
     "repayment_bulk_reject": "{actor} ने कई ऋण अदायगियाँ एक साथ अस्वीकार कीं",
-    "repayment_bulk_verify": "{actor} ने कई ऋण अदायगियाँ एक साथ सत्यापित कीं"
+    "repayment_bulk_verify": "{actor} ने कई ऋण अदायगियाँ एक साथ सत्यापित कीं",
+    "loan_installment_reschedule": "{actor} ने {subject} की ऋण किस्त की तारीख आगे की",
+    "loan_installment_skip": "{actor} ने {subject} की ऋण किस्त छोड़ी",
+    "repayment_payoff": "{actor} ने {subject} से पूरे ऋण का भुगतान, {amount}, दर्ज किया",
+    "loan_withdraw": "{actor} ने {subject} का स्वीकृत ऋण वापस लिया",
+    "loan_approval_edit": "{actor} ने {subject} का स्वीकृत ऋण बदला",
+    "loan_restructure": "{actor} ने {subject} के ऋण की किस्तें दोबारा बनाईं",
+    "loan_settle": "{actor} ने {subject} का ऋण उनकी शेष राशि से चुकता किया"
   }
 }

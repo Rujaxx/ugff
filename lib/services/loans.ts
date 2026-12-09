@@ -7,6 +7,7 @@ import {
   auditLog,
   cashEntries,
   loanFees,
+  installmentChanges,
   loanInstallments,
   loanRepayments,
   loans,
@@ -14,8 +15,13 @@ import {
 } from "@/lib/db/schema";
 import { fundBalance } from "@/lib/fund";
 import { AppError } from "@/lib/http/errors";
-import { FILE_CHARGE_PERCENT, fileChargeOf, netOf } from "@/lib/loan-fee";
-import { scheduleState, type InstallmentState } from "@/lib/loan-schedule";
+import { FILE_CHARGE_PERCENT, fileChargeOf, netOf, owedOf } from "@/lib/loan-fee";
+import {
+  addMonthsToDate,
+  equalSplit,
+  scheduleState,
+  type InstallmentState,
+} from "@/lib/loan-schedule";
 import { audit } from "@/lib/services/audit";
 import { lockFund } from "@/lib/services/cashbook";
 import { istDate, type Viewer } from "@/lib/services/dues";
@@ -82,11 +88,11 @@ export async function repaidByLoan(db: Db | Tx, loanIds: string[]): Promise<Map<
   return new Map(rows.map((r) => [r.loanId, Number(r.paid ?? 0)]));
 }
 
-/** Money still owed: only a disbursed loan owes anything. */
+/** Money still owed, the charge included: only a disbursed loan owes anything. */
 export const outstandingOf = (
   loan: Pick<LoanRow, "status" | "approvedPaise" | "fileChargePaise">,
   repaidPaise: number,
-): number => (loan.status === "disbursed" ? Math.max(0, netOf(loan) - repaidPaise) : 0);
+): number => (loan.status === "disbursed" ? Math.max(0, owedOf(loan) - repaidPaise) : 0);
 
 /** Ask for a loan. Limits apply only when the Chairman has set them. Tells the approver. */
 export async function requestLoan(
@@ -178,29 +184,29 @@ export async function cancelLoan(
   return updated!;
 }
 
-/** The schedule the approver sets: dates from today on, each later than the one before. */
-function checkSchedule(
-  installments: { dueDate: string; amountPaise: number }[],
-  approvedPaise: number,
+/** The date of the first installment when the Chairman chose none: a month after the payout. */
+export const defaultFirstDue = (disbursedOn: string): string => addMonthsToDate(disbursedOn, 1);
+
+/** What the approver sets: how many installments, and optionally when the first one falls. */
+export function checkApproval(
+  count: number,
+  netPaise: number,
+  firstDueOn: string | null,
   today: string,
-): void {
-  const ordered = installments.every(
-    (item, i) => item.dueDate >= today && (i === 0 || item.dueDate > installments[i - 1]!.dueDate),
-  );
-  if (!ordered) {
+) {
+  if (equalSplit(netPaise, count, "2000-01-01").length !== count) {
     throw new AppError(
       "invalid_input",
-      "Each due date must be after the one before, and not in the past.",
-      { field: "installments" },
+      "That amount cannot be split into that many installments.",
+      {
+        field: "installments",
+      },
     );
   }
-  const total = installments.reduce((sum, item) => sum + item.amountPaise, 0);
-  if (total !== approvedPaise) {
-    throw new AppError(
-      "installments_mismatch",
-      "The installments must add up exactly to the amount the member receives (approved minus the file charge).",
-      { field: "installments" },
-    );
+  if (firstDueOn !== null && firstDueOn < today) {
+    throw new AppError("invalid_input", "The first due date cannot be in the past.", {
+      field: "firstDueOn",
+    });
   }
 }
 
@@ -242,23 +248,17 @@ export async function decideLoan(
     }
     const fileCharge = fileChargeOf(data.approvedPaise);
     const settings = await getSettings(tx);
-    if (
-      settings.loanMaxInstallments !== null &&
-      data.installments.length > settings.loanMaxInstallments
-    ) {
+    if (settings.loanMaxInstallments !== null && data.installments > settings.loanMaxInstallments) {
       throw new AppError("limit_exceeded", "That is more installments than allowed.", {
         field: "installments",
       });
     }
-    checkSchedule(data.installments, data.approvedPaise - fileCharge, istDate(now));
+    checkApproval(data.installments, data.approvedPaise, data.firstDueOn ?? null, istDate(now));
     if (data.approvedPaise - fileCharge > (await fundBalance(tx))) {
       throw new AppError("insufficient_funds", "The fund does not hold that much today.", {
         field: "approvedPaise",
       });
     }
-    await tx
-      .insert(loanInstallments)
-      .values(data.installments.map((item, i) => ({ loanId: loan.id, seq: i + 1, ...item })));
   }
 
   const approved = data.decision === "approve";
@@ -268,6 +268,8 @@ export async function decideLoan(
       status: approved ? "approved" : "rejected",
       approvedPaise: approved ? data.approvedPaise : null,
       fileChargePaise: approved ? fileChargeOf(data.approvedPaise) : 0,
+      installmentsApproved: approved ? data.installments : null,
+      firstDueOn: approved ? (data.firstDueOn ?? null) : null,
       decidedBy: actor.id,
       decidedAt: now,
       decisionNote: data.note || null,
@@ -287,6 +289,7 @@ export async function decideLoan(
             approvedPaise: data.approvedPaise,
             fileChargePaise: fileChargeOf(data.approvedPaise),
             installments: data.installments,
+            firstDueOn: data.firstDueOn ?? null,
           }
         : { status: "rejected", note: data.note }),
       ...(loan.memberId === actor.id ? { selfDecision: true } : {}),
@@ -355,11 +358,26 @@ export async function disburseLoan(
   }
   const amountPaise = loan.approvedPaise!;
   const feePaise = loan.fileChargePaise;
+  const firstDue = loan.firstDueOn ?? defaultFirstDue(data.disbursedOn);
+  if (firstDue <= data.disbursedOn) {
+    throw new AppError(
+      "invalid_input",
+      "The first installment date is not after the payout date. Pay out earlier, or change the date first.",
+      { field: "disbursedOn" },
+    );
+  }
   if (amountPaise - feePaise > (await fundBalance(tx))) {
     throw new AppError("insufficient_funds", "The fund does not hold that much today.");
   }
 
   const reference = data.reference ?? null;
+  // The member repays the whole approved amount; the charge is in the installments.
+  const schedule = equalSplit(
+    amountPaise,
+    loan.installmentsApproved ?? loan.installmentsRequested,
+    firstDue,
+  );
+  await tx.insert(loanInstallments).values(schedule.map((item) => ({ loanId: loan.id, ...item })));
   const [updated] = await tx
     .update(loans)
     .set({
@@ -374,7 +392,7 @@ export async function disburseLoan(
   await postCash(tx, {
     account: accountFor(data.method),
     direction: "out",
-    amountPaise,
+    amountPaise: amountPaise - feePaise,
     category: "loan_out",
     sourceType: "loan",
     sourceId: loan.id,
@@ -383,24 +401,12 @@ export async function disburseLoan(
     createdBy: actor.id,
   });
   if (feePaise > 0) {
-    // The charge stays with UGFF: it is income, in the same account the loan left from.
-    const fee = await postCash(tx, {
-      account: accountFor(data.method),
-      direction: "in",
-      amountPaise: feePaise,
-      category: "file_charge",
-      sourceType: "loan",
-      sourceId: loan.id,
-      entryDate: data.disbursedOn,
-      narration: "Loan file charge",
-      createdBy: actor.id,
-    });
+    // Kept back from the payout, not a cash entry: it is income as the installments bring it in.
     await tx.insert(loanFees).values({
       loanId: loan.id,
       approvedPaise: amountPaise,
       percent: FILE_CHARGE_PERCENT,
       amountPaise: feePaise,
-      cashEntryId: fee,
     });
   }
   await audit.log(tx, {
@@ -414,6 +420,8 @@ export async function disburseLoan(
       amountPaise,
       fileChargePaise: feePaise,
       netPaise: amountPaise - feePaise,
+      installments: schedule.length,
+      firstDueOn: firstDue,
       method: data.method,
       reference,
       disbursedOn: data.disbursedOn,
@@ -442,7 +450,15 @@ export interface LoanListItem {
   /** The 5% file charge kept at payout, and what the member receives and repays. */
   fileChargePaise: number;
   netPaise: number | null;
+  /** What the member repays: the approved amount, the charge included. */
+  owedPaise: number | null;
   installmentsRequested: number;
+  /** What the approver set; the schedule is made at payout. */
+  installmentsApproved: number | null;
+  /** The Chairman's chosen first date, if any. */
+  firstDueOn: string | null;
+  /** Before payout: about what each installment will be. */
+  plannedMonthlyPaise: number | null;
   status: LoanStatus;
   createdAt: Date;
   disbursedOn: string | null;
@@ -457,7 +473,7 @@ export interface LoanListItem {
   /** Staff only, for loans still to be paid out: does the fund cover it today? */
   fundsAvailable: boolean | null;
   /** The schedule, with what has been paid against each line. */
-  installments: InstallmentState[];
+  installments: (InstallmentState & { movedFrom?: string | null })[];
 }
 
 const isStaff = (viewer: Viewer) => viewer.role !== "member";
@@ -520,7 +536,15 @@ async function toItems(
       approvedPaise: loan.approvedPaise,
       fileChargePaise: loan.fileChargePaise,
       netPaise: loan.approvedPaise === null ? null : netOf(loan),
+      owedPaise: loan.approvedPaise === null ? null : owedOf(loan),
       installmentsRequested: loan.installmentsRequested,
+      installmentsApproved: loan.installmentsApproved,
+      firstDueOn: loan.firstDueOn,
+      plannedMonthlyPaise:
+        loan.status === "approved" && loan.approvedPaise !== null && loan.installmentsApproved
+          ? (equalSplit(owedOf(loan), loan.installmentsApproved, "2000-01-01")[0]?.amountPaise ??
+            null)
+          : null,
       status: loan.status as LoanStatus,
       createdAt: loan.createdAt,
       disbursedOn: loan.disbursedOn,
@@ -606,6 +630,11 @@ export interface LoanDetail extends LoanListItem {
     canRecordRepayment: boolean;
     /** Chairman or Vice Chairman: may verify, reject and clear disputes on repayments. */
     canVerify: boolean;
+    /** An approved loan not yet paid out: the borrower or a leader may withdraw it. */
+    canWithdraw: boolean;
+    canEditApproval: boolean;
+    /** Chairman or Vice Chairman, on a loan being repaid. */
+    canChangeSchedule: boolean;
   };
 }
 
@@ -682,9 +711,20 @@ export async function getLoanDetail(
   const loan = row.loan;
   const requester = { id: loan.memberId, role: row.memberRole as Role };
   const staff = isStaff(viewer);
+  // Where an installment was moved to, the date it was moved from.
+  const moved = await db
+    .select({ fromDate: installmentChanges.fromDate, toDate: installmentChanges.toDate })
+    .from(installmentChanges)
+    .where(eq(installmentChanges.loanId, loan.id))
+    .orderBy(asc(installmentChanges.createdAt));
+  const movedFrom = new Map(moved.map((m) => [m.toDate, m.fromDate] as const));
 
   return {
     ...item!,
+    installments: item!.installments.map((i) => ({
+      ...i,
+      movedFrom: movedFrom.get(i.dueDate) ?? null,
+    })),
     payoutEntryId: await payoutEntry(db, loan),
     repayments: repayments.map(({ r, recorderName }) => ({
       id: r.id,
@@ -718,6 +758,12 @@ export async function getLoanDetail(
       canDisburse: loan.status === "approved" && staff,
       canRecordRepayment: loan.status === "disbursed" && staff,
       canVerify: viewer.role === "chairman" || viewer.role === "vice_chairman",
+      canWithdraw:
+        loan.status === "approved" && (loan.memberId === viewer.id || mayDecide(viewer, requester)),
+      canEditApproval: loan.status === "approved" && mayDecide(viewer, requester),
+      canChangeSchedule:
+        loan.status === "disbursed" &&
+        (viewer.role === "chairman" || viewer.role === "vice_chairman"),
     },
   };
 }

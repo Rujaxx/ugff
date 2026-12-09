@@ -135,6 +135,13 @@
     "proposal_vote": "{actor} voted",
     "proposal_result": "A vote ended and its result was recorded",
     "repayment_bulk_reject": "{actor} rejected several loan repayments together",
-    "repayment_bulk_verify": "{actor} verified several loan repayments together"
+    "repayment_bulk_verify": "{actor} verified several loan repayments together",
+    "loan_installment_reschedule": "{actor} moved a loan installment of {subject} to a later date",
+    "loan_installment_skip": "{actor} skipped a loan installment of {subject}",
+    "repayment_payoff": "{actor} recorded the payoff of the whole loan, {amount}, from {subject}",
+    "loan_withdraw": "{actor} withdrew the approved loan of {subject}",
+    "loan_approval_edit": "{actor} changed the approved loan of {subject}",
+    "loan_restructure": "{actor} restructured the loan of {subject}",
+    "loan_settle": "{actor} settled the loan of {subject} from their balance"
   }
 }

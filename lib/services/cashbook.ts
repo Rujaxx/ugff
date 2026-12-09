@@ -166,10 +166,10 @@ async function nameSources(db: Executor, entries: CashbookEntry[]): Promise<void
   }
 }
 
-/** Money lent and not yet repaid: what members received (approved minus the file charge) less verified repayments. */
+/** Money owed back: the approved amount (the file charge included) less verified repayments. */
 export async function loansOutstanding(db: Executor): Promise<number> {
   const result = await db.execute(
-    sql`select coalesce(sum(l.approved_paise - l.file_charge_paise - coalesce(r.repaid, 0)), 0) as outstanding
+    sql`select coalesce(sum(l.approved_paise - coalesce(r.repaid, 0)), 0) as outstanding
         from loans l
         left join (select loan_id, sum(amount_paise) as repaid from loan_repayments
                    where status = 'verified' group by loan_id) r on r.loan_id = l.id

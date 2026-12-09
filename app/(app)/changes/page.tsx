@@ -6,20 +6,10 @@ import { isLeader } from "@/lib/auth/roles";
 import { requireSession } from "@/lib/auth/server-session";
 import { getDb } from "@/lib/db/client";
 import { fill } from "@/lib/fill";
+import { describeChanges, type DescribeLabels } from "@/lib/held/describe";
 import { dmy } from "@/lib/format";
 import { loadMessages, toLocale } from "@/lib/i18n";
 import { listChanges, type ChangeItem } from "@/lib/services/held-changes";
-
-/** What a Vice Chairman sent, shown as the plain fields that were sent. */
-function fieldsOf(body: unknown): [string, string][] {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return [];
-  return Object.entries(body as Record<string, unknown>)
-    .filter(([, value]) => value !== null && value !== undefined && value !== "")
-    .map(([key, value]) => [
-      key,
-      typeof value === "object" ? JSON.stringify(value) : String(value),
-    ]);
-}
 
 /** The Chairman decides what a Vice Chairman sent; a Vice Chairman follows their own. */
 export default async function ChangesPage() {
@@ -31,6 +21,14 @@ export default async function ChangesPage() {
   const waiting = all.filter((c) => c.status === "pending" || c.status === "applying");
   const decided = all.filter((c) => c.status !== "pending" && c.status !== "applying");
   const routes = t.routes as Record<string, string>;
+  const described = await describeChanges(getDb(), all, {
+    fields: t.fields as Record<string, string>,
+    yes: t.yes,
+    no: t.no,
+    installments: t.installments,
+    items: t.items,
+    target: t.target,
+  } satisfies DescribeLabels);
 
   const card = (c: ChangeItem) => (
     <li key={c.id} className="space-y-2 px-4 py-3" data-testid="held-change">
@@ -53,11 +51,16 @@ export default async function ChangesPage() {
       <p className="text-meta text-ink-muted">
         {fill(t.by, { name: c.requestedBy.name })} · {dmy(c.createdAt.toISOString())}
       </p>
+      {described.get(c.id)?.target ? (
+        <p className="text-body" data-testid="held-target">
+          {described.get(c.id)?.target}
+        </p>
+      ) : null}
       <dl className="space-y-1 text-body">
-        {fieldsOf(c.body).map(([key, value]) => (
-          <div key={key} className="flex gap-2">
-            <dt className="text-ink-muted">{key}</dt>
-            <dd className="[overflow-wrap:anywhere]">{value}</dd>
+        {(described.get(c.id)?.lines ?? []).map((line) => (
+          <div key={line.label} className="flex gap-2">
+            <dt className="text-ink-muted">{line.label}</dt>
+            <dd className="[overflow-wrap:anywhere]">{line.value}</dd>
           </div>
         ))}
       </dl>

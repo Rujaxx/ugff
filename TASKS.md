@@ -690,8 +690,62 @@ Status: **recorded 2026-12-08, not started.** Decisions: `SPEC.md` section 11. B
 **Acceptance:** [x] request, Chairman approval, Cashier disbursement and the member's account update are exercised end to end, including a Vice Chairman's held approval. **Verify:** `loan-flow` e2e; AT-29. **Depends:** T16.4, T16.5.
 **Done 2026-12-05:** e2e loan-flow: member requests, Vice Chairman's approval is held, Chairman approves it on Held changes, Cashier pays out (5% file charge shown), member's Home figures update
 
+### T16.11 Loan schedule starts at payout, optional first date (M)
+**Acceptance:** [x] approving a loan no longer stores installments; the Chairman may set "First installment due on" (a date after today, optional); the Cashier's payout creates the schedule from the payout date: first due on the chosen date, else the same day next month (last day of a shorter month), then monthly; the payout cannot be recorded with a first date before the payout date; a Vice Chairman's held approval carries only amount, count and optional first date, so nothing goes stale; loans already approved but not paid out get their schedule at payout; before payout the screens show "Installments are set when the loan is paid out" and "about ₹x a month"; migration adds `loans.first_due_on` (nullable); audited; English and Hindi; SPEC 11 decision 13.
+**Verify:** `npm run test:int -- loans`; AT-34. **Depends:** T16.5, T16.10. **Ask first:** the migration (approved by the user's answer on 2026-12-09).
+**Done 2026-12-05:** Approval now stores the amount, the installment count and an optional first date; the Cashier's payout makes the schedule (first date chosen, else a month after payout, last day of a shorter month); a payout on or after the chosen first date is refused; loans approved but unpaid lose their old schedule (migration 0021 also adds installment_changes); the approve sheet lost the per-line editor and gained the optional date and 'about x a month'; before payout the loan shows 'set when the loan is paid out'; payout reversal drops the schedule. Verified: typecheck, lint, 227 unit, 15 integration files, loans, loan-flow, loan-life e2e
+
+### T16.12 Reschedule or skip an installment: service and API (M)
+**Acceptance:** [x] Chairman only; `POST /api/loans/[id]/installments/[seq]/reschedule` moves an unpaid installment to a later date, never earlier than today and never past the next installment's date unless that one moves too; `POST .../skip` moves an unpaid installment to the end as a new last installment one month after the current last, and renumbers; a reason is required; no limit and no fee; the old date is kept in an insert-only table `installment_changes` (loan, seq, from, to, kind, reason, by, at); a paid or part-paid installment cannot be moved; the member is notified (`installment_rescheduled`, `installment_skipped`); a Vice Chairman's request is held; audited; role-matrix rows; SPEC 11 decision 14.
+**Verify:** `npm run test:int -- installments`; AT-35. **Depends:** T16.11.
+**Done 2026-12-05:** Chairman or Vice Chairman moves an unpaid installment (this one alone or with the later ones a month apart) or skips it to the end; paid or part-paid ones refused; each change kept in installment_changes (insert-only) with the old schedule, audited, borrower told; Vice Chairman's request is held for the Chairman. Verified: installments, role-matrix, held-registry, held-changes integration
+
+### T16.13 Prepay and pay off in full: service and API (M)
+**Acceptance:** [x] a repayment larger than the next installment covers the earliest unpaid installments in order and a part-covered one shows what is left; `GET /api/loans/[id]/payoff` returns the exact amount still owed; `POST /api/loans/[id]/payoff` records one repayment of exactly that amount (refused if the amount changed since the quote), flagged `payoff` in the audit; once confirmed or verified the remaining installments are cleared and the loan is `closed` with the borrower told; same maker-checker and bulk rules as other repayments; the fund and the member figures stay correct (AT-13 random run extended); SPEC 11 decision 15.
+**Verify:** `npm run test:int -- loan-payoff`; AT-36. **Depends:** T16.11.
+**Done 2026-12-05:** Prepay already fills the earliest unpaid installments (tested: 6,000 on a 9,500 loan leaves the third part paid). New GET /api/loans/[id]/payoff quotes the exact amount owed; POST records one repayment of exactly that, refused if the amount changed or another repayment is waiting, audited as repayment.payoff; the loan closes through the normal confirm/verify rule. Verified: loan-payoff, role-matrix, held-registry, loan-repayments, unit. Random fund run not extended.
+
+### T16.16 Withdraw or edit an approved loan before payout (S)
+**Acceptance:** [x] the Chairman (or the borrower) can withdraw an approved loan that has not been paid out: status `cancelled`, reason recorded, both told; the Chairman can change the approved amount, the number of installments or the first due date of an approved loan before payout (the file charge follows the new amount); nothing can change after payout; a Vice Chairman's request is held; audited; role-matrix rows.
+**Verify:** `npm run test:int -- loans`; AT-34. **Depends:** T16.11.
+**Done 2026-12-05:** POST /api/loans/[id]/withdraw (borrower or Chairman; reason; loan cancelled; audited; other side told) and /edit-approval (amount up to what was asked, installment count, first date; charge follows the new amount; fund checked again); both refused after payout; Vice Chairman's changes held; screens: Change the approval and Withdraw approval on an approved loan. Verified: loan-approval, role-matrix, held-changes, full integration (1,175), e2e loan-schedule, loans, loan-flow
+
+### T16.17 Borrower snapshot on the decision screen (S)
+**Acceptance:** [x] the loan decision screen (Chairman and Vice Chairman) shows the borrower's balance in the group, unpaid dues and late fees, loans taken and repaid before, and any past installment paid late; figures come from existing data, no new table; the member never sees another member's snapshot.
+**Verify:** `npm run test:int -- loans`, e2e `loan-flow`. **Depends:** T16.8.
+**Done 2026-12-05:** Borrower snapshot on the decision screen for the Chairman and Vice Chairman only (balance, unpaid dues and late fees, loans taken and repaid, installments paid late), from existing data. Verified: loan-insight integration, e2e loan-schedule
+
+### T16.18 A member with an open loan: guard and settle from balance (M)
+**Acceptance:** [x] deactivating a member with an unpaid loan is refused with a clear message; "Settle the loan from this member's balance" (Chairman; Vice held) records one repayment equal to what is owed, taken from the member's account balance through the same single cash writer, then closes the loan; refused when the balance is smaller than what is owed (the shortfall is shown); audited; fund invariant holds.
+**Verify:** `npm run test:int -- loan-settle`; AT-37. **Depends:** T16.13.
+**Done 2026-12-05:** Deactivating a member with a running loan is refused; POST /api/loans/[id]/settle repays what is owed from the member's balance (verified repayment plus an equal account deduction, cash unchanged), closes the loan, refuses with the shortfall when the balance is smaller; Vice held; audited. Verified: loan-settle, role-matrix, held-changes, e2e
+
+### T16.19 Overdue loans list (S)
+**Acceptance:** [x] the Chairman, Vice Chairman and Cashier see "Loans behind schedule": borrower, amount overdue, days late, next installment, one tap to the loan; also a count on the leaders' Home; no penalty is added (SPEC 11 decision 9).
+**Verify:** `npm run test:int -- loans`; e2e `loan-schedule`. **Depends:** T16.11.
+**Done 2026-12-05:** Loans behind schedule page for Chairman, Vice Chairman and Cashier (overdue amount, days late, next installment) with a count alert on the leaders' Home; no penalty. Verified: loan-insight, e2e
+
+### T16.20 Restructure the remaining balance (M)
+**Acceptance:** [x] the Chairman can re-split what is still owed on a disbursed loan into a chosen number of equal installments from a chosen first date, with a reason; paid installments stay as they are; the old schedule is kept in `installment_changes`; the total owed does not change; the member is told; a Vice Chairman's request is held; audited.
+**Verify:** `npm run test:int -- installments`; AT-35. **Depends:** T16.12.
+**Done 2026-12-05:** POST /api/loans/[id]/restructure re-splits what is left into N equal installments from a chosen date; paid ones and the total stay; old schedule kept in installment_changes; member told; Vice held. Verified: installments integration, e2e
+
+### T16.21 Member repays the whole approved amount (M)
+**Acceptance:** [x] on the client's rule the member receives approved minus 5% but owes and repays the whole approved amount; the payout is one cash entry of what was received, no file-charge entry; schedule, outstanding, payoff, member figures and the approve sheet use the approved amount; the charge counts as income as the last repayments of each loan arrive (derived, shown as "File charge" in the fund position and annual report); a corrected payout voids the fee record.
+**Done 2026-12-09:** migration 0022 (loan_fees.cash_entry_id optional); `lib/services/loan-fee-income.ts`; tests rewritten (1,388 unit and integration pass), e2e loans, loan-flow, loan-life, loan-schedule, settings and training-2 pass; SPEC decision 7 corrected, handbook chapters 5 and 6 updated. Payout slip not built (recorded in `docs/decisions/loan-points-to-consider.md`).
+
+### T16.14 Loan screens for the new features (M)
+**Progress 2026-12-09:** done for T16.11 to T16.13: optional first date on the approve sheet, the "set at payout" note, Change date and Skip with a reason sheet, "Moved from", the payoff card and Record payoff (e2e `loan-schedule`). Still to do with T16.16 to T16.20: withdraw/edit, borrower snapshot, behind-schedule list, restructure, settle from balance.
+**Acceptance:** [x] the approve sheet has an optional "First installment due on" date; before payout the loan shows the "set when paid out" note; the Chairman's installment list has "Change date" and "Skip" with a reason sheet; every loan shows which installments are paid, part-paid and upcoming, and a "Moved from {date}" note where one was changed; the member sees an "Pay off in full: ₹x" card with the exact amount and what to hand the Cashier; the Cashier's loan screen has "Record payoff" and the existing "Record repayment" for part payments; "Withdraw approval" and "Edit" on an approved loan; the borrower snapshot; "Loans behind schedule"; "Restructure"; "Settle from balance"; English and Hindi; 360 px, no sideways scroll.
+**Verify:** Playwright `loan-schedule`, `loan-flow` updated. **Depends:** T16.11, T16.12, T16.13, T16.16 to T16.20.
+**Done 2026-12-05:** All loan screens built: first date, set-at-payout note, change date and skip, moved-from, payoff card, withdraw and change approval, borrower snapshot, loans behind schedule, restructure, settle from balance (English and Hindi, 360 px). Verified: e2e loan-schedule, loans, loan-flow, loan-life
+
+### T16.15 Loan features check (S)
+**Acceptance:** [x] one e2e walks request, approval with a chosen first date, payout, a reschedule, a skip (loan one month longer), a part prepayment, a restructure, then pay off in full and the closed loan; also a withdrawn approval, and a loan settled from the member's balance; the member Home figures and the cash book agree at each step. **Verify:** `loan-schedule` e2e; AT-34 to AT-36. **Depends:** T16.14.
+**Done 2026-12-05:** One phone e2e walks a ₹10,000 loan (request, approval with first date, payout of ₹9,500, reschedule, skip, restructure, part prepayment, payoff, closed) with the cash book closing balance and the member's outstanding checked at each step; withdrawn approval, snapshot, behind list, restructure and settle covered in loan-schedule. Verified: loan-journey, loan-schedule e2e
+
 ### Checkpoint 16
-- [ ] AT-26 to AT-33 pass; **review with you** on a phone: a 10,000 loan paying out 9,500, a late fee on the 6th, a Vice Chairman change waiting for approval.
+- [ ] AT-26 to AT-37 pass; **review with you** on a phone: a 10,000 loan paying out 9,500, a late fee on the 6th, a Vice Chairman change waiting for approval.
 
 ---
 

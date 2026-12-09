@@ -20,19 +20,8 @@ const secondary =
 const stepButton =
   "inline-flex size-12 items-center justify-center rounded-card border border-line disabled:opacity-40";
 
-interface Row {
-  dueDate: string;
-  amount: string;
-}
-
 const asText = (paise: number) =>
   paise % 100 === 0 ? String(paise / 100) : (paise / 100).toFixed(2);
-
-function split(paise: number | null, count: number, first: string): Row[] {
-  const plan = paise && first ? equalSplit(paise, count, first) : [];
-  if (plan.length === 0) return Array.from({ length: count }, () => ({ dueDate: "", amount: "" }));
-  return plan.map((i) => ({ dueDate: i.dueDate, amount: asText(i.amountPaise) }));
-}
 
 /** S16, for the approver of a waiting request: approve a schedule, reject, or leave it. */
 export function Decision({
@@ -43,7 +32,6 @@ export function Decision({
   startCount,
   maxCount,
   today,
-  firstDue,
   labels,
   common,
 }: {
@@ -54,7 +42,6 @@ export function Decision({
   startCount: number;
   maxCount: number;
   today: string;
-  firstDue: string;
   labels: (typeof en)["approve"];
   common: (typeof en)["actions"];
 }) {
@@ -64,49 +51,20 @@ export function Decision({
   const [kept, setKept] = useState(false);
   const [amount, setAmount] = useState(asText(startPaise));
   const [count, setCount] = useState(startCount);
-  const [first, setFirst] = useState(firstDue);
-  const [rows, setRows] = useState(() =>
-    split(startPaise ? startPaise - fileChargeOf(startPaise) : null, startCount, firstDue),
-  );
+  const [first, setFirst] = useState("");
   const [note, setNote] = useState("");
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const paise = parseRupees(amount);
-  const amounts = rows.map((r) => parseRupees(r.amount));
-  const total = amounts.reduce<number>((sum, a) => sum + (a ?? 0), 0);
   // The member repays only what they receive: the approved amount less the 5% file charge.
   const fee = paise ? fileChargeOf(paise) : 0;
   const net = paise ? paise - fee : null;
   const overBalance = net !== null && net > balancePaise;
   const overAsked = paise !== null && paise > requestedPaise;
-  const matches = net !== null && net > 0 && total === net && amounts.every((a) => a);
-  const datesInOrder = rows.every(
-    (r, i) => r.dueDate >= today && (i === 0 || r.dueDate > rows[i - 1]!.dueDate),
-  );
-
-  function resplit(next: { amount?: string; count?: number; first?: string }) {
-    const a = next.amount ?? amount;
-    const c = next.count ?? count;
-    const f = next.first ?? first;
-    setAmount(a);
-    setCount(c);
-    setFirst(f);
-    const approved = parseRupees(a);
-    setRows(split(approved ? approved - fileChargeOf(approved) : null, c, f));
-  }
-
-  /** Editing any line but the last moves the difference into the last one. */
-  function editAmount(index: number, text: string) {
-    const next = rows.map((r, i) => (i === index ? { ...r, amount: text } : r));
-    const last = next.length - 1;
-    if (index !== last && net !== null) {
-      const others = next.slice(0, last).reduce((sum, r) => sum + (parseRupees(r.amount) ?? 0), 0);
-      next[last] = { ...next[last]!, amount: net > others ? asText(net - others) : "0" };
-    }
-    setRows(next);
-  }
+  const monthly = paise ? (equalSplit(paise, count, "2000-01-01")[0]?.amountPaise ?? null) : null;
+  const dateOk = first === "" || first >= today;
 
   async function send(body: unknown) {
     if (busy) return;
@@ -130,8 +88,8 @@ export function Decision({
       setError(
         code === "insufficient_funds"
           ? labels.errFunds
-          : code === "installments_mismatch"
-            ? labels.errSum
+          : code === "invalid_input"
+            ? labels.errCount
             : code === "limit_exceeded"
               ? labels.errLimit
               : code === "wrong_state"
@@ -149,8 +107,8 @@ export function Decision({
 
   function review(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!matches) return setError(labels.errSum);
-    if (!datesInOrder) return setError(labels.errDates);
+    if (!paise || monthly === null) return setError(labels.errCount);
+    if (!dateOk) return setError(labels.errDates);
     setError(null);
     setAsking(true);
   }
@@ -211,7 +169,7 @@ export function Decision({
             id="approved"
             label={labels.amount}
             value={amount}
-            onChange={(value) => resplit({ amount: value })}
+            onChange={setAmount}
             hint={fill(labels.balance, { amount: formatRupees(balancePaise) })}
           />
           <div className="flex items-center justify-between gap-3">
@@ -221,7 +179,7 @@ export function Decision({
                 type="button"
                 aria-label={labels.fewer}
                 disabled={count <= 1}
-                onClick={() => resplit({ count: count - 1 })}
+                onClick={() => setCount(count - 1)}
                 className={stepButton}
               >
                 <Minus size={20} aria-hidden="true" />
@@ -231,7 +189,7 @@ export function Decision({
                 type="button"
                 aria-label={labels.more}
                 disabled={count >= maxCount}
-                onClick={() => resplit({ count: count + 1 })}
+                onClick={() => setCount(count + 1)}
                 className={stepButton}
               >
                 <Plus size={20} aria-hidden="true" />
@@ -244,48 +202,22 @@ export function Decision({
               type="date"
               min={today}
               value={first}
-              onChange={(e) => resplit({ first: e.target.value })}
+              onChange={(e) => setFirst(e.target.value)}
               className={inputClass}
             />
           </Field>
-          <button type="button" onClick={() => resplit({})} className={secondary}>
-            {labels.split}
-          </button>
-          <ol className="space-y-2">
-            {rows.map((row, index) => (
-              <li key={index} className="grid grid-cols-2 gap-2">
-                <input
-                  type="date"
-                  aria-label={fill(labels.dateLabel, { n: index + 1 })}
-                  min={today}
-                  value={row.dueDate}
-                  onChange={(e) =>
-                    setRows(
-                      rows.map((r, i) => (i === index ? { ...r, dueDate: e.target.value } : r)),
-                    )
-                  }
-                  className={inputClass}
-                />
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  aria-label={fill(labels.amountLabel, { n: index + 1 })}
-                  value={row.amount}
-                  onChange={(e) => editAmount(index, e.target.value)}
-                  className={`${inputClass} text-right`}
-                />
-              </li>
-            ))}
-          </ol>
-          <p
-            data-testid="split-total"
-            className={`text-body ${matches ? "text-ok" : "text-bad"}`}
-            aria-live="polite"
-          >
-            {fill(labels.total, { total: formatRupees(total), amount: formatRupees(net ?? 0) })}
-          </p>
+          <p className="text-meta text-ink-muted">{labels.firstDateHint}</p>
+          {monthly !== null ? (
+            <p data-testid="planned" className="text-body">
+              {fill(labels.planned, { amount: formatRupees(monthly) })}
+            </p>
+          ) : null}
           <p data-testid="file-charge" className="text-meta text-ink-muted">
-            {fill(labels.fileCharge, { fee: formatRupees(fee), net: formatRupees(net ?? 0) })}
+            {fill(labels.fileCharge, {
+              fee: formatRupees(fee),
+              net: formatRupees(net ?? 0),
+              amount: formatRupees(paise ?? 0),
+            })}
           </p>
           <Field id="decision-note" label={labels.note}>
             <textarea
@@ -314,10 +246,11 @@ export function Decision({
       <ConfirmSheet
         open={asking}
         title={fill(labels.confirmTitle, { amount: formatRupees(paise ?? 0), name: borrower })}
-        body={fill(labels.confirmBody, {
-          count,
-          date: rows[0]?.dueDate ? dmy(rows[0].dueDate) : "",
-        })}
+        body={
+          first
+            ? fill(labels.confirmBodyDate, { count, date: dmy(first) })
+            : fill(labels.confirmBody, { count })
+        }
         confirmLabel={labels.confirm}
         cancelLabel={common.cancel}
         busyLabel={common.working}
@@ -327,7 +260,8 @@ export function Decision({
             decision: "approve",
             approvedPaise: paise,
             note: note.trim() || undefined,
-            installments: rows.map((r, i) => ({ dueDate: r.dueDate, amountPaise: amounts[i] })),
+            installments: count,
+            ...(first ? { firstDueOn: first } : {}),
           })
         }
         onCancel={() => setAsking(false)}

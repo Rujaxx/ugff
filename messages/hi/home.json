@@ -83,7 +83,8 @@
     "title": "सूचनाएँ",
     "overdue": "{count, plural, one {# सदस्य} other {# सदस्य}} अतिदेय",
     "noAmount": "{count, plural, one {# सदस्य} other {# सदस्यों}} की कोई योगदान राशि नहीं",
-    "none": "कोई सूचना नहीं।"
+    "none": "कोई सूचना नहीं।",
+    "behind": "{count} ऋण समय से पीछे"
   },
   "chairman": {
     "members": "सदस्य",

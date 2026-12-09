@@ -316,6 +316,10 @@ export const loans = pgTable(
     decidedBy: uuid("decided_by").references(() => members.id, { onDelete: "restrict" }),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     decisionNote: text("decision_note"),
+    /** How many installments the approver set; the schedule itself is made at payout. */
+    installmentsApproved: integer("installments_approved"),
+    /** Optional: the Chairman's chosen date for the first installment. Otherwise a month after payout. */
+    firstDueOn: date("first_due_on", { mode: "string" }),
     disbursedOn: date("disbursed_on", { mode: "string" }),
     disbursedBy: uuid("disbursed_by").references(() => members.id, { onDelete: "restrict" }),
     disbursementMethod: text("disbursement_method"),
@@ -365,6 +369,38 @@ export const loanInstallments = pgTable(
     uniqueIndex("loan_installments_loan_seq_key").on(t.loanId, t.seq),
     check("loan_installments_seq_check", sql`${t.seq} > 0`),
     check("loan_installments_amount_check", sql`${t.amountPaise} > 0`),
+  ],
+);
+
+/** Every change to a loan's schedule after payout: a moved date, a skip, a restructure. Insert-only. */
+export const installmentChanges = pgTable(
+  "installment_changes",
+  {
+    id: id(),
+    loanId: uuid("loan_id")
+      .notNull()
+      .references(() => loans.id, { onDelete: "restrict" }),
+    /** reschedule, skip or restructure. */
+    kind: text("kind").notNull(),
+    /** The installment moved or skipped (its number before the change); null for a restructure. */
+    seq: integer("seq"),
+    fromDate: date("from_date", { mode: "string" }),
+    toDate: date("to_date", { mode: "string" }),
+    reason: text("reason").notNull(),
+    /** The schedule before the change, as a list of {seq, dueDate, amountPaise}. */
+    before: jsonb("before").notNull(),
+    changedBy: uuid("changed_by")
+      .notNull()
+      .references(() => members.id, { onDelete: "restrict" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("installment_changes_loan_idx").on(t.loanId, t.createdAt),
+    index("installment_changes_changed_by_idx").on(t.changedBy),
+    check(
+      "installment_changes_kind_check",
+      sql`${t.kind} in ('reschedule', 'skip', 'restructure')`,
+    ),
   ],
 );
 
@@ -808,8 +844,8 @@ export const loanFees = pgTable(
     approvedPaise: integer("approved_paise").notNull(),
     percent: integer("percent").notNull(),
     amountPaise: integer("amount_paise").notNull(),
-    // No foreign key: cash_entries is insert-only and must stay truncation-proof by its trigger.
-    cashEntryId: uuid("cash_entry_id").notNull(),
+    // Old rows only: the charge used to be a cash entry. Now it is income as installments arrive.
+    cashEntryId: uuid("cash_entry_id"),
     /** Set when the payout is corrected: the charge is taken back with it. */
     reversedAt: timestamp("reversed_at", { withTimezone: true }),
     createdAt: createdAt(),
