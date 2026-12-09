@@ -188,7 +188,12 @@ export async function cancelLoan(
 export const defaultFirstDue = (disbursedOn: string): string => addMonthsToDate(disbursedOn, 1);
 
 /** What the approver sets: how many installments, and optionally when the first one falls. */
-function checkApproval(count: number, netPaise: number, firstDueOn: string | null, today: string) {
+export function checkApproval(
+  count: number,
+  netPaise: number,
+  firstDueOn: string | null,
+  today: string,
+) {
   if (equalSplit(netPaise, count, "2000-01-01").length !== count) {
     throw new AppError(
       "invalid_input",
@@ -625,6 +630,9 @@ export interface LoanDetail extends LoanListItem {
     canRecordRepayment: boolean;
     /** Chairman or Vice Chairman: may verify, reject and clear disputes on repayments. */
     canVerify: boolean;
+    /** An approved loan not yet paid out: the borrower or a leader may withdraw it. */
+    canWithdraw: boolean;
+    canEditApproval: boolean;
     /** Chairman or Vice Chairman, on a loan being repaid. */
     canChangeSchedule: boolean;
   };
@@ -750,6 +758,9 @@ export async function getLoanDetail(
       canDisburse: loan.status === "approved" && staff,
       canRecordRepayment: loan.status === "disbursed" && staff,
       canVerify: viewer.role === "chairman" || viewer.role === "vice_chairman",
+      canWithdraw:
+        loan.status === "approved" && (loan.memberId === viewer.id || mayDecide(viewer, requester)),
+      canEditApproval: loan.status === "approved" && mayDecide(viewer, requester),
       canChangeSchedule:
         loan.status === "disbursed" &&
         (viewer.role === "chairman" || viewer.role === "vice_chairman"),

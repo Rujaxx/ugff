@@ -250,5 +250,24 @@
     "submit": "Record payoff",
     "stale": "The amount owed has changed. The screen has been refreshed.",
     "waiting": "A repayment is waiting. Settle it before paying off."
+  },
+  "changeApproval": {
+    "edit": "Change the approval",
+    "withdraw": "Withdraw approval",
+    "editTitle": "Change the approved loan",
+    "withdrawTitle": "Withdraw the approval",
+    "withdrawBody": "The loan is cancelled and nothing is paid out. The member can ask again.",
+    "amount": "Approved amount",
+    "asked": "Asked for {asked}. Group balance {balance}",
+    "count": "Number of installments",
+    "firstDate": "First installment due on (optional)",
+    "reason": "Why?",
+    "save": "Save changes",
+    "withdrawSubmit": "Withdraw approval",
+    "errAmount": "Enter an amount up to what was asked for.",
+    "errCount": "Enter a valid number of installments for that amount.",
+    "errDate": "The first date cannot be in the past.",
+    "errReason": "Write why.",
+    "errFunds": "The group balance is less than this loan pays out."
   }
 }

@@ -6,6 +6,8 @@ export const KNOWN_TYPES = [
   "loan_approved",
   "loan_rejected",
   "loan_to_disburse",
+  "loan_withdrawn",
+  "loan_approval_changed",
   "loan_disbursed",
   "loan_closed",
   "expense_requested",

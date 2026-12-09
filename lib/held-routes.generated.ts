@@ -36,8 +36,10 @@ export const HELD_ROUTES: Record<string, () => Promise<{ [method: string]: unkno
     import("@/app/api/loans/[id]/installments/[seq]/reschedule/route"),
   "POST /loans/[id]/installments/[seq]/skip": () =>
     import("@/app/api/loans/[id]/installments/[seq]/skip/route"),
+  "POST /loans/[id]/edit-approval": () => import("@/app/api/loans/[id]/edit-approval/route"),
   "POST /loans/[id]/payoff": () => import("@/app/api/loans/[id]/payoff/route"),
   "POST /loans/[id]/repayments": () => import("@/app/api/loans/[id]/repayments/route"),
+  "POST /loans/[id]/withdraw": () => import("@/app/api/loans/[id]/withdraw/route"),
   "POST /members": () => import("@/app/api/members/route"),
   "PATCH /members/[id]": () => import("@/app/api/members/[id]/route"),
   "POST /members/[id]/contribution-rules": () =>

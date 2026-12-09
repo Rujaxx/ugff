@@ -153,3 +153,27 @@ export type SkipInput = z.output<typeof skipSchema>;
 /** `POST /api/loans/:id/payoff`: pay the whole of what is owed. `amountPaise` is the quote shown. */
 export const payoffSchema = z.strictObject(repaymentShape).superRefine(needsReference);
 export type PayoffInput = z.output<typeof payoffSchema>;
+
+const approvalReason = z
+  .string({ error: "Write why." })
+  .trim()
+  .min(1, "Write why.")
+  .max(300, "Keep it under 300 characters.");
+
+/** `POST /api/loans/:id/withdraw`: take back an approval before the payout. */
+export const withdrawSchema = z.strictObject({ reason: approvalReason });
+export type WithdrawInput = z.output<typeof withdrawSchema>;
+
+/** `POST /api/loans/:id/edit-approval`: change an approved loan before the payout. */
+export const editApprovalSchema = z.strictObject({
+  approvedPaise: money,
+  installments: z
+    .number({ error: "Enter the number of installments." })
+    .int("Whole installments only.")
+    .min(1, "At least one installment.")
+    .max(60, "At most 60 installments."),
+  /** Leave out for "a month after the payout". */
+  firstDueOn: z.iso.date("Enter a date, like 2026-12-03.").nullish(),
+  reason: approvalReason,
+});
+export type EditApprovalInput = z.output<typeof editApprovalSchema>;

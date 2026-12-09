@@ -19,13 +19,16 @@ test.skip(!testUrl, "needs TEST_DATABASE_URL");
 let chairman: Person;
 let cashier: Person;
 let asha: Person;
+let ben: Person;
 let url = "";
+let approvedUrl = "";
 
 test.beforeAll(async () => {
   await freshDatabase();
   chairman = await addMember("Olive Chairman", "chairman");
   cashier = await addMember("Chetan Cashier", "cashier");
   asha = await addMember("Asha Verma");
+  ben = await addMember("Ben Dsouza");
   const today = istDate(new Date());
   const id = await withDb(async (db) => {
     await db.transaction((tx) =>
@@ -51,6 +54,20 @@ test.beforeAll(async () => {
         data: { method: "cash", disbursedOn: today },
       }),
     );
+    const second = await db.transaction((tx) =>
+      requestLoan(tx, {
+        actor: { id: ben.id, role: "member" },
+        data: { requestedPaise: 600_000, purpose: "School", installmentsRequested: 3 },
+      }),
+    );
+    await db.transaction((tx) =>
+      decideLoan(tx, {
+        actor: { id: chairman.id, role: "chairman" },
+        loanId: second.id,
+        data: { decision: "approve", approvedPaise: 600_000, installments: 3 },
+      }),
+    );
+    approvedUrl = `/loans/${second.id}`;
     return loan.id;
   });
   url = `/loans/${id}`;
@@ -104,4 +121,31 @@ test("the member sees the exact payoff, and the Cashier records it", async ({ pa
   await page.getByRole("dialog").getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(page.getByRole("main")).toContainText("Closed");
   await expect(page.getByTestId("outstanding")).toHaveText("₹0");
+});
+
+test("an approved loan can be changed by the Chairman and withdrawn by the borrower", async ({
+  page,
+}) => {
+  await signInAs(page, chairman);
+  await page.goto(approvedUrl);
+  await page.getByRole("button", { name: "Change the approval" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Approved amount").fill("4000");
+  await sheet.getByLabel("Number of installments").fill("4");
+  await sheet.getByRole("button", { name: "Save changes" }).click();
+  await expect(sheet).toContainText("Write why.");
+  await sheet.getByLabel("Why?").fill("Group agreed");
+  expect(await fitsWidth(page)).toBe(true);
+  await sheet.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByTestId("loan-amount")).toHaveText("₹4,000");
+  await expect(page.getByTestId("schedule-later")).toContainText("About ₹1,000 a month");
+
+  await signInAs(page, ben);
+  await page.goto(approvedUrl);
+  await expect(page.getByRole("button", { name: "Change the approval" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Withdraw approval" }).click();
+  await page.getByRole("dialog").getByLabel("Why?").fill("Not needed");
+  await page.getByRole("dialog").getByRole("button", { name: "Withdraw approval" }).click();
+  await expect(page.getByRole("main")).toContainText("Cancelled");
+  await expect(page.getByRole("button", { name: "Withdraw approval" })).toHaveCount(0);
 });

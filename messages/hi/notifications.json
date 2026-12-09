@@ -62,6 +62,8 @@
     "fine_paid": "आपका {amount} का जुर्माना जमा हुआ। रसीद {receiptNo}।",
     "fine_waived": "आपका {amount} का जुर्माना माफ़ किया गया।",
     "installment_rescheduled": "{amount} की ऋण किस्त {from} से बदलकर {to} कर दी गई।",
-    "installment_skipped": "{from} को देय {amount} की ऋण किस्त छोड़ी गई। अब वह ऋण के अंत में {to} को देय है।"
+    "installment_skipped": "{from} को देय {amount} की ऋण किस्त छोड़ी गई। अब वह ऋण के अंत में {to} को देय है।",
+    "loan_withdrawn": "{memberName} का {amount} का स्वीकृत ऋण वापस ले लिया गया। {reason}",
+    "loan_approval_changed": "आपका स्वीकृत ऋण बदलकर {amount} कर दिया गया। {reason}"
   }
 }

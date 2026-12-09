@@ -20,6 +20,7 @@ import { istDate } from "@/lib/services/dues";
 import { getLoanDetail } from "@/lib/services/loans";
 import { getSettings } from "@/lib/services/settings";
 import { Decision } from "./decision";
+import { ApprovedActions } from "./approved-actions";
 import { InstallmentActions } from "./installment-actions";
 import { RecordRepayment } from "./record-repayment";
 
@@ -329,6 +330,22 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
           today={today}
           earliest={istDate(loan.decidedAt!)}
           labels={labels.disburse}
+          common={labels.actions}
+        />
+      ) : null}
+
+      {loan.viewer.canWithdraw ? (
+        <ApprovedActions
+          loanId={loan.id}
+          canEdit={loan.viewer.canEditApproval}
+          requestedPaise={loan.requestedPaise}
+          approvedPaise={loan.approvedPaise!}
+          installments={loan.installmentsApproved ?? loan.installmentsRequested}
+          firstDueOn={loan.firstDueOn}
+          balancePaise={balance}
+          maxCount={settings.loanMaxInstallments ?? 60}
+          today={today}
+          labels={labels.changeApproval}
           common={labels.actions}
         />
       ) : null}
