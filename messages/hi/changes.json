@@ -73,7 +73,9 @@
     "POST /loans/[id]/installments/[seq]/reschedule": "ऋण की किस्त की तारीख आगे करें",
     "POST /loans/[id]/installments/[seq]/skip": "ऋण की किस्त छोड़ें",
     "POST /loans/[id]/withdraw": "स्वीकृत ऋण वापस लें",
-    "POST /loans/[id]/edit-approval": "स्वीकृत ऋण बदलें"
+    "POST /loans/[id]/edit-approval": "स्वीकृत ऋण बदलें",
+    "POST /loans/[id]/restructure": "ऋण की बची रकम की किस्तें दोबारा बनाएँ",
+    "POST /loans/[id]/settle": "सदस्य की शेष राशि से ऋण चुकता करें"
   },
   "fields": {
     "approvedPaise": "मंज़ूर रकम",

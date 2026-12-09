@@ -19,6 +19,7 @@ import { currentPeriod, istParts, monthKey } from "@/lib/dates";
 import type { Db, Tx } from "@/lib/db/client";
 import {
   contributionRules,
+  loans,
   dues,
   memberRoles,
   members,
@@ -149,6 +150,17 @@ export async function deactivateMember(
     throw new AppError("last_owner", "The Chairman cannot be deactivated.");
   }
 
+  const [running] = await tx
+    .select({ id: loans.id })
+    .from(loans)
+    .where(and(eq(loans.memberId, member.id), eq(loans.status, "disbursed")))
+    .limit(1);
+  if (running) {
+    throw new AppError(
+      "wrong_state",
+      "This member still owes a loan. Settle it from their balance, or have it repaid, first.",
+    );
+  }
   await tx
     .update(members)
     .set({ status: "inactive", updatedAt: now })

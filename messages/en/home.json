@@ -83,7 +83,8 @@
     "title": "Alerts",
     "overdue": "{count, plural, one {# member is} other {# members are}} overdue",
     "noAmount": "{count, plural, one {# member has} other {# members have}} no contribution amount",
-    "none": "No alerts."
+    "none": "No alerts.",
+    "behind": "{count, plural, one {# loan is} other {# loans are}} behind schedule"
   },
   "chairman": {
     "members": "Members",

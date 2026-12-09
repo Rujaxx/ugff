@@ -140,6 +140,8 @@
     "loan_installment_skip": "{actor} ने {subject} की ऋण किस्त छोड़ी",
     "repayment_payoff": "{actor} ने {subject} से पूरे ऋण का भुगतान, {amount}, दर्ज किया",
     "loan_withdraw": "{actor} ने {subject} का स्वीकृत ऋण वापस लिया",
-    "loan_approval_edit": "{actor} ने {subject} का स्वीकृत ऋण बदला"
+    "loan_approval_edit": "{actor} ने {subject} का स्वीकृत ऋण बदला",
+    "loan_restructure": "{actor} ने {subject} के ऋण की किस्तें दोबारा बनाईं",
+    "loan_settle": "{actor} ने {subject} का ऋण उनकी शेष राशि से चुकता किया"
   }
 }

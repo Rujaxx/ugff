@@ -6,8 +6,12 @@ import { createDb, type DbHandle, type Tx } from "@/lib/db/client";
 import { auditLog, installmentChanges, members, notifications } from "@/lib/db/schema";
 import { setOpeningBalance } from "@/lib/services/cashbook";
 import type { Viewer } from "@/lib/services/dues";
-import { recordRepayment, verifyRepayment } from "@/lib/services/loan-repayments";
-import { rescheduleInstallment, skipInstallment } from "@/lib/services/loan-installments";
+import { confirmRepayment, recordRepayment, verifyRepayment } from "@/lib/services/loan-repayments";
+import {
+  rescheduleInstallment,
+  restructureLoan,
+  skipInstallment,
+} from "@/lib/services/loan-installments";
 import { decideLoan, disburseLoan, getLoanDetail, requestLoan } from "@/lib/services/loans";
 import { resetDatabase } from "../helpers/db";
 
@@ -86,7 +90,8 @@ describe.skipIf(!testUrl)("moving and skipping installments (AT-35)", () => {
     chairman = await add("Olive", "chairman");
     vice = await add("Priya", "vice_chairman");
     cashier = await add("Chetan", "cashier");
-    for (const name of ["Asha", "Ben", "Cara", "Dev"]) people.push(await add(name, "member"));
+    for (const name of ["Asha", "Ben", "Cara", "Dev", "Eli"])
+      people.push(await add(name, "member"));
     await tx((t) =>
       setOpeningBalance(t, { actorId: chairman.id, cashPaise: 9_000_000, bankPaise: 0 }),
     );
@@ -245,6 +250,64 @@ describe.skipIf(!testUrl)("moving and skipping installments (AT-35)", () => {
       ),
     ).resolves.toBeDefined();
     await expect(move(id, 9, "2027-03-20")).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("restructures the rest into new installments, keeping the paid ones and the total", async () => {
+    const eli = people[4]!;
+    const id = await running(eli);
+    const LATER = new Date("2027-01-20T04:30:00.000Z");
+    const pay = async (amountPaise: number) => {
+      const { repayment } = await tx((t) =>
+        recordRepayment(t, {
+          actor: cashier,
+          loanId: id,
+          now: LATER,
+          data: { amountPaise, method: "cash", paidOn: "2027-01-20" },
+        }),
+      );
+      await tx((t) => confirmRepayment(t, { repaymentId: repayment.id, actor: eli, now: LATER }));
+    };
+    await pay(250_000);
+    await pay(100_000);
+    const redo = (over: Record<string, unknown> = {}, actor: Viewer = chairman) =>
+      tx((t) =>
+        restructureLoan(t, {
+          actor,
+          loanId: id,
+          now: LATER,
+          data: { installments: 3, firstDueOn: "2027-03-01", reason: "Group agreed", ...over },
+        }),
+      );
+    await expect(redo({ firstDueOn: "2027-01-01" })).rejects.toMatchObject({ field: "firstDueOn" });
+    await expect(redo({ firstDueOn: "2027-01-08" })).rejects.toMatchObject({ field: "firstDueOn" });
+    await expect(redo({ installments: 10_000_000 })).rejects.toBeDefined();
+    await expect(redo({}, cashier)).rejects.toMatchObject({ code: "forbidden" });
+    const fresh = await redo();
+    expect(fresh.map((i) => [i.seq, i.dueDate, i.amountPaise])).toEqual([
+      [1, "2027-01-08", 250_000],
+      [2, "2027-03-01", 250_000],
+      [3, "2027-04-01", 250_000],
+      [4, "2027-05-01", 250_000],
+    ]);
+    const detail = await getLoanDetail(handle.db, chairman, id, LATER);
+    expect(detail.installments.reduce((n, i) => n + i.amountPaise, 0)).toBe(1_000_000);
+    expect(detail.outstandingPaise).toBe(650_000);
+    expect(detail.installments.map((i) => [i.status, i.paidPaise])).toEqual([
+      ["paid", 250_000],
+      ["partial", 100_000],
+      ["due", 0],
+      ["due", 0],
+    ]);
+    const [change] = (
+      await handle.db.select().from(installmentChanges).where(eq(installmentChanges.loanId, id))
+    ).filter((c) => c.kind === "restructure");
+    expect(change).toMatchObject({ seq: null, toDate: "2027-03-01", reason: "Group agreed" });
+    expect((change!.before as unknown[]).length).toBe(4);
+    const told = await handle.db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.memberId, eli.id));
+    expect(told.some((n) => n.type === "loan_restructured")).toBe(true);
   });
 
   it("is append-only: a change cannot be edited or removed", async () => {

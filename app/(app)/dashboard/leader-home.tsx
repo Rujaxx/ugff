@@ -15,6 +15,7 @@ import { formatRupees } from "@/lib/money";
 import { fundView } from "@/lib/services/cashbook";
 import { overdueMembers, chairmanOverview, waitingFor } from "@/lib/services/dashboard";
 import { duesSummary, istDate } from "@/lib/services/dues";
+import { loansBehindSchedule } from "@/lib/services/loan-insight";
 
 /** S05 and S06: what is waiting, where the money is, and (Chairman) set-up and backup. */
 export async function LeaderHome({ session }: { session: Session }) {
@@ -26,10 +27,14 @@ export async function LeaderHome({ session }: { session: Session }) {
   const fund = await fundView(db, viewer);
   const overdue = await overdueMembers(db, now);
   const summary = await duesSummary(db, { viewer, now });
+  const behind = (await loansBehindSchedule(db, viewer, now)).length;
   const chairman = isLeader(session.role) ? await chairmanOverview(db, viewer, now) : null;
   const split = "cashPaise" in fund ? fund : null;
   const noAmount = summary.noAmountCount ?? 0;
   const alerts = [
+    behind > 0
+      ? { key: "behind", href: "/loans/behind", text: t("alerts.behind", { count: behind }) }
+      : null,
     overdue.length > 0
       ? { key: "overdue", href: "/dues", text: t("alerts.overdue", { count: overdue.length }) }
       : null,

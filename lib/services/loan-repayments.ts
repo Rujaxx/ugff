@@ -1,11 +1,15 @@
+import { randomUUID } from "node:crypto";
+import { formatRupees } from "@/lib/money";
 import { owedOf } from "@/lib/loan-fee";
 import { and, eq, sum } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db, Tx } from "@/lib/db/client";
-import { loanRepayments, loans, members } from "@/lib/db/schema";
+import { loanRepayments, loans, memberAdjustments, members } from "@/lib/db/schema";
 import { AppError } from "@/lib/http/errors";
 import { audit } from "@/lib/services/audit";
 import { istDate, type Viewer } from "@/lib/services/dues";
+import { lockFund } from "@/lib/services/cashbook";
+import { memberFigures } from "@/lib/services/member-figures";
 import {
   loanLink,
   lockLoan,
@@ -389,4 +393,97 @@ export async function payoffLoan(
     ip: input.ip,
   });
   return result;
+}
+
+/**
+ * Settle a loan from the member's own balance with the group. One repayment of exactly what is
+ * owed is posted as verified, and the same amount is deducted from the member's account, so cash
+ * does not move: the money was already in the fund as their contributions. The loan then closes.
+ * Refused when the balance is smaller than what is owed (the shortfall is in the message).
+ */
+export async function settleLoanFromBalance(
+  tx: Tx,
+  input: { actor: Actor; loanId: string; now?: Date; ip?: string | null },
+): Promise<{ repayment: RepaymentRow; owedPaise: number }> {
+  const now = input.now ?? new Date();
+  const { actor } = input;
+  if (actor.role !== "chairman" && actor.role !== "vice_chairman") {
+    throw new AppError("forbidden", "Only the Chairman or Vice Chairman can settle a loan.");
+  }
+  await lockFund(tx);
+  const loan = await lockLoan(tx, input.loanId);
+  if (loan.status !== "disbursed") {
+    throw new AppError("wrong_state", "Only a loan that is being repaid can be settled.");
+  }
+  if ((await waitingOn(tx, loan.id)) > 0) {
+    throw new AppError(
+      "wrong_state",
+      "A repayment is still waiting to be confirmed. Settle it first.",
+    );
+  }
+  const owed = await owedOn(tx, loan);
+  const { balancePaise } = await memberFigures(tx, loan.memberId, now);
+  if (balancePaise < owed) {
+    throw new AppError(
+      "insufficient_funds",
+      `The member's balance is short by ${formatRupees(owed - balancePaise)}.`,
+      { field: "balance" },
+    );
+  }
+  const today = istDate(now);
+  const name = await nameOf(tx, loan.memberId);
+  const adjustmentId = randomUUID();
+  const adjustEntry = await postCash(tx, {
+    account: "cash",
+    direction: "out",
+    amountPaise: owed,
+    category: "adjustment",
+    sourceType: "member_adjustment",
+    sourceId: adjustmentId,
+    entryDate: today,
+    narration: `Loan settled from ${name}'s balance`,
+    createdBy: actor.id,
+  });
+  await tx.insert(memberAdjustments).values({
+    id: adjustmentId,
+    memberId: loan.memberId,
+    direction: "debit",
+    amountPaise: owed,
+    reason: "Loan settled from balance",
+    account: "cash",
+    createdBy: actor.id,
+    cashEntryId: adjustEntry,
+  });
+  const [repayment] = (await tx
+    .insert(loanRepayments)
+    .values({
+      loanId: loan.id,
+      amountPaise: owed,
+      method: "cash",
+      paidOn: today,
+      status: "verified",
+      recordedBy: actor.id,
+      verifiedBy: actor.id,
+      verifiedAt: now,
+      verifiedVia: "staff",
+      receiptNo: await nextReceiptNo(tx, now),
+    })
+    .returning()) as [RepaymentRow];
+  await postRepayment(tx, repayment, loan, owed, { actorId: actor.id, ip: input.ip });
+  await audit.log(tx, {
+    actorId: actor.id,
+    action: "loan.settle",
+    entityType: "loans",
+    entityId: loan.id,
+    before: { status: "disbursed", owedPaise: owed },
+    after: { status: "closed", settledFromBalance: owed, repaymentId: repayment.id },
+    ip: input.ip,
+  });
+  await notify(tx, {
+    memberId: loan.memberId,
+    type: "loan_settled",
+    params: { amountPaise: owed },
+    link: loanLink(loan.id),
+  });
+  return { repayment, owedPaise: owed };
 }

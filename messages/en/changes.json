@@ -73,7 +73,9 @@
     "POST /loans/[id]/installments/[seq]/reschedule": "Move a loan installment to a later date",
     "POST /loans/[id]/installments/[seq]/skip": "Skip a loan installment",
     "POST /loans/[id]/withdraw": "Withdraw an approved loan",
-    "POST /loans/[id]/edit-approval": "Change an approved loan"
+    "POST /loans/[id]/edit-approval": "Change an approved loan",
+    "POST /loans/[id]/restructure": "Restructure the rest of a loan",
+    "POST /loans/[id]/settle": "Settle a loan from the member's balance"
   },
   "fields": {
     "approvedPaise": "Approved amount",

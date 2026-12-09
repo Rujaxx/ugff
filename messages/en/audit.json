@@ -140,6 +140,8 @@
     "loan_installment_skip": "{actor} skipped a loan installment of {subject}",
     "repayment_payoff": "{actor} recorded the payoff of the whole loan, {amount}, from {subject}",
     "loan_withdraw": "{actor} withdrew the approved loan of {subject}",
-    "loan_approval_edit": "{actor} changed the approved loan of {subject}"
+    "loan_approval_edit": "{actor} changed the approved loan of {subject}",
+    "loan_restructure": "{actor} restructured the loan of {subject}",
+    "loan_settle": "{actor} settled the loan of {subject} from their balance"
   }
 }

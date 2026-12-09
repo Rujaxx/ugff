@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { setOpeningBalance } from "@/lib/services/cashbook";
 import { decideLoan, disburseLoan, requestLoan } from "@/lib/services/loans";
 import { istDate } from "@/lib/services/dues";
+import { adjustAccount } from "@/lib/services/member-account";
 import {
   addMember,
   fitsWidth,
@@ -20,7 +21,13 @@ let chairman: Person;
 let cashier: Person;
 let asha: Person;
 let ben: Person;
+let cara: Person;
+let dan: Person;
+let eve: Person;
 let url = "";
+let requestedUrl = "";
+let danUrl = "";
+let eveUrl = "";
 let approvedUrl = "";
 
 test.beforeAll(async () => {
@@ -29,6 +36,9 @@ test.beforeAll(async () => {
   cashier = await addMember("Chetan Cashier", "cashier");
   asha = await addMember("Asha Verma");
   ben = await addMember("Ben Dsouza");
+  cara = await addMember("Cara Fernandes");
+  dan = await addMember("Dan Pereira");
+  eve = await addMember("Eve Dias");
   const today = istDate(new Date());
   const id = await withDb(async (db) => {
     await db.transaction((tx) =>
@@ -68,6 +78,70 @@ test.beforeAll(async () => {
       }),
     );
     approvedUrl = `/loans/${second.id}`;
+
+    const asChairman = { id: chairman.id, role: "chairman" as const };
+    const asCashier = { id: cashier.id, role: "cashier" as const };
+    const waiting = await db.transaction((tx) =>
+      requestLoan(tx, {
+        actor: { id: cara.id, role: "member" },
+        data: { requestedPaise: 300_000, purpose: "Shop", installmentsRequested: 3 },
+      }),
+    );
+    requestedUrl = `/loans/${waiting.id}`;
+    // Dan took a loan 60 days ago and has paid nothing: his first installment is overdue.
+    const back = new Date(Date.now() - 60 * 86_400_000);
+    const old = await db.transaction((tx) =>
+      requestLoan(tx, {
+        actor: { id: dan.id, role: "member" },
+        data: { requestedPaise: 600_000, purpose: "Stock", installmentsRequested: 3 },
+      }),
+    );
+    await db.transaction((tx) =>
+      decideLoan(tx, {
+        actor: asChairman,
+        loanId: old.id,
+        now: back,
+        data: { decision: "approve", approvedPaise: 600_000, installments: 3 },
+      }),
+    );
+    await db.transaction((tx) =>
+      disburseLoan(tx, {
+        actor: asCashier,
+        loanId: old.id,
+        now: back,
+        data: { method: "cash", disbursedOn: istDate(back) },
+      }),
+    );
+    danUrl = `/loans/${old.id}`;
+    // Eve has a running loan and enough in her balance to settle it.
+    const running = await db.transaction((tx) =>
+      requestLoan(tx, {
+        actor: { id: eve.id, role: "member" },
+        data: { requestedPaise: 400_000, purpose: "Repairs", installmentsRequested: 2 },
+      }),
+    );
+    await db.transaction((tx) =>
+      decideLoan(tx, {
+        actor: asChairman,
+        loanId: running.id,
+        data: { decision: "approve", approvedPaise: 400_000, installments: 2 },
+      }),
+    );
+    await db.transaction((tx) =>
+      disburseLoan(tx, {
+        actor: asCashier,
+        loanId: running.id,
+        data: { method: "cash", disbursedOn: today },
+      }),
+    );
+    await db.transaction((tx) =>
+      adjustAccount(tx, {
+        actor: asChairman,
+        memberId: eve.id,
+        data: { direction: "credit", amountPaise: 500_000, account: "cash", reason: "Savings" },
+      }),
+    );
+    eveUrl = `/loans/${running.id}`;
     return loan.id;
   });
   url = `/loans/${id}`;
@@ -148,4 +222,64 @@ test("an approved loan can be changed by the Chairman and withdrawn by the borro
   await page.getByRole("dialog").getByRole("button", { name: "Withdraw approval" }).click();
   await expect(page.getByRole("main")).toContainText("Cancelled");
   await expect(page.getByRole("button", { name: "Withdraw approval" })).toHaveCount(0);
+});
+
+test("the decider sees the borrower's record; the member does not", async ({ page }) => {
+  await signInAs(page, chairman);
+  await page.goto(requestedUrl);
+  const card = page.getByTestId("borrower-snapshot");
+  await expect(card).toContainText("Balance in the group");
+  await expect(card).toContainText("Installments paid late");
+  expect(await fitsWidth(page)).toBe(true);
+  await signInAs(page, cara);
+  await page.goto(requestedUrl);
+  await expect(page.getByTestId("borrower-snapshot")).toHaveCount(0);
+});
+
+test("loans behind schedule are listed for staff, and restructuring clears the delay", async ({
+  page,
+}) => {
+  await signInAs(page, chairman);
+  await page.goto("/dashboard");
+  await expect(page.getByRole("link", { name: /1 loan is behind schedule/ })).toBeVisible();
+  await page.goto("/loans/behind");
+  await expect(page.getByTestId("behind-card")).toHaveCount(1);
+  await expect(page.getByTestId("behind-card")).toContainText("Dan Pereira");
+  await expect(page.getByTestId("behind-card")).toContainText("days late");
+  expect(await fitsWidth(page)).toBe(true);
+  await signInAs(page, cashier);
+  await page.goto("/loans/behind");
+  await expect(page.getByTestId("behind-card")).toHaveCount(1);
+  await signInAs(page, asha);
+  await page.goto("/loans/behind");
+  await expect(page).toHaveURL(/forbidden/);
+
+  await signInAs(page, chairman);
+  await page.goto(danUrl);
+  await page.getByRole("button", { name: "Restructure the rest" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("New number of installments").fill("2");
+  const first = new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10);
+  await sheet.getByLabel("First new installment on").fill(first);
+  await sheet.getByRole("button", { name: "Restructure", exact: true }).click();
+  await expect(sheet).toContainText("Write why.");
+  await sheet.getByLabel("Why?").fill("Group agreed");
+  expect(await fitsWidth(page)).toBe(true);
+  await sheet.getByRole("button", { name: "Restructure", exact: true }).click();
+  await expect(page.getByTestId("installment")).toHaveCount(2);
+  await page.goto("/loans/behind");
+  await expect(page.getByTestId("behind-card")).toHaveCount(0);
+});
+
+test("a loan is settled from the member's balance, after a confirmation", async ({ page }) => {
+  await signInAs(page, chairman);
+  await page.goto(eveUrl);
+  await page.getByRole("button", { name: "Settle from member's balance" }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toContainText("₹4,000 is owed");
+  await expect(sheet).toContainText("₹5,000");
+  expect(await fitsWidth(page)).toBe(true);
+  await sheet.getByRole("button", { name: "Settle the loan" }).click();
+  await expect(page.getByRole("main")).toContainText("Closed");
+  await expect(page.getByTestId("outstanding")).toHaveText("₹0");
 });

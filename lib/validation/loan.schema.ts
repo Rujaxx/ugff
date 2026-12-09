@@ -177,3 +177,15 @@ export const editApprovalSchema = z.strictObject({
   reason: approvalReason,
 });
 export type EditApprovalInput = z.output<typeof editApprovalSchema>;
+
+/** `POST /api/loans/:id/restructure`: re-split what is still owed into new installments. */
+export const restructureSchema = z.strictObject({
+  installments: z
+    .number({ error: "Enter the number of installments." })
+    .int("Whole installments only.")
+    .min(1, "At least one installment.")
+    .max(60, "At most 60 installments."),
+  firstDueOn: z.iso.date("Enter the date of the first new installment, like 2026-12-03."),
+  reason: approvalReason,
+});
+export type RestructureInput = z.output<typeof restructureSchema>;

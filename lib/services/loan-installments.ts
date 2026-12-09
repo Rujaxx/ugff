@@ -1,14 +1,20 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Tx } from "@/lib/db/client";
 import { installmentChanges, loanInstallments } from "@/lib/db/schema";
 import { AppError } from "@/lib/http/errors";
 import { dmy } from "@/lib/format";
-import { addMonthsToDate, scheduleState, type PlannedInstallment } from "@/lib/loan-schedule";
+import {
+  addMonthsToDate,
+  equalSplit,
+  scheduleState,
+  type PlannedInstallment,
+} from "@/lib/loan-schedule";
 import { audit } from "@/lib/services/audit";
 import { istDate, type Viewer } from "@/lib/services/dues";
 import { loanLink, lockLoan, repaidByLoan } from "@/lib/services/loans";
 import { notify } from "@/lib/services/notifications";
-import type { RescheduleInput, SkipInput } from "@/lib/validation/loan.schema";
+import { getSettings } from "@/lib/services/settings";
+import type { RescheduleInput, RestructureInput, SkipInput } from "@/lib/validation/loan.schema";
 
 /**
  * Changes to the schedule of a loan being repaid (SPEC 11, decision 14). The group talks offline
@@ -213,6 +219,110 @@ export async function skipInstallment(
     memberId: loan.memberId,
     type: "installment_skipped",
     params: { amountPaise: item.amountPaise, from: dmy(item.dueDate), to: dmy(newDate) },
+    link: loanLink(loan.id),
+  });
+  return scheduleOf(tx, loan.id);
+}
+
+/**
+ * Re-split what is still owed into a new number of equal installments from a chosen date. The
+ * installments already paid in full stay as they are; the rest (a part-paid one included) are
+ * replaced, and the total owed does not change. The old schedule is kept in the history.
+ */
+export async function restructureLoan(
+  tx: Tx,
+  input: {
+    actor: Leader;
+    loanId: string;
+    data: RestructureInput;
+    now?: Date;
+    ip?: string | null;
+  },
+): Promise<PlannedInstallment[]> {
+  const now = input.now ?? new Date();
+  const { actor, data } = input;
+  mustBeLeader(actor);
+  const loan = await lockLoan(tx, input.loanId);
+  if (loan.status !== "disbursed") {
+    throw new AppError("wrong_state", "Only a loan that is being repaid can be restructured.");
+  }
+  const settings = await getSettings(tx);
+  if (settings.loanMaxInstallments !== null && data.installments > settings.loanMaxInstallments) {
+    throw new AppError("limit_exceeded", "That is more installments than allowed.", {
+      field: "installments",
+    });
+  }
+  if (data.firstDueOn < istDate(now)) {
+    throw new AppError("invalid_input", "The first new date cannot be in the past.", {
+      field: "firstDueOn",
+    });
+  }
+  const plan = await scheduleOf(tx, loan.id);
+  const repaid = (await repaidByLoan(tx, [loan.id])).get(loan.id) ?? 0;
+  const state = scheduleState(plan, repaid, istDate(now));
+  const kept = state.filter((i) => i.status === "paid");
+  const keptTotal = kept.reduce((n, i) => n + i.amountPaise, 0);
+  const keptLast = kept[kept.length - 1];
+  if (keptLast && data.firstDueOn <= keptLast.dueDate) {
+    throw new AppError("invalid_input", "The first new date must be after the last paid one.", {
+      field: "firstDueOn",
+    });
+  }
+  const remaining = plan.reduce((n, i) => n + i.amountPaise, 0) - keptTotal;
+  const fresh = equalSplit(remaining, data.installments, data.firstDueOn);
+  if (fresh.length !== data.installments) {
+    throw new AppError(
+      "invalid_input",
+      "That amount cannot be split into that many installments.",
+      { field: "installments" },
+    );
+  }
+  const stale = state.filter((i) => i.status !== "paid");
+  await tx.delete(loanInstallments).where(
+    and(
+      eq(loanInstallments.loanId, loan.id),
+      inArray(
+        loanInstallments.seq,
+        stale.map((i) => i.seq),
+      ),
+    ),
+  );
+  await tx.insert(loanInstallments).values(
+    fresh.map((item, k) => ({
+      loanId: loan.id,
+      seq: kept.length + k + 1,
+      dueDate: item.dueDate,
+      amountPaise: item.amountPaise,
+    })),
+  );
+  await tx.insert(installmentChanges).values({
+    loanId: loan.id,
+    kind: "restructure",
+    seq: null,
+    fromDate: stale[0]?.dueDate ?? data.firstDueOn,
+    toDate: data.firstDueOn,
+    reason: data.reason,
+    before: plan,
+    changedBy: actor.id,
+  });
+  await audit.log(tx, {
+    actorId: actor.id,
+    action: "loan.restructure",
+    entityType: "loans",
+    entityId: loan.id,
+    before: { installments: stale.length, remainingPaise: remaining },
+    after: {
+      installments: data.installments,
+      firstDueOn: data.firstDueOn,
+      remainingPaise: remaining,
+      reason: data.reason,
+    },
+    ip: input.ip,
+  });
+  await notify(tx, {
+    memberId: loan.memberId,
+    type: "loan_restructured",
+    params: { amountPaise: remaining, count: data.installments, first: dmy(data.firstDueOn) },
     link: loanLink(loan.id),
   });
   return scheduleOf(tx, loan.id);

@@ -17,10 +17,13 @@ import { loadMessages, toLocale } from "@/lib/i18n";
 import type { InstallmentStatus } from "@/lib/loan-schedule";
 import { formatRupees } from "@/lib/money";
 import { istDate } from "@/lib/services/dues";
+import { borrowerSnapshot } from "@/lib/services/loan-insight";
 import { getLoanDetail } from "@/lib/services/loans";
+import { memberFigures } from "@/lib/services/member-figures";
 import { getSettings } from "@/lib/services/settings";
 import { Decision } from "./decision";
 import { ApprovedActions } from "./approved-actions";
+import { MoneyActions } from "./money-actions";
 import { InstallmentActions } from "./installment-actions";
 import { RecordRepayment } from "./record-repayment";
 
@@ -52,6 +55,13 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
   const balance = loan.fundBalancePaise;
   const waiting = loan.status === "requested" || loan.status === "approved";
   const decider = session.role === "chairman" || session.role === "vice_chairman";
+  const viewer = { id: session.memberId, role: session.role };
+  const snapshot =
+    loan.viewer.canDecide && decider ? await borrowerSnapshot(db, viewer, loan.memberId) : null;
+  const memberBalance =
+    loan.viewer.canChangeSchedule && loan.status === "disbursed"
+      ? (await memberFigures(db, loan.memberId, new Date())).balancePaise
+      : null;
 
   const rows: [string, string][] = [
     [text.borrower, loan.memberName],
@@ -307,6 +317,34 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
         <p className="text-body text-ink-muted">{text.own}</p>
       ) : null}
 
+      {snapshot ? (
+        <section
+          data-testid="borrower-snapshot"
+          className="space-y-2 rounded-card border border-line bg-surface p-4"
+        >
+          <h2 className="font-serif text-lead">{labels.snapshot.title}</h2>
+          <dl className="divide-y divide-line">
+            {(
+              [
+                [labels.snapshot.balance, formatRupees(snapshot.balancePaise)],
+                [labels.snapshot.dues, formatRupees(snapshot.unpaidDuesPaise)],
+                [labels.snapshot.fees, formatRupees(snapshot.unpaidLateFeesPaise)],
+                [
+                  labels.snapshot.loans,
+                  `${snapshot.loansTaken} (${snapshot.loansClosed} ${labels.snapshot.closed})`,
+                ],
+                [labels.snapshot.late, String(snapshot.latePaidInstallments)],
+              ] as [string, string][]
+            ).map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-3 py-2">
+                <dt className="text-ink-muted">{label}</dt>
+                <dd className="text-right">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+
       {loan.viewer.canDecide && balance !== null ? (
         <Decision
           loanId={loan.id}
@@ -330,6 +368,20 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
           today={today}
           earliest={istDate(loan.decidedAt!)}
           labels={labels.disburse}
+          common={labels.actions}
+        />
+      ) : null}
+
+      {loan.viewer.canChangeSchedule && memberBalance !== null && loan.outstandingPaise > 0 ? (
+        <MoneyActions
+          loanId={loan.id}
+          borrower={loan.memberName}
+          owedPaise={loan.outstandingPaise}
+          memberBalancePaise={memberBalance}
+          maxCount={settings.loanMaxInstallments ?? 60}
+          today={today}
+          labels={labels.restructure}
+          settle={labels.settle}
           common={labels.actions}
         />
       ) : null}

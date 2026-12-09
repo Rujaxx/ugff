@@ -110,6 +110,8 @@ import { POST as loanSkip } from "@/app/api/loans/[id]/installments/[seq]/skip/r
 import { POST as loanPayoff } from "@/app/api/loans/[id]/payoff/route";
 import { POST as loanWithdraw } from "@/app/api/loans/[id]/withdraw/route";
 import { POST as loanEditApproval } from "@/app/api/loans/[id]/edit-approval/route";
+import { POST as loanRestructure } from "@/app/api/loans/[id]/restructure/route";
+import { POST as loanSettle } from "@/app/api/loans/[id]/settle/route";
 import { createSession, SESSION_COOKIE } from "@/lib/auth/session";
 import { loadConfig } from "@/lib/config";
 import { closeDb, createDb, type DbHandle } from "@/lib/db/client";
@@ -944,6 +946,20 @@ const MATRIX: Row[] = [
     method: "POST",
     path: `/api/loans/${ANY_UUID}/edit-approval`,
     handler: loanEditApproval as unknown as Handler,
+    allowed: ["chairman", "vice_chairman"],
+  },
+  {
+    file: "loans/[id]/restructure/route.ts",
+    method: "POST",
+    path: `/api/loans/${ANY_UUID}/restructure`,
+    handler: loanRestructure as unknown as Handler,
+    allowed: ["chairman", "vice_chairman"],
+  },
+  {
+    file: "loans/[id]/settle/route.ts",
+    method: "POST",
+    path: `/api/loans/${ANY_UUID}/settle`,
+    handler: loanSettle as unknown as Handler,
     allowed: ["chairman", "vice_chairman"],
   },
 ];
