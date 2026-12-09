@@ -42,7 +42,7 @@ describe.skipIf(!testUrl)("prepay and pay off (AT-36)", () => {
     return { id: row!.id, role };
   };
   const tx = <T>(fn: (t: Tx) => Promise<T>) => handle.db.transaction(fn);
-  /** 10,000 less 5% = 9,500 in four of 2,375, from 8 Jan 2027. */
+  /** 10,000 repaid (9,500 received) in four of 2,500, from 8 Jan 2027. */
   const running = async (who: Viewer) => {
     const loan = await tx((t) =>
       requestLoan(t, {
@@ -102,32 +102,32 @@ describe.skipIf(!testUrl)("prepay and pay off (AT-36)", () => {
     await settle(repayment.id, asha);
     const detail = await getLoanDetail(handle.db, cashier, id, LATER);
     expect(detail.installments.map((i) => [i.status, i.paidPaise])).toEqual([
-      ["paid", 237_500],
-      ["paid", 237_500],
-      ["partial", 125_000],
+      ["paid", 250_000],
+      ["paid", 250_000],
+      ["partial", 100_000],
       ["due", 0],
     ]);
-    expect(detail.outstandingPaise).toBe(350_000);
+    expect(detail.outstandingPaise).toBe(400_000);
   });
 
   it("quotes the exact amount owed and pays it off in one repayment that closes the loan", async () => {
     const id = await running(ben);
-    expect(await payoffQuote(handle.db, cashier, id)).toMatchObject({ owedPaise: 950_000 });
+    expect(await payoffQuote(handle.db, cashier, id)).toMatchObject({ owedPaise: 1_000_000 });
     await expect(payoffQuote(handle.db, ben, id)).rejects.toMatchObject({ code: "forbidden" });
     // A stale quote is refused.
     await expect(
-      tx((t) => payoffLoan(t, { actor: cashier, loanId: id, now: LATER, data: data(900_000) })),
+      tx((t) => payoffLoan(t, { actor: cashier, loanId: id, now: LATER, data: data(950_000) })),
     ).rejects.toMatchObject({ code: "wrong_state" });
     const { repayment } = await tx((t) =>
-      payoffLoan(t, { actor: cashier, loanId: id, now: LATER, data: data(950_000) }),
+      payoffLoan(t, { actor: cashier, loanId: id, now: LATER, data: data(1_000_000) }),
     );
     // Nothing waiting may be added on top, and the loan is not closed until verified.
     expect((await getLoanDetail(handle.db, cashier, id, LATER)).status).toBe("disbursed");
     await expect(payoffQuote(handle.db, cashier, id)).resolves.toMatchObject({
-      waitingPaise: 950_000,
+      waitingPaise: 1_000_000,
     });
     await expect(
-      tx((t) => payoffLoan(t, { actor: cashier, loanId: id, now: LATER, data: data(950_000) })),
+      tx((t) => payoffLoan(t, { actor: cashier, loanId: id, now: LATER, data: data(1_000_000) })),
     ).rejects.toMatchObject({ code: "wrong_state" });
     await settle(repayment.id, ben);
     const detail = await getLoanDetail(handle.db, cashier, id, LATER);

@@ -54,7 +54,7 @@
     "asked": "Asked for",
     "approved": "Approved",
     "fileCharge": "File charge (5%)",
-    "received": "Member receives and repays",
+    "received": "Member receives",
     "borrower": "Borrower",
     "purpose": "Purpose",
     "installmentsAsked": "Installments asked",
@@ -87,7 +87,8 @@
     "noRepayments": "No repayments yet.",
     "setAtPayout": "The installments are set when the loan is paid out.",
     "planned": "About {amount} a month",
-    "firstChosen": "First installment due {date}"
+    "firstChosen": "First installment due {date}",
+    "repays": "Member repays (charge included)"
   },
   "actions": {
     "cancel": "Cancel",
@@ -113,7 +114,7 @@
     "fewer": "Remove an installment",
     "more": "Add an installment",
     "firstDate": "First installment due on (optional)",
-    "fileCharge": "File charge {fee} (5%) is kept. The member receives {net} and repays that.",
+    "fileCharge": "File charge {fee} (5%) is kept back from the payout. The member receives {net} and repays {amount}, so the charge is paid through the installments.",
     "note": "Note (optional)",
     "submit": "Approve {amount}",
     "confirmTitle": "Approve {amount} for {name}?",

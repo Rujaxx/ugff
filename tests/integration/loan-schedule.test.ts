@@ -94,12 +94,12 @@ describe.skipIf(!testUrl)("loan schedule starts at payout (AT-34)", () => {
     const id = await approved(people[0]!);
     expect(await scheduleOf(id)).toEqual([]);
     await pay(id, "2026-12-08");
-    // 10,000 less 5% is 9,500 over four: whole rupees, the last takes the rest.
+    // 10,000 is repaid (9,500 is received, the 5% is in the installments): four of 2,500.
     expect(await scheduleOf(id)).toEqual([
-      ["2027-01-08", 237_500],
-      ["2027-02-08", 237_500],
-      ["2027-03-08", 237_500],
-      ["2027-04-08", 237_500],
+      ["2027-01-08", 250_000],
+      ["2027-02-08", 250_000],
+      ["2027-03-08", 250_000],
+      ["2027-04-08", 250_000],
     ]);
   });
 

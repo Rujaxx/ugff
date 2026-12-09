@@ -1,4 +1,5 @@
 import { netOf } from "@/lib/loan-fee";
+import { feeCollectedBetween } from "@/lib/services/loan-fee-income";
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { currentPeriod, monthKey } from "@/lib/dates";
 import type { Db, Tx } from "@/lib/db/client";
@@ -267,7 +268,7 @@ export async function fundPositionReport(
         coalesce(sum(${signed}) filter (where ${upTo} and c.account = 'cash'), 0) as cash,
         coalesce(sum(${signed}) filter (where ${upTo} and c.account = 'bank'), 0) as bank,
         coalesce(-sum(${signed}) filter
-          (where ${upTo} and c.category in ('loan_out', 'loan_back', 'file_charge')), 0) as lent
+          (where ${upTo} and c.category in ('loan_out', 'loan_back')), 0) as lent
       from cash_entries c`)
   ).rows[0] as Record<string, unknown>;
 
@@ -288,6 +289,23 @@ export async function fundPositionReport(
     )
   ).rows as { category: string; amount: unknown }[];
 
+  // `loan_back` holds whole repayments; the last part of a loan's repayments is its file charge.
+  const charge = await feeCollectedBetween(db, { from: input.from, to: input.to });
+  // What members still owe counts the charge of every loan paid out by then, until it is repaid.
+  const chargesOnLoans = Number(
+    (
+      await db.execute(
+        sql`select coalesce(sum(file_charge_paise), 0) as fee from loans
+            where status in ('disbursed', 'closed')
+              and ${input.to ? sql`disbursed_on <= ${input.to}` : sql`true`}`,
+      )
+    ).rows[0]?.fee ?? 0,
+  );
+  const categories = byKind.map((r) => ({
+    category: r.category,
+    netPaise: num(r.net) - (r.category === "loan_back" ? charge : 0),
+  }));
+  if (charge !== 0) categories.push({ category: "file_charge", netPaise: charge });
   const broughtForwardPaise = num(totals.brought);
   const inPaise = num(totals.total_in);
   const outPaise = num(totals.total_out);
@@ -302,9 +320,9 @@ export async function fundPositionReport(
     closingPaise: broughtForwardPaise + inPaise - outPaise,
     cashPaise: num(totals.cash),
     bankPaise: num(totals.bank),
-    loansOutstandingPaise: num(totals.lent),
-    categories: byKind
-      .map((r) => ({ category: r.category, netPaise: num(r.net) }))
+    loansOutstandingPaise: num(totals.lent) + chargesOnLoans,
+    categories: categories
+      .filter((r) => r.netPaise !== 0)
       .sort((a, b) => CASH_CATEGORIES.indexOf(a.category) - CASH_CATEGORIES.indexOf(b.category)),
     expenses,
     expensesPaise: expenses.reduce((n, e) => n + e.amountPaise, 0),

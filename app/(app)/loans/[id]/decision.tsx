@@ -63,7 +63,7 @@ export function Decision({
   const net = paise ? paise - fee : null;
   const overBalance = net !== null && net > balancePaise;
   const overAsked = paise !== null && paise > requestedPaise;
-  const monthly = net ? (equalSplit(net, count, "2000-01-01")[0]?.amountPaise ?? null) : null;
+  const monthly = paise ? (equalSplit(paise, count, "2000-01-01")[0]?.amountPaise ?? null) : null;
   const dateOk = first === "" || first >= today;
 
   async function send(body: unknown) {
@@ -213,7 +213,11 @@ export function Decision({
             </p>
           ) : null}
           <p data-testid="file-charge" className="text-meta text-ink-muted">
-            {fill(labels.fileCharge, { fee: formatRupees(fee), net: formatRupees(net ?? 0) })}
+            {fill(labels.fileCharge, {
+              fee: formatRupees(fee),
+              net: formatRupees(net ?? 0),
+              amount: formatRupees(paise ?? 0),
+            })}
           </p>
           <Field id="decision-note" label={labels.note}>
             <textarea

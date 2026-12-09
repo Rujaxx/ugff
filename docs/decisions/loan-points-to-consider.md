@@ -22,3 +22,14 @@ Raised during the loan review on 2026-12-09 and left out on purpose, to keep the
 ## Built in this batch (for reference)
 
 Schedule starts at payout with an optional first date (T16.11); reschedule and skip, Chairman only, no limit, no fee (T16.12); prepay and pay off in full (T16.13); withdraw an approval before payout and edit it (T16.16); the borrower snapshot on the decision screen (T16.17); a member with an open loan cannot be deactivated unsettled, and a loan can be settled from the member's balance (T16.18); an overdue-loans list (T16.19); restructure the remaining balance (T16.20).
+
+## Accounting points raised 2026-12-09 (CA view), not built
+
+| Point | Note |
+|---|---|
+| Fee policy in writing | Not refunded on early payoff (assumed); not charged again on reschedule, skip or restructure; rate stored per loan so a change is not retroactive. |
+| Payout slip | Sanctioned 10,000, file charge 500, received 9,500, to repay 10,000. Bring back first among the skipped items. |
+| Write-off of a bad loan | Chairman-approved write-off to an expense line; today a loan never repaid stays outstanding. |
+| Who owns the fee income | Stays in the common fund, or shared at year end: a group decision, the books work either way. |
+| Tax and legal status | A registered society, trust or company may have GST or income-tax questions on a regular fee; ask the group's own CA. |
+| Fee rounding | Fee is rounded half up to the paise; check odd amounts. |

@@ -64,7 +64,7 @@ test("ask, approve from Approvals, and pay out from the Cashier home", async ({ 
   await page.getByTestId("loan-card").click();
   await page.getByRole("button", { name: "Record disbursement" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Record payout" }).click();
-  await expect(page.getByTestId("outstanding")).toHaveText("₹5,700");
+  await expect(page.getByTestId("outstanding")).toHaveText("₹6,000");
 });
 
 test("the Cashier records, the borrower confirms", async ({ page }) => {
@@ -74,11 +74,11 @@ test("the Cashier records, the borrower confirms", async ({ page }) => {
   const sheet = page.getByRole("dialog", { name: "Repayment from Asha Verma" });
   await sheet.getByLabel("Amount").fill("7000");
   await sheet.getByRole("button", { name: "Record repayment" }).click();
-  await expect(sheet).toContainText("Enter an amount up to ₹5,700.");
+  await expect(sheet).toContainText("Enter an amount up to ₹6,000.");
   await sheet.getByLabel("Amount").fill("1000");
   await sheet.getByRole("button", { name: "Record repayment" }).click();
   await expect(page.getByTestId("repayment")).toContainText("Waiting for Asha Verma to confirm.");
-  await expect(page.getByTestId("outstanding")).toHaveText("₹5,700");
+  await expect(page.getByTestId("outstanding")).toHaveText("₹6,000");
 
   await signInAs(page, asha);
   await page.goto(url);
@@ -86,7 +86,7 @@ test("the Cashier records, the borrower confirms", async ({ page }) => {
   expect(await fitsWidth(page)).toBe(true);
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Confirm", exact: true }).click();
-  await expect(page.getByTestId("outstanding")).toHaveText("₹4,700");
+  await expect(page.getByTestId("outstanding")).toHaveText("₹5,000");
   expect(await fitsWidth(page)).toBe(true);
 });
 
@@ -95,17 +95,17 @@ test("a repayment round, verified from Approvals, closes the loan", async ({ pag
   await page.goto("/loans");
   await page.getByRole("link", { name: "Repayment round" }).click();
   await page.getByRole("checkbox", { name: "Select Asha Verma" }).check();
-  await page.getByLabel("Amount from Asha Verma").fill("4700");
+  await page.getByLabel("Amount from Asha Verma").fill("5000");
   expect(await fitsWidth(page)).toBe(true);
-  await page.getByRole("button", { name: "Record 1 · ₹4,700" }).click();
+  await page.getByRole("button", { name: "Record 1 · ₹5,000" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Record", exact: true }).click();
   await expect(page.getByRole("main")).toContainText("1 recorded, 0 not recorded.");
   await expect(page.getByRole("main")).toContainText("No loan is waiting for a repayment.");
 
   await signInAs(page, chairman);
   await page.goto("/approvals?type=repayment");
-  await page.getByRole("checkbox", { name: "Select ₹4,700 from Asha Verma" }).check();
-  await page.getByRole("button", { name: "Verify 1 · ₹4,700" }).click();
+  await page.getByRole("checkbox", { name: "Select ₹5,000 from Asha Verma" }).check();
+  await page.getByRole("button", { name: "Verify 1 · ₹5,000" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Verify", exact: true }).click();
   await expect(page.getByTestId("approval-report")).toContainText("1 verified, 0 not changed.");
 

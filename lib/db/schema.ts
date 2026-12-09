@@ -844,8 +844,8 @@ export const loanFees = pgTable(
     approvedPaise: integer("approved_paise").notNull(),
     percent: integer("percent").notNull(),
     amountPaise: integer("amount_paise").notNull(),
-    // No foreign key: cash_entries is insert-only and must stay truncation-proof by its trigger.
-    cashEntryId: uuid("cash_entry_id").notNull(),
+    // Old rows only: the charge used to be a cash entry. Now it is income as installments arrive.
+    cashEntryId: uuid("cash_entry_id"),
     /** Set when the payout is corrected: the charge is taken back with it. */
     reversedAt: timestamp("reversed_at", { withTimezone: true }),
     createdAt: createdAt(),

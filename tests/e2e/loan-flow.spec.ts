@@ -62,7 +62,7 @@ test("a loan goes from the member through the Chairman's approval to the Cashier
   await page.goto(url);
   await page.getByRole("button", { name: "Record disbursement" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Record payout" }).click();
-  await expect(page.getByTestId("outstanding")).toHaveText("₹9,500");
+  await expect(page.getByTestId("outstanding")).toHaveText("₹10,000");
   await expect(page.getByRole("main")).toContainText("File charge (5%)");
 
   await signInAs(page, asha);
@@ -70,6 +70,6 @@ test("a loan goes from the member through the Chairman's approval to the Cashier
   await expect(page.getByTestId("fig-loan-taken")).toContainText("₹10,000");
   await expect(page.getByTestId("fig-applications")).toContainText("1");
   await expect(page.getByTestId("fig-approved")).toContainText("1");
-  await expect(page.getByTestId("fig-emi-amount")).toContainText("₹9,500");
+  await expect(page.getByTestId("fig-emi-amount")).toContainText("₹10,000");
   expect(await fitsWidth(page)).toBe(true);
 });

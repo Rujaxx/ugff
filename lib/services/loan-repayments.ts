@@ -1,4 +1,4 @@
-import { netOf } from "@/lib/loan-fee";
+import { owedOf } from "@/lib/loan-fee";
 import { and, eq, sum } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db, Tx } from "@/lib/db/client";
@@ -91,7 +91,7 @@ async function postRepayment(
   await notify(tx, {
     memberId: loan.memberId,
     type: "loan_closed",
-    params: { amountPaise: netOf(loan) },
+    params: { amountPaise: owedOf(loan) },
     link: loanLink(loan.id),
   });
   return { outstandingPaise: 0, loanClosed: true };

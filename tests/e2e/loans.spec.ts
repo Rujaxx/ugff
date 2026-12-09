@@ -102,7 +102,7 @@ test("the Vice Chairman approves with an equal split and the Cashier pays it out
   await sheet.getByRole("button", { name: "Remove an installment" }).click();
   await sheet.getByRole("button", { name: "Remove an installment" }).click();
   await sheet.getByRole("button", { name: "Remove an installment" }).click();
-  await expect(sheet.getByTestId("planned")).toContainText("About ₹2,850 a month");
+  await expect(sheet.getByTestId("planned")).toContainText("About ₹3,000 a month");
   await expect(sheet.getByTestId("file-charge")).toContainText("File charge ₹450");
   const first = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10);
   await sheet.getByLabel("First installment due on (optional)").fill(first);
@@ -119,7 +119,7 @@ test("the Vice Chairman approves with an equal split and the Cashier pays it out
   await page.getByRole("button", { name: "Record disbursement" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Record payout" }).click();
   await expect(page.getByRole("main")).toContainText("Being repaid");
-  await expect(page.getByTestId("outstanding")).toHaveText("₹8,550");
+  await expect(page.getByTestId("outstanding")).toHaveText("₹9,000");
   await expect(page.getByTestId("installment")).toHaveCount(3);
   const [y, m, d] = first.split("-");
   await expect(page.getByTestId("installment").first()).toContainText(`${d}-${m}-${y}`);

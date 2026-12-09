@@ -215,7 +215,7 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
       expect(register.totals).toEqual({
         lentPaise: 285000,
         repaidPaise: 50000,
-        outstandingPaise: 235000,
+        outstandingPaise: 250000,
       });
       const fund = await fundPositionReport(handle.db, { viewer: vice_chairman });
       expect(fund.loansOutstandingPaise).toBe(register.totals.outstandingPaise);
@@ -224,7 +224,7 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
         approvedPaise: 200000,
         fileChargePaise: 10000,
         repaidPaise: 50000,
-        outstandingPaise: 140000,
+        outstandingPaise: 150000,
       });
       expect(row.nextDue).not.toBeNull();
       const closed = await loanRegisterReport(handle.db, {
@@ -305,10 +305,10 @@ describe.skipIf(!testUrl)("more reports (AT-20)", () => {
       expect(nov.collectedPaise).toBe(100000);
       expect(dec).toMatchObject({
         collectedPaise: 50000,
-        loansOutPaise: 200000,
+        loansOutPaise: 190000,
         loansRepaidPaise: 80000,
         expensesPaise: 30000,
-        incomePaise: 17000, // interest 7,000 and the 10,000 file charge
+        incomePaise: 7000, // interest only: the 10,000 charge comes in with the last repayments
         otherPaise: 5_000_000, // the opening balance, dated today
       });
       const fund = await fundPositionReport(handle.db, { viewer: chairman, to: "2026-12-31" });

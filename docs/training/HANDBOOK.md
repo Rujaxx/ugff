@@ -469,7 +469,7 @@ Loans are interest-free. One person can have **one active loan at a time**. A lo
 
 **What you should see (Chairman):** the loan becomes **Approved**. The Cashier is notified to pay out.
 
-**Money rule:** the **5% file charge** is worked out on the **final approved amount**, not on what the member asked for. If you approve less, the charge shrinks with it.
+**Money rule:** the **5% file charge** is worked out on the **final approved amount**, not on what the member asked for. If you approve less, the charge shrinks with it. The charge is kept back from the payout, and the member repays the **whole approved amount**, so the charge is paid through the installments.
 
 **Common mistakes**
 - Approving a loan larger than the group balance. The screen warns you, and the group cannot pay out what it does not have.
@@ -522,9 +522,9 @@ Loans are interest-free. One person can have **one active loan at a time**. A lo
 
 ![The loan, paid out](images/c05-13-paid-out.png)
 
-**What you should see:** the status **Being repaid**, **Outstanding ₹9,500**, and the lines **File charge (5%)** ₹500 and **Member receives and repays** ₹9,500. The **Installments** list shows each date and amount. The cash book gets two entries: **Loan out ₹10,000** and **Loan file charge ₹500**.
+**What you should see:** the status **Being repaid**, **Outstanding ₹10,000**, and the lines **File charge (5%)** ₹500, **Member receives** ₹9,500 and **Member repays (charge included)** ₹10,000. The **Installments** list shows each date and amount. The cash book gets one entry: **Loan out ₹9,500**. The ₹500 charge is not booked at payout. It counts as income as the last ₹500 of the repayments comes in.
 
-**Money rule:** on ₹10,000 the member receives **₹9,500** and repays **₹9,500**. The file charge is shown on its own line so nobody wonders where it went.
+**Money rule:** on ₹10,000 the member receives **₹9,500** and repays **₹10,000**. Repaying only ₹9,500 would not pay the charge. The file charge is shown on its own line so nobody wonders where it went.
 
 **Hand-off:** the member's Home now shows the loan (flow 5.5).
 
@@ -544,7 +544,7 @@ Loans are interest-free. One person can have **one active loan at a time**. A lo
 - **Contributions:** contributions paid, without late fees.
 - **Applications / Approved / Rejected:** how many loan requests, and how many were decided each way.
 
-**Check yourself:** after payout, does **Loan taken** show ₹10,000 and **EMI amount** show ₹9,500?
+**Check yourself:** after payout, does **Loan taken** show ₹10,000 and do the **EMI amounts** add up to ₹10,000?
 
 ---
 
@@ -589,7 +589,7 @@ A repayment is recorded by the Cashier and then counted when the member confirms
 
 ![The repayment is counted](images/c06-05-repayment-counted.png)
 
-**What you should see:** **Outstanding** drops, for example from ₹9,500 to ₹8,500, and the instalment is marked paid. When the last rupee is repaid the loan shows **Closed**.
+**What you should see:** **Outstanding** drops, for example from ₹10,000 to ₹9,000, and the instalment is marked paid. When the last rupee is repaid the loan shows **Closed**.
 
 **If it is wrong:** tap **Dispute** and say what is wrong. A leader sees it. If a leader verifies it instead (from **Approvals**, the **Repayments** chip), it counts without your confirmation, and you can still dispute it later.
 
@@ -701,7 +701,7 @@ The **cash book** is the record of every rupee in and out, in two accounts: **Ca
 
 ![The cash book](images/c08-01-cashbook.png)
 
-**What you should see:** the **Closing balance** with **Brought forward**, **In** and **Out**, then one row per entry with its date, who it was about, a label (**Opening balance**, **Loan out**, **Loan file charge**, **Loan back**, **Expense**, **Moved between accounts**), **In** or **Out**, and the running balance.
+**What you should see:** the **Closing balance** with **Brought forward**, **In** and **Out**, then one row per entry with its date, who it was about, a label (**Opening balance**, **Loan out**, **Loan back**, **Loan file charge** (shown in reports once the charge is repaid), **Expense**, **Moved between accounts**), **In** or **Out**, and the running balance.
 
 **Next to some rows:** **Request correction** (chapter 8.4) and **See the Bank side** for a transfer.
 

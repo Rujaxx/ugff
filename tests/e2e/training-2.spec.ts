@@ -95,7 +95,7 @@ test("part 2: loans, repayments, expenses, cash book", async ({ page }, info) =>
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
   await shot(page, "c06-04-repayment-confirm");
   await page.getByRole("dialog").getByRole("button", { name: "Confirm", exact: true }).click();
-  await expect(page.getByTestId("outstanding")).toHaveText("₹8,500");
+  await expect(page.getByTestId("outstanding")).toHaveText("₹9,000");
   await shot(page, "c06-05-repayment-counted", true);
 
   await signInAs(page, cashier);

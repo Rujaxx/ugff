@@ -84,7 +84,7 @@ test("the Chairman changes a date and skips an installment, with a reason", asyn
 test("the member sees the exact payoff, and the Cashier records it", async ({ page }) => {
   await signInAs(page, asha);
   await page.goto(url);
-  await expect(page.getByTestId("payoff-card")).toContainText("Pay off in full: ₹9,500");
+  await expect(page.getByTestId("payoff-card")).toContainText("Pay off in full: ₹10,000");
   await expect(page.getByRole("button", { name: "Record payoff" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Skip" })).toHaveCount(0);
 
@@ -93,7 +93,7 @@ test("the member sees the exact payoff, and the Cashier records it", async ({ pa
   await expect(page.getByRole("button", { name: "Change date" })).toHaveCount(0);
   await page.getByRole("button", { name: "Record payoff" }).click();
   const sheet = page.getByRole("dialog");
-  await expect(sheet.getByTestId("payoff-owed")).toContainText("₹9,500");
+  await expect(sheet.getByTestId("payoff-owed")).toContainText("₹10,000");
   expect(await fitsWidth(page)).toBe(true);
   await sheet.getByRole("button", { name: "Record payoff" }).click();
   await expect(page.getByTestId("payoff-card")).toContainText("A repayment is waiting");

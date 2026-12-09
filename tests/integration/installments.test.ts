@@ -37,7 +37,7 @@ describe.skipIf(!testUrl)("moving and skipping installments (AT-35)", () => {
     return { id: row!.id, role };
   };
   const tx = <T>(fn: (t: Tx) => Promise<T>) => handle.db.transaction(fn);
-  /** A paid-out loan of 10,000 (9,500 net) in four: 8 Jan, 8 Feb, 8 Mar and 8 Apr 2027. */
+  /** A paid-out loan of 10,000 (9,500 received, 10,000 repaid) in four: 8 Jan, 8 Feb, 8 Mar and 8 Apr 2027. */
   const running = async (who: Viewer) => {
     const loan = await tx((t) =>
       requestLoan(t, {
@@ -168,7 +168,7 @@ describe.skipIf(!testUrl)("moving and skipping installments (AT-35)", () => {
       [3, "2027-04-08"],
       [4, "2027-05-08"],
     ]);
-    expect(detail.installments.reduce((n, i) => n + i.amountPaise, 0)).toBe(950_000);
+    expect(detail.installments.reduce((n, i) => n + i.amountPaise, 0)).toBe(1_000_000);
     const [change] = await handle.db
       .select()
       .from(installmentChanges)
@@ -208,7 +208,7 @@ describe.skipIf(!testUrl)("moving and skipping installments (AT-35)", () => {
       }),
     );
     await tx((t) => verifyRepayment(t, { repaymentId: repayment.id, actor: chairman, now: NOW }));
-    // 1,000 of the first 2,375 is paid: it cannot be moved, the next can.
+    // 1,000 of the first 2,500 is paid: it cannot be moved, the next can.
     await expect(move(id, 1, "2027-01-20")).rejects.toMatchObject({ code: "wrong_state" });
     await expect(
       tx((t) =>

@@ -15,7 +15,7 @@ import {
 } from "@/lib/db/schema";
 import { fundBalance } from "@/lib/fund";
 import { AppError } from "@/lib/http/errors";
-import { FILE_CHARGE_PERCENT, fileChargeOf, netOf } from "@/lib/loan-fee";
+import { FILE_CHARGE_PERCENT, fileChargeOf, netOf, owedOf } from "@/lib/loan-fee";
 import {
   addMonthsToDate,
   equalSplit,
@@ -88,11 +88,11 @@ export async function repaidByLoan(db: Db | Tx, loanIds: string[]): Promise<Map<
   return new Map(rows.map((r) => [r.loanId, Number(r.paid ?? 0)]));
 }
 
-/** Money still owed: only a disbursed loan owes anything. */
+/** Money still owed, the charge included: only a disbursed loan owes anything. */
 export const outstandingOf = (
   loan: Pick<LoanRow, "status" | "approvedPaise" | "fileChargePaise">,
   repaidPaise: number,
-): number => (loan.status === "disbursed" ? Math.max(0, netOf(loan) - repaidPaise) : 0);
+): number => (loan.status === "disbursed" ? Math.max(0, owedOf(loan) - repaidPaise) : 0);
 
 /** Ask for a loan. Limits apply only when the Chairman has set them. Tells the approver. */
 export async function requestLoan(
@@ -248,12 +248,7 @@ export async function decideLoan(
         field: "installments",
       });
     }
-    checkApproval(
-      data.installments,
-      data.approvedPaise - fileCharge,
-      data.firstDueOn ?? null,
-      istDate(now),
-    );
+    checkApproval(data.installments, data.approvedPaise, data.firstDueOn ?? null, istDate(now));
     if (data.approvedPaise - fileCharge > (await fundBalance(tx))) {
       throw new AppError("insufficient_funds", "The fund does not hold that much today.", {
         field: "approvedPaise",
@@ -371,8 +366,9 @@ export async function disburseLoan(
   }
 
   const reference = data.reference ?? null;
+  // The member repays the whole approved amount; the charge is in the installments.
   const schedule = equalSplit(
-    amountPaise - feePaise,
+    amountPaise,
     loan.installmentsApproved ?? loan.installmentsRequested,
     firstDue,
   );
@@ -391,7 +387,7 @@ export async function disburseLoan(
   await postCash(tx, {
     account: accountFor(data.method),
     direction: "out",
-    amountPaise,
+    amountPaise: amountPaise - feePaise,
     category: "loan_out",
     sourceType: "loan",
     sourceId: loan.id,
@@ -400,24 +396,12 @@ export async function disburseLoan(
     createdBy: actor.id,
   });
   if (feePaise > 0) {
-    // The charge stays with UGFF: it is income, in the same account the loan left from.
-    const fee = await postCash(tx, {
-      account: accountFor(data.method),
-      direction: "in",
-      amountPaise: feePaise,
-      category: "file_charge",
-      sourceType: "loan",
-      sourceId: loan.id,
-      entryDate: data.disbursedOn,
-      narration: "Loan file charge",
-      createdBy: actor.id,
-    });
+    // Kept back from the payout, not a cash entry: it is income as the installments bring it in.
     await tx.insert(loanFees).values({
       loanId: loan.id,
       approvedPaise: amountPaise,
       percent: FILE_CHARGE_PERCENT,
       amountPaise: feePaise,
-      cashEntryId: fee,
     });
   }
   await audit.log(tx, {
@@ -461,6 +445,8 @@ export interface LoanListItem {
   /** The 5% file charge kept at payout, and what the member receives and repays. */
   fileChargePaise: number;
   netPaise: number | null;
+  /** What the member repays: the approved amount, the charge included. */
+  owedPaise: number | null;
   installmentsRequested: number;
   /** What the approver set; the schedule is made at payout. */
   installmentsApproved: number | null;
@@ -545,12 +531,13 @@ async function toItems(
       approvedPaise: loan.approvedPaise,
       fileChargePaise: loan.fileChargePaise,
       netPaise: loan.approvedPaise === null ? null : netOf(loan),
+      owedPaise: loan.approvedPaise === null ? null : owedOf(loan),
       installmentsRequested: loan.installmentsRequested,
       installmentsApproved: loan.installmentsApproved,
       firstDueOn: loan.firstDueOn,
       plannedMonthlyPaise:
         loan.status === "approved" && loan.approvedPaise !== null && loan.installmentsApproved
-          ? (equalSplit(netOf(loan), loan.installmentsApproved, "2000-01-01")[0]?.amountPaise ??
+          ? (equalSplit(owedOf(loan), loan.installmentsApproved, "2000-01-01")[0]?.amountPaise ??
             null)
           : null,
       status: loan.status as LoanStatus,

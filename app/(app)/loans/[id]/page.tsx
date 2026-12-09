@@ -64,6 +64,7 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/loa
       : ([
           [text.fileCharge, formatRupees(loan.fileChargePaise)],
           [text.received, formatRupees(loan.netPaise!)],
+          [text.repays, formatRupees(loan.owedPaise!)],
         ] as [string, string][])),
   ];
 

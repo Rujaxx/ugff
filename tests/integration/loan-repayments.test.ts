@@ -116,10 +116,10 @@ describe.skipIf(!testUrl)("repaying a loan (AT-09)", () => {
     const { repayment } = await record(ashaLoan, 150000);
     expect(repayment).toMatchObject({ status: "pending_verification", receiptNo: null });
     expect(await detail(ashaLoan)).toMatchObject({
-      outstandingPaise: 570000,
+      outstandingPaise: 600000,
       pendingPaise: 150000,
     });
-    await expect(record(ashaLoan, 420100)).rejects.toMatchObject({ code: "limit_exceeded" });
+    await expect(record(ashaLoan, 450100)).rejects.toMatchObject({ code: "limit_exceeded" });
     await expect(record(ashaLoan, 100, asha)).rejects.toMatchObject({ code: "forbidden" });
   });
 
@@ -133,7 +133,7 @@ describe.skipIf(!testUrl)("repaying a loan (AT-09)", () => {
     expect(repayment).toMatchObject({ status: "verified", verifiedVia: "member" });
     expect(repayment.receiptNo).toMatch(/^UGFF-2027-\d{4}$/);
     const after = await detail(ashaLoan);
-    expect(after.outstandingPaise).toBe(420000);
+    expect(after.outstandingPaise).toBe(450000);
     expect(after.installments.map((i) => [i.paidPaise, i.status])).toEqual([
       [150000, "overdue"],
       [0, "overdue"],
@@ -154,7 +154,7 @@ describe.skipIf(!testUrl)("repaying a loan (AT-09)", () => {
       tx((t) => verifyRepayment(t, { ...step, actor: vice_chairman })),
     ).rejects.toMatchObject({ code: "self_approval" });
     await tx((t) => rejectRepayment(t, { ...step, actor: chairman, reason: "Not received" }));
-    expect((await detail(ashaLoan)).outstandingPaise).toBe(420000);
+    expect((await detail(ashaLoan)).outstandingPaise).toBe(450000);
 
     const second = (await record(ashaLoan, 50000)).repayment;
     const next = { repaymentId: second.id, now: LATER };
@@ -164,7 +164,7 @@ describe.skipIf(!testUrl)("repaying a loan (AT-09)", () => {
       clearRepaymentDispute(t, { ...next, actor: chairman, note: "Checked" }),
     );
     expect(cleared.repayment.memberResponse).toBe("none");
-    expect((await detail(ashaLoan)).outstandingPaise).toBe(370000);
+    expect((await detail(ashaLoan)).outstandingPaise).toBe(400000);
   });
 
   it("reminds about unpaid installments once", async () => {
@@ -185,8 +185,8 @@ describe.skipIf(!testUrl)("repaying a loan (AT-09)", () => {
       actor: cashier,
       now: LATER,
       items: [
-        { loanId: ashaLoan, amountPaise: 370000, method: "cash", paidOn: "2027-03-20" },
-        { loanId: benLoan, amountPaise: 600000, method: "cash", paidOn: "2027-03-20" },
+        { loanId: ashaLoan, amountPaise: 400000, method: "cash", paidOn: "2027-03-20" },
+        { loanId: benLoan, amountPaise: 600100, method: "cash", paidOn: "2027-03-20" },
         { loanId: benLoan, amountPaise: 100000, method: "upi", paidOn: "2027-03-20" },
       ],
     });
@@ -214,11 +214,11 @@ describe.skipIf(!testUrl)("repaying a loan (AT-09)", () => {
     await tx((t) =>
       updateSettings(t, { actorId: chairman.id, changes: { requireMemberConfirmation: false } }),
     );
-    const done = await record(benLoan, 570000);
+    const done = await record(benLoan, 600000);
     expect(done).toMatchObject({ loanClosed: true, repayment: { verifiedVia: "auto" } });
     expect(await loansOutstanding(handle.db)).toBe(0);
     expect((await checkFund(handle.db)).problems).toEqual([]);
-    expect((await checkFund(handle.db)).balancePaise).toBe(2000000);
+    expect((await checkFund(handle.db)).balancePaise).toBe(2060000);
     const book = await listCashbook(handle.db, { viewer: cashier, account: "cash" });
     const back = book.entries.filter((e) => e.category === "loan_back");
     expect(back.every((e) => e.loanId && e.memberName)).toBe(true);
