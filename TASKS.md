@@ -741,7 +741,8 @@ Status: **recorded 2026-12-08, not started.** Decisions: `SPEC.md` section 11. B
 **Done 2026-12-05:** All loan screens built: first date, set-at-payout note, change date and skip, moved-from, payoff card, withdraw and change approval, borrower snapshot, loans behind schedule, restructure, settle from balance (English and Hindi, 360 px). Verified: e2e loan-schedule, loans, loan-flow, loan-life
 
 ### T16.15 Loan features check (S)
-**Acceptance:** [ ] one e2e walks request, approval with a chosen first date, payout, a reschedule, a skip (loan one month longer), a part prepayment, a restructure, then pay off in full and the closed loan; also a withdrawn approval, and a loan settled from the member's balance; the member Home figures and the cash book agree at each step. **Verify:** `loan-schedule` e2e; AT-34 to AT-36. **Depends:** T16.14.
+**Acceptance:** [x] one e2e walks request, approval with a chosen first date, payout, a reschedule, a skip (loan one month longer), a part prepayment, a restructure, then pay off in full and the closed loan; also a withdrawn approval, and a loan settled from the member's balance; the member Home figures and the cash book agree at each step. **Verify:** `loan-schedule` e2e; AT-34 to AT-36. **Depends:** T16.14.
+**Done 2026-12-05:** One phone e2e walks a ₹10,000 loan (request, approval with first date, payout of ₹9,500, reschedule, skip, restructure, part prepayment, payoff, closed) with the cash book closing balance and the member's outstanding checked at each step; withdrawn approval, snapshot, behind list, restructure and settle covered in loan-schedule. Verified: loan-journey, loan-schedule e2e
 
 ### Checkpoint 16
 - [ ] AT-26 to AT-37 pass; **review with you** on a phone: a 10,000 loan paying out 9,500, a late fee on the 6th, a Vice Chairman change waiting for approval.
